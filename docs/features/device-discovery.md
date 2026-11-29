@@ -1,5 +1,5 @@
 # Device discovery
-**Last verified**: 2026-11-25 (kmp_cognito_login STORY-2 / PLIUS-35; release builds connect to AWS IoT over a SigV4-signed WebSocket with the signed-in user's Cognito identity)
+**Last verified**: 2026-11-29 (kmp_cognito_login STORY-3 / PLIUS-36; the Android app has no client certificate code or settings, and a `.p12` asset fails the build)
 **Scope**: how the app finds IoT devices and tracks whether they are online (device list screen and the device firmware's MQTT birth/Last Will).
 
 ## Summary
@@ -81,7 +81,8 @@ LAN broker: plaintext TCP on port 1883, the 23-character install client ID, no A
   the port 443, and the client ID the install suffix; `connectionTarget` is `wss://<endpoint>:443/mqtt`. The identity
   pool, region and endpoint are `AwsIotSettings` (Android: `brokerModule` from `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`,
   `AMAZON_IOT_ENDPOINT` of `secrets.properties`; iOS: `initSharedOverAwsIot` from the Info.plist keys
-  `CognitoIdentityPoolId`, `AwsRegion`, `AmazonIotEndpoint`). Android release declares no `MqttTlsSetup`.
+  `CognitoIdentityPoolId`, `AwsRegion`, `AmazonIotEndpoint`). `TlsMode` has no client certificate mode, and the
+  Android build fails while a `.p12` file is in its merged assets (`CheckNoClientCertificate`).
 - **Credentials.** `AwsIotCredentialsCache` (`core/data` commonMain) gets the identity ID (`GetId`) once and temporary
   credentials (`GetCredentialsForIdentity`, about 1 hour) with the user pool's ID token, over plain HTTPS
   (`CognitoIdentityClient`). Before every attempt (`clientIdForAttempt`) it gets new credentials when the cached ones
@@ -228,7 +229,8 @@ owner, which clears the ViewModel once, and the status subscription sends its UN
   `IosMqttClientManager.kt`, `TopicFilter.kt`; `.../util/IosNetworkConnectivity.kt`, `NwPathMonitorPathSource.kt`;
   `.../di/IosDataModule.kt`; `shared/src/iosMain/.../SharedEntryPoint.kt` (`initShared`), `NetworkStatusLog.kt`
 - Broker settings: `app/.../broker/BrokerModule.kt` (debug or release `MqttSettings` and the release `AwsIotSettings`
-  from `BuildConfig`); `core/data/.../mqttclient/MqttSettings.kt` (`connectionTarget`), `MqttTlsSetup.kt`
+  from `BuildConfig`); `core/data/.../mqttclient/MqttSettings.kt` (`connectionTarget`);
+  `app/build.gradle.kts` (`CheckNoClientCertificate`)
 - Client ID: `core/data/.../clientid/ClientIdProvider.kt` (+ `ClientIdStore`, `SharedPreferencesClientIdStore`; iOS:
   `core/data/src/iosMain/.../clientid/UserDefaultsClientIdStore.kt`, `shared/src/iosMain/.../InstallClientId.kt`)
 - iOS device list: `iosApp/iosApp/DeviceListScreen.swift`, `LiveDeviceList.swift`, `DevicesNavigation.swift`

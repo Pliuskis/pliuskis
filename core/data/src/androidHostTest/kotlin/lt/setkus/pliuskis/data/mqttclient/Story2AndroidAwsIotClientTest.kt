@@ -7,7 +7,6 @@ import co.touchlab.kermit.platformLogWriter
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -65,7 +64,6 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
@@ -140,17 +138,12 @@ private class RecordingLogWriter : LogWriter() {
 private fun releaseAppModule(
     tokenStore: TokenStore,
     authenticator: Authenticator,
-    tlsSetupAsked: AtomicBoolean,
 ): Module = module {
     single { MqttSettings(INSTALL_SUFFIX, TEST_ENDPOINT, AWS_IOT_PORT, TlsMode.WEBSOCKET_SIGV4) }
     single<AwsIotSettings> { testAwsIotSettings() }
     single { SignInSettings(TEST_USER_POOL_ID, "test-client", "test.auth.eu-north-1.amazoncognito.com", "test://in") }
     single<TokenStore> { tokenStore }
     single<Authenticator> { authenticator }
-    single<MqttTlsSetup> {
-        tlsSetupAsked.set(true)
-        error("A release build over Cognito must not use the client certificate")
-    }
 }
 
 private fun koinGraph(vararg modules: Module): KoinApplication =
@@ -168,7 +161,7 @@ class Story2AndroidAwsIotClientTest : FunSpec({
     // WHEN the Android data graph gives the client's connection target
     // THEN it is wss://<endpoint>:443/mqtt
     test("testStory2_releaseGraphTargetsTheEndpointOverWssOnPort443") {
-        val graph = koinGraph(releaseAppModule(InMemoryTokenStore(), FakeAuthenticator(), AtomicBoolean(false)))
+        val graph = koinGraph(releaseAppModule(InMemoryTokenStore(), FakeAuthenticator()))
         try {
             graph.koin.get<MqttSettings>().connectionTarget shouldBe
                 "wss://a1b2c3d4e5f6g7-ats.iot.eu-north-1.amazonaws.com:443/mqtt"
@@ -180,18 +173,17 @@ class Story2AndroidAwsIotClientTest : FunSpec({
     }
 
     // AC35
-    // GIVEN the release graph, with an MqttTlsSetup that records being asked for, pointed at the fake AWS IoT
+    // GIVEN the release graph, which has no client certificate (STORY-3 removed the type), pointed at the fake AWS IoT
     // WHEN the IotManager is built and connects
-    // THEN it connects over a SigV4-signed WebSocket (iotdevicegateway scope) and never asks for the MqttTlsSetup
+    // THEN it connects over a SigV4-signed WebSocket (iotdevicegateway scope)
     test("testStory2_releaseGraphConnectsWithSigV4AndNeverAsksForTheClientCertificate") {
         FakeAwsIotBroker().start().use { broker ->
-            val tlsSetupAsked = AtomicBoolean(false)
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             val clock = FakeClock()
             val pool = FakeCognitoIdentityPool(clock)
             val tokenStore = InMemoryTokenStore()
             val graph = koinGraph(
-                releaseAppModule(tokenStore, FakeAuthenticator(), tlsSetupAsked),
+                releaseAppModule(tokenStore, FakeAuthenticator()),
                 module {
                     single<AwsIotCredentialsCache> { testCredentialsCache(pool, tokenStore, scope) }
                     single { AwsIotWebSocketTarget(host = "localhost", port = broker.port, tls = false) }
@@ -205,7 +197,6 @@ class Story2AndroidAwsIotClientTest : FunSpec({
                 uri shouldStartWith "/mqtt?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential="
                 uri shouldContain "%2Feu-north-1%2Fiotdevicegateway%2Faws4_request"
                 uri shouldContain "&X-Amz-Signature="
-                tlsSetupAsked.get().shouldBeFalse()
             } finally {
                 graph.close()
                 scope.cancel()

@@ -12,7 +12,7 @@ import lt.setkus.pliuskis.data.wire.RecordingIotManager
 
 /** The debug client (local broker, no TLS) that the debug build creates for [clientId]. */
 private fun debugClient(clientId: String) =
-    createMqttClient(MqttSettings(clientId, "10.0.2.2", 1883, TlsMode.NONE), null)
+    createMqttClient(MqttSettings(clientId, "10.0.2.2", 1883, TlsMode.NONE))
 
 /**
  * STORY-5 AC22-AC23: the stored client ID is the identifier of the HiveMQ client, so `IotManager.getClientId()`

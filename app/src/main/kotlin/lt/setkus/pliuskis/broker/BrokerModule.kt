@@ -45,7 +45,7 @@ internal data class BrokerBuildConfig(
  * 1883, with this install's 23-character client ID; it needs no AWS credentials. The release build talks to the prod
  * stack's AWS IoT over a SigV4-signed WebSocket (`wss://<endpoint>:443/mqtt`) with the signed-in user's Cognito
  * identity: the settings carry the endpoint and the install suffix of the client ID `<identity ID>-<install suffix>`,
- * and [AwsIotSettings] the identity pool and region. No client certificate (MqttTlsSetup) is declared.
+ * and [AwsIotSettings] the identity pool and region. No build has a client certificate.
  */
 internal fun brokerModule(build: BrokerBuildConfig): Module = module {
     single<MqttSettings> {
