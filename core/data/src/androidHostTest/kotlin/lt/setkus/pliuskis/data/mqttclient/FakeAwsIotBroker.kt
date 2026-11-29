@@ -57,7 +57,9 @@ private val SUBSCRIPTIONS = AttributeKey.valueOf<MutableSet<String>>("subscripti
  * test JVM (Netty), so no broker has to run outside the test. It accepts any query string (AWS IoT checks the SigV4
  * signature; this fake records it instead) and plays AWS IoT's answers:
  *
- * - [Mode.ACCEPT]: CONNACK 0, then SUBSCRIBE (SUBACK QoS 1), PUBLISH (PUBACK, recorded), PINGREQ, UNSUBSCRIBE.
+ * - [Mode.ACCEPT]: CONNACK 0, then SUBSCRIBE (SUBACK QoS 1), PUBLISH (PUBACK, recorded), PINGREQ, UNSUBSCRIBE. A
+ *   SUBSCRIBE that asks for QoS 2 closes the connection without a SUBACK: AWS IoT does not support QoS 2 (its log
+ *   shows a Subscribe Failure and a Disconnect with reason CLIENT_ERROR).
  * - [Mode.HANG_UP_AFTER_CONNECT]: the WebSocket opens, and the CONNECT is answered by closing the connection without
  *   any CONNACK: what AWS IoT does for a signed-in identity without an AWS IoT policy (STORY-1 AC6).
  * - [Mode.REJECT_UPGRADE]: the WebSocket upgrade is answered with HTTP 403.
@@ -83,6 +85,9 @@ class FakeAwsIotBroker : AutoCloseable {
 
     /** Every topic filter the clients subscribed to, in order, repeats included. */
     val subscriptions: MutableList<String> = CopyOnWriteArrayList()
+
+    /** The QoS every SUBSCRIBE asked for, one entry per topic filter, in order (a refused QoS 2 included). */
+    val subscribeQos: MutableList<Int> = CopyOnWriteArrayList()
 
     val published: MutableList<Published> = CopyOnWriteArrayList()
 
@@ -229,12 +234,18 @@ class FakeAwsIotBroker : AutoCloseable {
         }
 
         private fun onSubscribe(ctx: ChannelHandlerContext, subscribe: MqttSubscribeMessage) {
-            val filters = subscribe.payload().topicSubscriptions().map { it.topicName() }
-            subscriptions += filters
-            ctx.channel().attr(SUBSCRIPTIONS).get()?.addAll(filters)
-            val granted = MqttSubAckPayload(filters.map { MqttQoS.AT_LEAST_ONCE.value() })
-            val packetId = MqttMessageIdVariableHeader.from(subscribe.variableHeader().messageId())
-            ctx.writeAndFlush(MqttSubAckMessage(fixedHeader(MqttMessageType.SUBACK), packetId, granted))
+            val requested = subscribe.payload().topicSubscriptions()
+            subscribeQos += requested.map { it.qualityOfService().value() }
+            if (requested.any { it.qualityOfService() == MqttQoS.EXACTLY_ONCE }) {
+                ctx.close()
+            } else {
+                val filters = requested.map { it.topicName() }
+                subscriptions += filters
+                ctx.channel().attr(SUBSCRIPTIONS).get()?.addAll(filters)
+                val granted = MqttSubAckPayload(filters.map { MqttQoS.AT_LEAST_ONCE.value() })
+                val packetId = MqttMessageIdVariableHeader.from(subscribe.variableHeader().messageId())
+                ctx.writeAndFlush(MqttSubAckMessage(fixedHeader(MqttMessageType.SUBACK), packetId, granted))
+            }
         }
 
         private fun onUnsubscribe(ctx: ChannelHandlerContext, unsubscribe: MqttUnsubscribeMessage) {

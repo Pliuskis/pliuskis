@@ -1,5 +1,5 @@
 # Device discovery
-**Last verified**: 2026-11-25 (kmp_cognito_login STORY-2 / PLIUS-35; release builds connect to AWS IoT over a SigV4-signed WebSocket with the signed-in user's Cognito identity)
+**Last verified**: 2026-11-28 (kmp_cognito_login STORY-2 / PLIUS-35; release builds connect to AWS IoT over a SigV4-signed WebSocket with the signed-in user's Cognito identity; Android subscribes with QoS 1 and unsubscribes only for the last flow of a filter)
 **Scope**: how the app finds IoT devices and tracks whether they are online (device list screen and the device firmware's MQTT birth/Last Will).
 
 ## Summary
@@ -274,8 +274,14 @@ owner, which clears the ViewModel once, and the status subscription sends its UN
   command and status topics are built from it.
 - **Removing a device** means publishing an empty retained payload to its `info` topic
   (`mosquitto_pub -r -n -t devices/{id}/info`). Clear `availability` the same way.
-- **Unsubscribe on close.** `HiveMqttClientManager.subscribe` unsubscribes in `awaitClose`; otherwise every re-collect
-  leaks a callback. Two collectors of the same topic filter at once would unsubscribe each other.
+- **Unsubscribe on close, only for the last flow.** `HiveMqttClientManager.subscribe` counts the open flows per topic
+  filter and sends UNSUBSCRIBE in `awaitClose` only when the last one closes, as `IosMqttClientManager` does. An MQTT
+  subscription belongs to the connection, not to one flow: when the device list collects again (the app returns to
+  the foreground), the new flow subscribes before the old one closes, and the old flow's UNSUBSCRIBE would stop the
+  new one too, and HiveMQ would not subscribe to that filter again after its next reconnect.
+- **Subscribe with QoS 1.** Both apps subscribe with QoS 1 (`HiveMqttClientManager` sets it; HiveMQ's default is QoS
+  2). AWS IoT does not support QoS 2: it refuses such a SUBSCRIBE and closes the connection (`Disconnect` with reason
+  `CLIENT_ERROR` in its log).
 - **AWS IoT Core** (the Release builds, through Cognito; see [sign-in.md](sign-in.md) and
   [The release connection](#the-release-connection-aws-iot-over-cognito)). The private repository
   `rsetkus/pliuskis-backend` sets up the permissions with Terraform (its README and

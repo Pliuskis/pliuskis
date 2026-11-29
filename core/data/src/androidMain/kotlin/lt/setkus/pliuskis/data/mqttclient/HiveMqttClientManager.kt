@@ -32,6 +32,9 @@ class HiveMqttClientManager(
 
     private val log = Logger.withTag("HiveMqttClientManager")
 
+    /** The number of open [subscribe] flows per topic filter. Guarded by itself. */
+    private val openFlows = mutableMapOf<String, Int>()
+
     private fun mapMqtt3ConnAckCode(conn: Mqtt3ConnAck): MqttConnectionState {
         return when (conn.returnCode) {
             Mqtt3ConnAckReturnCode.SUCCESS -> MqttConnectionState.CONNECTED
@@ -94,25 +97,46 @@ class HiveMqttClientManager(
             .await()
     }
 
+    /**
+     * Subscribes to [topic] with QoS 1 for as long as the flow is collected. When the collector goes away, the client
+     * sends UNSUBSCRIBE only if no other open flow uses the same filter, as on iOS: an MQTT subscription belongs to the
+     * connection, not to one flow, so the UNSUBSCRIBE would also stop the other flow, and HiveMQ would not subscribe to
+     * the filter again after its next reconnect. The SUBSCRIBE and UNSUBSCRIBE are queued under the same lock as the
+     * count, so they reach the broker in the order the count changed.
+     */
     override fun subscribe(topic: String): Flow<IotMessage> = callbackFlow {
         val listener: (Mqtt3Publish) -> Unit = { result: Mqtt3Publish ->
             val payload = result.payloadAsBytes.toString(Charset.defaultCharset())
             trySend(IotMessage(result.topic.toString(), payload))
         }
 
-        client
-            .toAsync()
-            .subscribeWith()
-            .topicFilter(topic)
-            .callback(listener)
-            .send()
-
-        awaitClose {
+        synchronized(openFlows) {
+            openFlows[topic] = (openFlows[topic] ?: 0) + 1
             client
                 .toAsync()
-                .unsubscribeWith()
+                .subscribeWith()
                 .topicFilter(topic)
+                // QoS 1, as on iOS. HiveMQ's default is QoS 2, which AWS IoT does not support: it refuses the
+                // SUBSCRIBE and closes the connection.
+                .qos(AT_LEAST_ONCE)
+                .callback(listener)
                 .send()
+        }
+
+        awaitClose {
+            synchronized(openFlows) {
+                val stillOpen = (openFlows[topic] ?: 1) - 1
+                if (stillOpen > 0) {
+                    openFlows[topic] = stillOpen
+                } else {
+                    openFlows.remove(topic)
+                    client
+                        .toAsync()
+                        .unsubscribeWith()
+                        .topicFilter(topic)
+                        .send()
+                }
+            }
         }
     }
 
