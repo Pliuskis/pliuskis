@@ -30,8 +30,8 @@ private const val DEBUG_HOST = "10.0.2.2"
 private const val DEBUG_PORT = 1883
 
 /**
- * What `app` adds to the data modules on Android, without a Context: debug broker settings (no TLS, so no
- * MqttTlsSetup) and an in-memory client ID store in place of the SharedPreferences one.
+ * What `app` adds to the data modules on Android, without a Context: debug broker settings (no TLS) and an in-memory
+ * client ID store in place of the SharedPreferences one.
  */
 private val appTestModule = module {
     single { MqttSettings(CLIENT_ID, DEBUG_HOST, DEBUG_PORT, TlsMode.NONE) }

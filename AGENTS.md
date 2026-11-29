@@ -99,9 +99,9 @@ PLIUS-6). `Info.plist` answers export compliance with `ITSAppUsesNonExemptEncryp
   Without either, every Gradle build fails with "SDK location not found"
 - **Xcode** (macOS only), for the iOS framework and `iosApp`: CI uses Xcode 26.4.1 (see § CI). XcodeGen is needed
   only to regenerate `iosApp.xcodeproj` after a change to `iosApp/project.yml`
-- **AWS IoT credentials** — copy `default.secrets.properties` to `secrets.properties` and fill in:
-  - `AMAZON_IOT_ENDPOINT`, `KEYSTORE_NAME`, `KEYSTORE_PASSWORD`, `CERT_ID`
-  - The release build also needs the client keystore at `app/src/main/assets/legacy-keystore.p12` (gitignored)
+- **Android secrets** — copy `default.secrets.properties` to the gitignored `secrets.properties` and fill in the
+  values below. No build uses a client certificate: a `.p12` file in an asset folder of `app` or of a library module
+  fails every Android build (`CheckNoClientCertificate` in `app/build.gradle.kts`); delete it
 - **Cognito sign-in** — the values are outputs of the `rsetkus/pliuskis-backend` stacks (dev for Debug, prod for
   Release); `default.secrets.properties` and `Secrets.template.xcconfig` hold only dummy values, with which both apps
   build and show sign-in, but can't sign in (see `docs/features/sign-in.md`):

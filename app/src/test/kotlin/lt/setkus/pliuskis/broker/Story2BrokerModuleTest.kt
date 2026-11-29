@@ -7,7 +7,6 @@ import lt.setkus.pliuskis.data.aws.AwsIotSettings
 import lt.setkus.pliuskis.data.aws.SecurityTokenPlacement
 import lt.setkus.pliuskis.data.clientid.ClientIdStore
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
-import lt.setkus.pliuskis.data.mqttclient.MqttTlsSetup
 import lt.setkus.pliuskis.data.mqttclient.TlsMode
 import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
@@ -73,7 +72,7 @@ class Story2BrokerModuleTest : FunSpec({
     // GIVEN the release build
     // WHEN the broker module is loaded
     // THEN it gives the AWS IoT connection of the prod stack (identity pool, region, endpoint, the token appended
-    //      after signing) and no MqttTlsSetup, so no KeyManagerFactory can be created
+    //      after signing); the app has no client certificate type left to declare (STORY-3)
     test("testStory2_releaseGraphHasTheCognitoConnectionAndNoClientCertificate") {
         withBrokerGraph(releaseBuild()) { app ->
             val awsIot = app.koin.get<AwsIotSettings>()
@@ -82,7 +81,6 @@ class Story2BrokerModuleTest : FunSpec({
             awsIot.region shouldBe "eu-north-1"
             awsIot.endpoint shouldBe ENDPOINT
             awsIot.tokenPlacement shouldBe SecurityTokenPlacement.APPENDED
-            app.koin.getOrNull<MqttTlsSetup>() shouldBe null
         }
     }
 

@@ -42,14 +42,14 @@ import org.koin.dsl.module
  *
  * The [MqttSettings]' TLS mode picks the MQTT client: [TlsMode.WEBSOCKET_SIGV4] (release) is AWS IoT over Cognito,
  * the signed-in identity's temporary credentials ([AwsIotCredentialsCache], with the AwsIotSettings that the app
- * declares) and a newly signed WebSocket URL for every attempt; it never asks for an MqttTlsSetup. The other modes
- * (debug: plaintext TCP to the LAN broker) are the single HiveMQ client built from the settings, with no Cognito call.
+ * declares) and a newly signed WebSocket URL for every attempt, with no client certificate. [TlsMode.NONE] (debug:
+ * plaintext TCP to the LAN broker) is the single HiveMQ client built from the settings, with no Cognito call.
  */
 val androidDataModule = module {
     single<ClientIdStore> { SharedPreferencesClientIdStore(androidContext()) }
 
-    // MqttSettings (and, for TLS, MqttTlsSetup) come from the app module, which reads BuildConfig.
-    single<Mqtt3Client> { createMqttClient(get(), getOrNull()) }
+    // MqttSettings come from the app module, which reads BuildConfig.
+    single<Mqtt3Client> { createMqttClient(get()) }
 
     single<IotManager> {
         val settings: MqttSettings = get()

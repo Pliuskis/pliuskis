@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.io.StringReader
 import java.util.Properties
 
@@ -33,7 +34,7 @@ fun redirectScheme(key: String): String {
 
 android {
     namespace = "lt.setkus.pliuskis"
-    // brokerModule reads the broker and keystore settings from BuildConfig (filled by the secrets plugin)
+    // brokerModule reads the broker and Cognito settings from BuildConfig (filled by the secrets plugin)
     buildFeatures.buildConfig = true
 
     defaultConfig {
@@ -72,6 +73,53 @@ android {
 secrets {
     propertiesFileName = "secrets.properties"
     defaultPropertiesFileName = "default.secrets.properties"
+}
+
+/**
+ * The app ships no client certificate: both builds connect without one (debug: the LAN broker; release: AWS IoT with
+ * the signed-in user's Cognito identity). An old local copy of the revoked shared certificate (a .p12 file in an asset
+ * folder of `app` or of a library module, e.g. src/main/assets/legacy-keystore.p12) would go into the APK. This task
+ * sits between the merged assets and the APK: it fails the build, naming the file, while a .p12 asset is there, and
+ * otherwise passes the assets on unchanged.
+ */
+abstract class CheckNoClientCertificate : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val mergedAssets: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val checkedAssets: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystem: FileSystemOperations
+
+    @TaskAction
+    fun passAssetsWithoutCertificate() {
+        val assets = mergedAssets.get().asFile
+        val certificates = assets.walkTopDown()
+            .filter { it.isFile && it.extension.equals("p12", ignoreCase = true) }
+            .map { it.relativeTo(assets).path }
+            .sorted()
+            .toList()
+        check(certificates.isEmpty()) {
+            "The app ships no client certificate, but the assets contain ${certificates.joinToString()}. " +
+                "Delete it from the asset folder (src/<source set>/assets of app or a library module)."
+        }
+        fileSystem.sync {
+            from(assets)
+            into(checkedAssets)
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val check = tasks.register<CheckNoClientCertificate>("check${name}NoClientCertificate")
+        variant.artifacts.use(check)
+            .wiredWithDirectories(CheckNoClientCertificate::mergedAssets, CheckNoClientCertificate::checkedAssets)
+            .toTransform(SingleArtifact.ASSETS)
+    }
 }
 
 dependencies {
