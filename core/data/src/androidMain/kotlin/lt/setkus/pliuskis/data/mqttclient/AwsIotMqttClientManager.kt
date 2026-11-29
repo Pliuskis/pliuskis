@@ -211,8 +211,11 @@ internal class AwsIotMqttClientManager(
 
         /** HiveMQ's event loop: the connection is gone or the attempt failed. Decides on the next attempt. */
         private fun onDisconnected(context: MqttClientDisconnectedContext) {
-            val refused = attempt != null && relayAttempt.upstreamAnswered
-            endAttempt(if (refused) MqttConnectionState.REFUSED else MqttConnectionState.FAILED)
+            val ended = attempt
+            attempt = null
+            val refused = ended != null && relayAttempt.upstreamAnswered
+            // The next attempt is ready (credentials invalidated, gate set) before the waiting connect() returns, so a
+            // connect() right after it goes through the gate with new credentials.
             if (context.source != MqttDisconnectSource.USER && !closed) {
                 if (refused) {
                     log.i { "AWS IoT refused the connection; no automatic reconnect" }
@@ -220,6 +223,7 @@ internal class AwsIotMqttClientManager(
                 }
                 scheduleReconnect(context, firstWait = if (refused) null else reconnectDelayMillis(context.attempts()))
             }
+            ended?.complete(if (refused) MqttConnectionState.REFUSED else MqttConnectionState.FAILED)
         }
 
         /**
