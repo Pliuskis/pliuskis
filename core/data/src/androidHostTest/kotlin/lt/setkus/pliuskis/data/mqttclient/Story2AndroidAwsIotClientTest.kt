@@ -455,6 +455,25 @@ class Story2AndroidAwsIotClientTest : FunSpec({
         }
     }
 
+    // AC34 (Android, the client's part)
+    // GIVEN the release client connected to the fake AWS IoT, which, like AWS IoT, closes the connection on a
+    //       SUBSCRIBE asking for QoS 2
+    // WHEN the device list subscribes to devices/+/info and devices/+/availability
+    // THEN both SUBSCRIBEs ask for QoS 1, both filters are subscribed, and the connection stays up (no second CONNECT)
+    test("testStory2_androidSubscribesWithQos1WhichAwsIotSupports") {
+        withBrokerAndClient {
+            manager.connect() shouldBe MqttConnectionState.CONNECTED
+            scope.launch { manager.subscribe("devices/+/info").collect {} }
+            scope.launch { manager.subscribe("devices/+/availability").collect {} }
+            awaitUntil("both filters are subscribed") { broker.subscriptions.size == 2 }
+            delay(FAST_RECONNECT_MILLIS * 5)
+
+            broker.subscribeQos shouldBe listOf(1, 1)
+            broker.subscriptions.toSet() shouldBe setOf("devices/+/info", "devices/+/availability")
+            broker.connects shouldHaveSize 1
+        }
+    }
+
     // AC50 (Android)
     // GIVEN the release client connected over WebSocket and a collector of subscribe("devices/+/info")
     // WHEN the broker restarts
@@ -481,6 +500,36 @@ class Story2AndroidAwsIotClientTest : FunSpec({
                 listOf("devices/a/info" to "before", "devices/b/info" to "after")
             reconnects.get() shouldBe 1
             broker.connects shouldHaveSize 2
+        }
+    }
+
+    // AC50 (Android)
+    // GIVEN two open collectors of subscribe("devices/+/info") on the release client, and the first one cancelled
+    //       (the device list collecting again when the app returns to the foreground)
+    // WHEN a device publishes, and again after the broker restarts
+    // THEN the second collector receives both messages: the filter stays subscribed, and HiveMQ subscribes to it
+    //      again after its reconnect
+    test("testStory2_androidCancellingOneOfTwoCollectorsKeepsTheFilterSubscribed") {
+        withBrokerAndClient {
+            val infos = CopyOnWriteArrayList<IotMessage>()
+            manager.connect() shouldBe MqttConnectionState.CONNECTED
+            val first = scope.launch { manager.subscribe("devices/+/info").collect {} }
+            awaitUntil("devices/+/info is subscribed") { broker.hasSubscriber("devices/+/info") }
+            scope.launch { manager.subscribe("devices/+/info").collect { infos += it } }
+            delay(FAST_RECONNECT_MILLIS * 5)
+            first.cancel()
+            delay(FAST_RECONNECT_MILLIS * 5)
+            broker.publish("devices/a/info", "before")
+            awaitUntil("the info before the restart arrived") { infos.size == 1 }
+
+            broker.stop()
+            broker.start()
+            awaitUntil("devices/+/info is subscribed again") { broker.hasSubscriber("devices/+/info") }
+            broker.publish("devices/b/info", "after")
+            awaitUntil("the info after the restart arrived") { infos.size == 2 }
+
+            infos.map { it.topic to it.payload } shouldBe
+                listOf("devices/a/info" to "before", "devices/b/info" to "after")
         }
     }
 
