@@ -2,4 +2,8 @@
     <string name="app_name">Pliuskis</string>
     <string name="not_network_connected">You\'re offline. Check your internet connection.</string>
     <string name="session_checking">Checking your sign-in…</string>
+    <!-- The scan entry screen (PLIUS-94 seam); the same words as the iOS app's ScanEntryScreen. -->
+    <string name="scan_entry_title">Scan a plant</string>
+    <string name="scan_entry_message">Scanning comes next. Soon the camera opens here and Pliuškis names your plant.</string>
+    <string name="scan_entry_back">Back</string>
 </resources>

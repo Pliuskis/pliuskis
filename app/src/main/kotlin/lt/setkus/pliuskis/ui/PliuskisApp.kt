@@ -42,9 +42,9 @@ import org.koin.androidx.compose.koinViewModel
 
 /**
  * The app: the offline banner above the screens, which follow the session of [sessionViewModel]. While the stored
- * session is checked at launch it shows progress; then sign-in or the device list, switching when the user signs in,
- * signs out or deletes the account. The device list's account menu (sign out, delete account) and the delete dialogs
- * are wired here to the session.
+ * session is checked at launch it shows progress; then the welcome screen (signed out, PLIUS-93) or the device
+ * list, switching when the user signs in, signs out or deletes the account. The device list's account menu (sign
+ * out, delete account) and the delete dialogs are wired here to the session.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

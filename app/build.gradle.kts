@@ -126,6 +126,7 @@ dependencies {
     implementation(projects.feature.devices)
     implementation(projects.feature.control)
     implementation(projects.feature.signin)
+    implementation(projects.feature.welcome)
 
     implementation(projects.core.domain)
     implementation(projects.core.data)

@@ -15,9 +15,16 @@ import kotlinx.coroutines.flow.stateIn
 import lt.setkus.pliuskis.core.presentation.session.SessionState
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.devices.navigation.DEVICES_ROUTE_PATTERN
-import lt.setkus.pliuskis.feature.signin.navigation.SIGN_IN_ROUTE
+import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
+
+/**
+ * The screen the app shows for [session]: the devices when signed in, otherwise the welcome screen. A signed-out app
+ * never starts at sign-in (PLIUS-93): sign-in is opened from the welcome screen's "Sign in" button.
+ */
+fun startDestinationFor(session: SessionState): String =
+    if (session == SessionState.SignedIn) DEVICES_ROUTE_PATTERN else WELCOME_ROUTE
 
 @Composable
 fun rememberPliuskisAppState(
@@ -47,14 +54,13 @@ class PliuskisAppState(
             initialValue = false
         )
 
-    /** The destination the app shows for [session]: the devices when signed in, sign-in otherwise. */
-    fun destinationFor(session: SessionState): String =
-        if (session == SessionState.SignedIn) DEVICES_ROUTE_PATTERN else SIGN_IN_ROUTE
+    /** The destination the app shows for [session] (see [startDestinationFor]). */
+    fun destinationFor(session: SessionState): String = startDestinationFor(session)
 
     /**
      * Shows the destination for [session], as the only entry of the back stack: Back from the device list after
-     * sign-in closes the app instead of returning to sign-in, and signing out pops the device screens, which clears
-     * their ViewModels (the device list's and the control screens').
+     * sign-in closes the app instead of returning to sign-in or welcome, and signing out pops the device screens, which
+     * clears their ViewModels (the device list's and the control screens'), and shows the welcome screen.
      */
     fun showScreenFor(session: SessionState) {
         val destination = destinationFor(session)

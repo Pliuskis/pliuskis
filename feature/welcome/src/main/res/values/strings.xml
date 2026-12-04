@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same words as the iOS app (iosApp/iosApp/WelcomeScreens.swift); change both together. -->
+    <string name="welcome_brand">Pliuškis</string>
+    <string name="welcome_illustration">A phone held over a houseplant</string>
+    <string name="welcome_title">Find out what your plant needs</string>
+    <string name="welcome_message">Take a photo of any houseplant. We\'ll name it and show you simple care steps.</string>
+    <string name="welcome_no_account">No account needed.</string>
+    <string name="welcome_scan">Scan a plant</string>
+    <string name="welcome_sign_in">Sign in</string>
+    <string name="welcome_back">Back</string>
+    <string name="camera_explainer_title">Allow the camera to scan your plant</string>
+    <string name="camera_explainer_message">Next, your phone will ask for camera access. This is how we use it:</string>
+    <string name="camera_explainer_only_while_scanning">Only while you scan</string>
+    <string name="camera_explainer_only_to_name">Photos are used only to name your plant</string>
+    <string name="camera_explainer_not_kept">We don\'t keep your photos unless you say so</string>
+    <string name="camera_allow">Allow camera</string>
+    <string name="choose_from_gallery">Choose from gallery</string>
+    <string name="camera_denied_title">Camera access is off</string>
+    <string name="camera_denied_message">You can still pick a photo of your plant from your gallery. Or turn the camera on in Settings.</string>
+    <string name="open_settings">Open settings</string>
+</resources>

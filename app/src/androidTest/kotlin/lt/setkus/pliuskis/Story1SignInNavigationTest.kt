@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -34,6 +35,8 @@ import org.koin.dsl.module
 import lt.setkus.pliuskis.feature.devices.R as DevicesR
 
 private const val GOOGLE_BUTTON = "Continue with Google"
+private const val SCAN = "Scan a plant"
+private const val WELCOME_SIGN_IN = "Sign in"
 private const val ACCOUNT_MENU = "Account"
 private const val SIGN_OUT = "Sign out"
 private const val DELETE_ACCOUNT = "Delete account"
@@ -41,6 +44,8 @@ private const val TIMEOUT_MILLIS = 5_000L
 
 /**
  * STORY-1 (kmp_cognito_login, PLIUS-34): the app's first screen follows the session, with a fake signed-in session.
+ * Since first_launch_scan (PLIUS-93) a signed-out app starts at the welcome screen, and sign-in is opened from its
+ * "Sign in" button; after sign-out the app shows the welcome screen again.
  * Covers AC25 (sign-in or device list first, Back after sign-in closes the app, sign-out and "Delete account"
  * reachable from the device list) and the app side of AC21 (after sign-out the app shows sign-in and the device
  * screens' back stack entry, which owns the device list and control ViewModels, is destroyed).
@@ -91,6 +96,13 @@ class Story1SignInNavigationTest {
 
     private fun waitForDeviceList() = waitForText(devicesTitle)
 
+    /** From the welcome screen of a signed-out app, opens sign-in. */
+    private fun openSignIn() {
+        waitForText(SCAN)
+        composeTestRule.onNodeWithText(WELCOME_SIGN_IN).performScrollTo().performClick()
+        waitForText(GOOGLE_BUTTON)
+    }
+
     private fun devicesEntry(): NavBackStackEntry {
         lateinit var entry: NavBackStackEntry
         composeTestRule.runOnUiThread { entry = navController.getBackStackEntry(DEVICES_ROUTE_PATTERN) }
@@ -99,13 +111,13 @@ class Story1SignInNavigationTest {
 
     // AC25
     // GIVEN SignedOut (no stored session)
-    // WHEN the app starts
-    // THEN the first screen is sign-in, not the device list
+    // WHEN the app starts and the user taps "Sign in" on the welcome screen
+    // THEN sign-in is shown, not the device list
     @Test
-    fun testStory1_signedOutLaunchShowsSignInFirst() {
+    fun testStory1_signedOutLaunchReachesSignInFromWelcome() {
         launchApp(storedSession = null)
 
-        waitForText(GOOGLE_BUTTON)
+        openSignIn()
 
         composeTestRule.onNodeWithText(GOOGLE_BUTTON).assertIsDisplayed()
         composeTestRule.onNodeWithText(devicesTitle).assertDoesNotExist()
@@ -118,7 +130,7 @@ class Story1SignInNavigationTest {
     @Test
     fun testStory1_signingInShowsDeviceListAndBackClosesApp() {
         launchApp(storedSession = null)
-        waitForText(GOOGLE_BUTTON)
+        openSignIn()
 
         composeTestRule.onNodeWithText(GOOGLE_BUTTON).performClick()
         waitForDeviceList()
@@ -165,7 +177,7 @@ class Story1SignInNavigationTest {
     // AC21 (app side)
     // GIVEN SignedIn and the device list
     // WHEN the user signs out from the account menu
-    // THEN the refresh token is revoked once, the sign-in screen is shown, and the device screens' back stack entry
+    // THEN the refresh token is revoked once, the welcome screen is shown, and the device screens' back stack entry
     //   (the owner of the device list and control ViewModels) is destroyed, which clears those ViewModels
     @Test
     fun testStory1_signOutShowsSignInAndClearsDeviceScreens() {
@@ -175,9 +187,9 @@ class Story1SignInNavigationTest {
 
         composeTestRule.onNodeWithContentDescription(ACCOUNT_MENU).performClick()
         composeTestRule.onNodeWithText(SIGN_OUT).performClick()
-        waitForText(GOOGLE_BUTTON)
+        waitForText(SCAN)
 
-        composeTestRule.onNodeWithText(GOOGLE_BUTTON).assertIsDisplayed()
+        composeTestRule.onNodeWithText(SCAN).assertIsDisplayed()
         composeTestRule.onNodeWithText(devicesTitle).assertDoesNotExist()
         assertEquals(listOf(APP_TEST_TOKENS.refreshToken), authenticator.revokedRefreshTokens)
         assertEquals(null, tokenStore.stored)

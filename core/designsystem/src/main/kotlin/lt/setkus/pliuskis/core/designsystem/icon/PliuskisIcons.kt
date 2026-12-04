@@ -9,8 +9,9 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
- * Every icon the app uses, all from the Material Rounded set: core icons from `material-icons-core`, the rest
- * copied into RoundedIcons.kt. Pick from here, not from `Icons` directly.
+ * Every icon the app uses, from the Material Rounded set: core icons from `material-icons-core`, the rest copied into
+ * RoundedIcons.kt. The camera and gallery icons of the first-launch screens are from the Outlined set
+ * (OutlinedIcons.kt), as in their design. Pick from here, not from `Icons` directly.
  */
 object PliuskisIcons {
     val Back: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack
@@ -24,4 +25,8 @@ object PliuskisIcons {
     val Warning: ImageVector = Icons.Rounded.Warning
     val Offline: ImageVector = RoundedWifiOff
     val Account: ImageVector = Icons.Rounded.AccountCircle
+    val Camera: ImageVector = OutlinedPhotoCamera
+    val CameraOff: ImageVector = OutlinedNoPhotography
+    val Gallery: ImageVector = OutlinedImage
+    val Lock: ImageVector = OutlinedLock
 }
