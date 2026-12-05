@@ -42,10 +42,6 @@ internal val PrimaryButtonHeight = 52.dp
 private val BadgeSize = 92.dp
 private val BadgeIconSize = 40.dp
 
-/**
- * The layout of the camera screens: Back at the top, [content] centred in the space left and scrolling when it doesn't
- * fit (large text, landscape), and [actions] at the bottom where the thumb rests.
- */
 @Composable
 internal fun CameraStepLayout(
     onBack: () -> Unit,
@@ -63,32 +59,38 @@ internal fun CameraStepLayout(
             modifier = Modifier
                 .widthIn(max = ContentMaxWidth)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.screenMargin, vertical = Spacing.xs)
+                .padding(start = Spacing.screenMargin, top = Spacing.xs, end = Spacing.screenMargin)
         ) {
             IconButton(onClick = onBack) {
                 Icon(imageVector = PliuskisIcons.Back, contentDescription = stringResource(R.string.welcome_back))
             }
-            Spacer(modifier = Modifier.weight(1f))
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                content = content
-            )
-            Spacer(modifier = Modifier.weight(1f))
             Column(
                 modifier = Modifier
+                    .weight(1f)
                     .fillMaxWidth()
-                    .padding(top = Spacing.lg, bottom = Spacing.md),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                content = actions
-            )
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = Spacing.xs)
+            ) {
+                Spacer(modifier = Modifier.weight(1f))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    content = content
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacing.lg, bottom = Spacing.md),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    content = actions
+                )
+            }
         }
     }
 }
 
-/** The round icon badge at the top of a camera screen. */
 @Composable
 internal fun IconBadge(icon: ImageVector, container: Color, onContainer: Color) {
     Box(
@@ -101,7 +103,6 @@ internal fun IconBadge(icon: ImageVector, container: Color, onContainer: Color) 
     }
 }
 
-/** A screen title: bold, centred, a heading for screen readers. */
 @Composable
 internal fun StepTitle(text: String) {
     Text(
@@ -113,7 +114,6 @@ internal fun StepTitle(text: String) {
     )
 }
 
-/** The message under a title. */
 @Composable
 internal fun StepMessage(text: String) {
     Text(
@@ -124,7 +124,6 @@ internal fun StepMessage(text: String) {
     )
 }
 
-/** The main action of a screen: a full-width pill, with an optional leading [icon]. */
 @Composable
 internal fun PrimaryAction(text: String, onClick: () -> Unit, icon: ImageVector? = null) {
     Button(
