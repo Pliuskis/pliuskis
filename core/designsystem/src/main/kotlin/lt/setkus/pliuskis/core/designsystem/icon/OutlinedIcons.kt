@@ -27,6 +27,16 @@ private const val LOCK_PATH =
         "c0,-1.1 -0.9,-2 -2,-2zM9,6c0,-1.66 1.34,-3 3,-3s3,1.34 3,3v2H9V6zM18,20H6V10h12v10zM12,17c1.1,0 2,-0.9 2,-2" +
         "s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2z"
 
+private const val SUN_PATH =
+    "M6.76,4.84l-1.8,-1.79 -1.41,1.41 1.79,1.79 1.42,-1.41zM4,10.5H1v2h3v-2zM13,0.55h-2V3.5h2V0.55zM20.45,4.46" +
+        "l-1.41,-1.41 -1.79,1.79 1.41,1.41 1.79,-1.79zM17.24,18.16l1.79,1.8 1.41,-1.41 -1.8,-1.79 -1.4,1.4z" +
+        "M20,10.5v2h3v-2h-3zM12,5.5c-3.31,0 -6,2.69 -6,6s2.69,6 6,6 6,-2.69 6,-6 -2.69,-6 -6,-6z" +
+        "M12,15.5c-2.21,0 -4,-1.79 -4,-4" +
+        "s1.79,-4 4,-4 4,1.79 4,4 -1.79,4 -4,4zM11,19.5h2v2.95h-2V19.5zM3.55,18.54l1.41,1.41 1.79,-1.8 -1.41,-1.41" +
+        " -1.79,1.8z"
+
+private const val OPEN_IN_FULL_PATH = "M21,11V3h-8l3.29,3.29 -10,10L3,13v8h8l-3.29,-3.29 10,-10z"
+
 private fun outlinedIcon(name: String, pathData: String, slashed: Boolean = false): ImageVector =
     ImageVector.Builder(
         name = name,
@@ -53,3 +63,7 @@ internal val OutlinedNoPhotography: ImageVector by lazy {
 internal val OutlinedImage: ImageVector by lazy { outlinedIcon("Outlined.Image", IMAGE_PATH) }
 
 internal val OutlinedLock: ImageVector by lazy { outlinedIcon("Outlined.Lock", LOCK_PATH) }
+
+internal val OutlinedWbSunny: ImageVector by lazy { outlinedIcon("Outlined.WbSunny", SUN_PATH) }
+
+internal val OutlinedOpenInFull: ImageVector by lazy { outlinedIcon("Outlined.OpenInFull", OPEN_IN_FULL_PATH) }

@@ -1,0 +1,165 @@
+import Shared
+import SwiftUI
+
+enum ScanRoute: Hashable {
+    case careCard(CareCardTarget)
+    case searchByName
+}
+
+struct ScanFlow: View {
+    let state: ScanState
+    let onRetake: () -> Void
+    var onRetry: () -> Void = {}
+    let confirm: () -> CareCardTarget?
+    let choose: (String) -> CareCardTarget?
+
+    @State private var path: [ScanRoute] = []
+    @State private var sheetShown = false
+    @State private var searchAfterSheet = false
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ScanScreen(state: state, actions: actions)
+                .navigationDestination(for: ScanRoute.self) { route in
+                    switch route {
+                    case .careCard(let target):
+                        CareCardPlaceholderScreen(target: target)
+                    case .searchByName:
+                        SearchByNamePlaceholderScreen()
+                    }
+                }
+        }
+        .tint(Flora.leaf)
+        .sheet(isPresented: $sheetShown, onDismiss: openSearchAfterSheet) {
+            NotMyPlantSheet(
+                onRetake: retake,
+                onSearchByName: {
+                    searchAfterSheet = true
+                    sheetShown = false
+                }
+            )
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    private var actions: ScanActions {
+        ScanActions(
+            onRetake: retake,
+            onRetry: onRetry,
+            onConfirm: { open(confirm()) },
+            onChoose: { speciesId in open(choose(speciesId)) },
+            onNotMyPlant: { sheetShown = true },
+            onSearchByName: { path.append(.searchByName) }
+        )
+    }
+
+    private func open(_ target: CareCardTarget?) {
+        if let target {
+            path.append(.careCard(target))
+        }
+    }
+
+    private func retake() {
+        sheetShown = false
+        searchAfterSheet = false
+        path.removeAll()
+        onRetake()
+    }
+
+    private func openSearchAfterSheet() {
+        if searchAfterSheet {
+            searchAfterSheet = false
+            path.append(.searchByName)
+        }
+    }
+}
+
+enum ScanPhotos {
+    static let maxBytes = 1_048_576
+
+    static func kotlinBytes(_ data: Data) -> KotlinByteArray {
+        let bytes = KotlinByteArray(size: Int32(data.count))
+        for (index, byte) in data.enumerated() {
+            bytes.set(index: Int32(index), value: Int8(bitPattern: byte))
+        }
+        return bytes
+    }
+
+    static func data(_ bytes: KotlinByteArray) -> Data {
+        var data = Data(count: Int(bytes.size))
+        for index in 0..<Int(bytes.size) {
+            data[index] = UInt8(bitPattern: bytes.get(index: Int32(index)))
+        }
+        return data
+    }
+
+    static func jpegWithinLimit(_ image: UIImage) -> Data? {
+        var current = image
+        var jpeg = current.jpegData(compressionQuality: 0.85)
+        while let encoded = jpeg, encoded.count > maxBytes {
+            let size = CGSize(width: current.size.width * 0.75, height: current.size.height * 0.75)
+            let source = current
+            current = UIGraphicsImageRenderer(size: size).image { _ in
+                source.draw(in: CGRect(origin: .zero, size: size))
+            }
+            jpeg = current.jpegData(compressionQuality: 0.85)
+        }
+        return jpeg
+    }
+}
+
+struct UserPhotoView: View {
+    let photo: KotlinByteArray
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        PhotoFrame {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            }
+        }
+        .task(id: ObjectIdentifier(photo)) {
+            image = UIImage(data: ScanPhotos.data(photo))
+        }
+    }
+}
+
+struct ReferencePhotoView: View {
+    let url: String?
+
+    var body: some View {
+        PhotoFrame {
+            if let url, let address = URL(string: url) {
+                AsyncImage(url: address) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct PhotoFrame<Photo: View>: View {
+    @ViewBuilder let photo: () -> Photo
+
+    var body: some View {
+        Flora.track
+            .overlay {
+                Image(systemName: "leaf.fill")
+                    .font(.title)
+                    .foregroundStyle(.secondary)
+            }
+            .overlay {
+                photo()
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}

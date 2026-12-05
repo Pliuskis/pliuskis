@@ -23,6 +23,12 @@ enum UITestScenario: String {
     case welcomeCameraRefused
     case welcomeCameraGranted
     case signedInLive
+    case scanConfident
+    case scanLowConfidence
+    case scanNoPlant
+    case scanGardenPlant
+    case scanQueuedOffline
+    case scanError
 
     static func fromLaunchArguments(_ defaults: UserDefaults = .standard) -> UITestScenario? {
         defaults.string(forKey: "uiTestScenario").flatMap(UITestScenario.init(rawValue:))
@@ -48,7 +54,8 @@ enum UITestScenario: String {
                 Self.device("sage", "s1", online: true),
             ])
         case .signInSignedOut, .signInSigningIn, .signInError, .signedInLive, .welcomeCameraNotDetermined,
-             .welcomeCameraRefused, .welcomeCameraGranted:
+             .welcomeCameraRefused, .welcomeCameraGranted, .scanConfident, .scanLowConfidence, .scanNoPlant,
+             .scanGardenPlant, .scanQueuedOffline, .scanError:
             DevicesListScreenStateLoading.shared
         }
     }
@@ -67,6 +74,18 @@ enum UITestScenario: String {
         case .signInSignedOut: SignInStateSignedOut.shared
         case .signInSigningIn: SignInStateSigningIn(provider: .google)
         case .signInError: SignInStateError(reason: .failed)
+        default: nil
+        }
+    }
+
+    var scanState: ScanState? {
+        switch self {
+        case .scanConfident: ScanFixtures.confident
+        case .scanLowConfidence: ScanFixtures.lowConfidence
+        case .scanNoPlant: ScanFixtures.noPlant
+        case .scanGardenPlant: ScanFixtures.gardenPlant
+        case .scanQueuedOffline: ScanStateQueuedOffline(photos: [ScanFixtures.photo])
+        case .scanError: ScanStateError(photos: [ScanFixtures.photo], reason: .failed)
         default: nil
         }
     }
@@ -124,6 +143,7 @@ enum UITestScenario: String {
 @Observable
 final class UITestScenarioRecorder {
     var retryCount = 0
+    var retakeCount = 0
     var waterCount = 0
     var controlClearedCount = 0
     var controlStep = 0
@@ -153,6 +173,8 @@ struct UITestScenarioView: View {
             UITestSignInScenarioView(state: signInState)
         } else if let cameraAccess = scenario.cameraAccess {
             UITestWelcomeScenarioView(cameraAccess: cameraAccess)
+        } else if let scanState = scenario.scanState {
+            UITestScanScenarioView(fixture: scanState)
         } else if scenario == .signedInLive {
             LiveDevices(account: nil)
         } else {
@@ -207,6 +229,147 @@ private struct UITestWelcomeScenarioView: View {
             .padding(.horizontal)
             .background(.bar)
         }
+    }
+}
+
+private struct UITestScanScenarioView: View {
+    @State private var recorder = UITestScenarioRecorder()
+    @State private var state: ScanState
+
+    init(fixture: ScanState) {
+        _state = State(initialValue: fixture)
+    }
+
+    var body: some View {
+        ScanFlow(
+            state: state,
+            onRetake: {
+                recorder.retakeCount += 1
+                state = ScanStateCapturing.shared
+            },
+            onRetry: { recorder.retryCount += 1 },
+            confirm: { ScanFixtures.confirm(state) },
+            choose: { ScanFixtures.choose(state, speciesId: $0) }
+        )
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Text("\(recorder.retakeCount)")
+                    .accessibilityIdentifier("uiTestScenario.retakeCount")
+                Text("\(recorder.retryCount)")
+                    .accessibilityIdentifier("uiTestScenario.retryCount")
+                Spacer()
+            }
+            .font(.caption)
+            .padding(.horizontal)
+            .background(.bar)
+        }
+    }
+}
+
+enum ScanFixtures {
+    static let photo: KotlinByteArray = {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { context in
+            UIColor(red: 0.36, green: 0.55, blue: 0.35, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        }
+        return ScanPhotos.kotlinBytes(image.pngData() ?? Data())
+    }()
+
+    static let monstera = DomainScanCandidate(
+        speciesId: "monstera-deliciosa",
+        latinName: "Monstera deliciosa",
+        commonName: "Monstera",
+        otherCommonNames: ["Swiss cheese plant"],
+        score: 0.92,
+        gardenPlant: false,
+        referencePhotos: ["https://example.invalid/m1.jpg"]
+    )
+
+    static let miniMonstera = DomainScanCandidate(
+        speciesId: "rhaphidophora-tetrasperma",
+        latinName: "Rhaphidophora tetrasperma",
+        commonName: "Mini monstera",
+        otherCommonNames: [],
+        score: 0.30,
+        gardenPlant: false,
+        referencePhotos: ["https://example.invalid/r1.jpg"]
+    )
+
+    static let splitLeaf = DomainScanCandidate(
+        speciesId: "thaumatophyllum-bipinnatifidum",
+        latinName: "Thaumatophyllum bipinnatifidum",
+        commonName: "Split-leaf philodendron",
+        otherCommonNames: [],
+        score: 0.10,
+        gardenPlant: false,
+        referencePhotos: ["https://example.invalid/t1.jpg"]
+    )
+
+    static let hydrangea = DomainScanCandidate(
+        speciesId: "hydrangea-macrophylla",
+        latinName: "Hydrangea macrophylla",
+        commonName: "Hydrangea",
+        otherCommonNames: [],
+        score: 0.88,
+        gardenPlant: true,
+        referencePhotos: ["https://example.invalid/h1.jpg"]
+    )
+
+    static let confident: ScanState = ScanStateIdentified(
+        photos: [photo],
+        userPhoto: photo,
+        candidate: monstera,
+        band: .veryLikely,
+        gardenPlant: false
+    )
+
+    static let lowConfidence: ScanState = ScanStateLowConfidence(
+        photos: [photo],
+        userPhoto: photo,
+        options: [
+            ScanOption(candidate: monstera.doCopy(
+                speciesId: monstera.speciesId,
+                latinName: monstera.latinName,
+                commonName: monstera.commonName,
+                otherCommonNames: monstera.otherCommonNames,
+                score: 0.55,
+                gardenPlant: false,
+                referencePhotos: monstera.referencePhotos
+            ), band: .probably),
+            ScanOption(candidate: miniMonstera, band: .notSure),
+            ScanOption(candidate: splitLeaf, band: .notSure),
+        ]
+    )
+
+    static let gardenPlant: ScanState = ScanStateIdentified(
+        photos: [photo],
+        userPhoto: photo,
+        candidate: hydrangea,
+        band: .veryLikely,
+        gardenPlant: true
+    )
+
+    static let noPlant: ScanState = ScanStateNoPlantFound(photos: [photo], userPhoto: photo)
+
+    static func confirm(_ state: ScanState) -> CareCardTarget? {
+        (state as? ScanStateIdentified).map { identified in
+            careCard(identified.candidate, basicCareOnly: identified.gardenPlant)
+        }
+    }
+
+    static func choose(_ state: ScanState, speciesId: String) -> CareCardTarget? {
+        (state as? ScanStateLowConfidence)?.options
+            .first { $0.candidate.speciesId == speciesId }
+            .map { careCard($0.candidate, basicCareOnly: false) }
+    }
+
+    private static func careCard(_ candidate: DomainScanCandidate, basicCareOnly: Bool) -> CareCardTarget {
+        CareCardTarget(
+            speciesId: candidate.speciesId,
+            commonName: candidate.commonName,
+            latinName: candidate.latinName,
+            basicCareOnly: basicCareOnly
+        )
     }
 }
 

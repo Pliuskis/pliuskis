@@ -7,6 +7,7 @@ import lt.setkus.pliuskis.core.di.coreModule
 import lt.setkus.pliuskis.data.di.androidDataModule
 import lt.setkus.pliuskis.data.di.dataModule
 import lt.setkus.pliuskis.feature.devices.devicesModule
+import lt.setkus.pliuskis.feature.scan.scanModule
 import lt.setkus.pliuskis.feature.signin.signInModule
 import lt.setkus.pliuskis.main.mainModule
 import lt.setkus.pliuskis.scan.scanSettingsModule
@@ -36,6 +37,7 @@ class MyApplication : Application() {
                 signInModule,
                 devicesModule,
                 controlModule,
+                scanModule,
             )
         }
     }
