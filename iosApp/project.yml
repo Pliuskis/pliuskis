@@ -1,5 +1,3 @@
-# XcodeGen spec of iosApp.xcodeproj. The generated project is committed, so building needs only Xcode. After changing
-# this file, regenerate the project from iosApp/ with `xcodegen generate` and commit both.
 name: iosApp
 options:
   bundleIdPrefix: lt.setkus.pliuskis
@@ -7,8 +5,6 @@ options:
     iOS: "17.0"
   createIntermediateGroups: true
   generateEmptyDirectories: false
-# Swift dependencies come from Swift Package Manager, pinned here (they are not Gradle dependencies, so
-# gradle/libs.versions.toml does not apply). CocoaMQTT is the MQTT socket (MQTT 3.1.1, chosen in the PLIUS-7 spike).
 packages:
   CocoaMQTT:
     url: https://github.com/emqx/CocoaMQTT
@@ -19,7 +15,6 @@ configs:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    # Gradle builds Shared for iosArm64 and iosSimulatorArm64 only, so no target builds an x86_64 Simulator slice.
     "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
 targets:
   iosApp:
@@ -35,10 +30,8 @@ targets:
     dependencies:
       - package: CocoaMQTT
         product: CocoaMQTT
-      # MQTT over WebSocket (AWS IoT's SigV4-signed wss://<endpoint>/mqtt), a separate product of the same package.
       - package: CocoaMQTT
         product: CocoaMQTTWebSocket
-    # Sign in with Apple: the native Apple sheet gives the fresh authorization code that account deletion revokes.
     entitlements:
       path: iosApp/iosApp.entitlements
       properties:
@@ -51,28 +44,17 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         BrokerHost: $(BROKER_HOST)
-        # lan (Debug) or awsIot (Release), from Base.xcconfig: which MQTT connection BrokerConfiguration builds.
         MqttConnection: $(MQTT_CONNECTION)
-        # The Cognito managed login of this configuration's stack (dev for Debug, prod for Release), from
-        # Secrets.xcconfig. The shared framework reads these keys (signInSettingsFromInfoPlist).
         CognitoUserPoolId: $(COGNITO_USER_POOL_ID)
         CognitoAppClientId: $(COGNITO_APP_CLIENT_ID)
         CognitoLoginDomain: $(COGNITO_LOGIN_DOMAIN)
         CognitoRedirectUri: $(COGNITO_REDIRECT_URI)
-        # The AWS IoT connection over Cognito (identity pool, region, AWS IoT endpoint), from Secrets.xcconfig. The
-        # shared framework reads them (awsIotSettingsFromInfoPlist) when the app connects to AWS IoT: always in
-        # Release, and in Debug when launched with -awsIotCheck YES (AwsIotCheck).
         CognitoIdentityPoolId: $(COGNITO_IDENTITY_POOL_ID)
         AwsRegion: $(AWS_REGION)
         AmazonIotEndpoint: $(AMAZON_IOT_ENDPOINT)
-        # The backend's Apple revoke API of this configuration's stack, from Secrets.xcconfig. The shared framework
-        # reads it (appleRevokeSettingsFromInfoPlist) when an Apple user deletes the account.
         AppleRevokeApiUrl: $(APPLE_REVOKE_API_URL)
-        # The app talks to the MQTT broker on the local network; iOS asks the user once with this text. No Bonjour,
-        # so no NSBonjourServices.
         NSLocalNetworkUsageDescription: Pliuskis connects to the MQTT broker on your local network to find your plant devices, show their status and water them.
-        # Export compliance: the app uses no encryption beyond the OS's own (plaintext MQTT, or TLS from the OS), which
-        # is exempt, so App Store Connect does not ask for each build.
+        NSCameraUsageDescription: Pliuškis uses the camera only while you scan a plant, to find out what it is.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIApplicationSceneManifest:
@@ -83,9 +65,6 @@ targets:
       - name: Build Shared framework
         basedOnDependencyAnalysis: false
         script: |
-          # Builds the Kotlin framework Shared for this configuration and SDK, and copies it to
-          # shared/build/xcode-frameworks/$CONFIGURATION/$SDK_NAME (FRAMEWORK_SEARCH_PATHS in Base.xcconfig).
-          # Gradle needs JDK 17; Xcode does not see the shell's JAVA_HOME, so fall back to the installed JDK 17.
           if [ -z "$JAVA_HOME" ]; then
             JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null)"
             export JAVA_HOME
@@ -99,7 +78,6 @@ targets:
       - path: iosAppTests
     dependencies:
       - target: iosApp
-      # Importable for the broker contract tests; not linked, the classes come from the host app (like Shared).
       - package: CocoaMQTT
         product: CocoaMQTT
         link: false
@@ -109,8 +87,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: lt.setkus.pliuskis.tests
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         CODE_SIGN_STYLE: Automatic
-        # Compiles against Shared; the classes come from the host app at run time, so the bundle does not link a
-        # second copy of the static framework.
         FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
         OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend Shared
   iosAppUITests:
@@ -147,8 +123,6 @@ schemes:
       config: Debug
     archive:
       config: Release
-  # Only the UI tests, so they can also run against the Release build (the unit tests need @testable, which Release
-  # does not enable): xcodebuild test -scheme iosAppUITests -configuration Release ...
   iosAppUITests:
     build:
       targets:

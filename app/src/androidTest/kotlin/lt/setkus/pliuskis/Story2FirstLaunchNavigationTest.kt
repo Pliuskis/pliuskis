@@ -1,0 +1,91 @@
+package lt.setkus.pliuskis
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import lt.setkus.pliuskis.core.auth.Authenticator
+import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
+import lt.setkus.pliuskis.data.util.NetworkConnectivity
+import lt.setkus.pliuskis.ui.PliuskisApp
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.compose.koinInject
+import org.koin.core.context.loadKoinModules
+import org.koin.dsl.module
+import lt.setkus.pliuskis.feature.devices.R as DevicesR
+
+private const val SCAN = "Scan a plant"
+private const val WELCOME_TITLE = "Find out what your plant needs"
+private const val SIGN_IN = "Sign in"
+private const val GOOGLE_BUTTON = "Continue with Google"
+private const val APPLE_BUTTON = "Sign in with Apple"
+private const val ACCOUNT_MENU = "Account"
+private const val SIGN_OUT = "Sign out"
+private const val TIMEOUT_MILLIS = 5_000L
+
+@RunWith(AndroidJUnit4::class)
+class Story2FirstLaunchNavigationTest {
+
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val devicesTitle: String
+        get() = composeTestRule.activity.getString(DevicesR.string.devices_title)
+
+    private fun launchSignedOut() {
+        val authenticator = AppFakeAuthenticator()
+        val tokenStore = AppInMemoryTokenStore(initial = null)
+        loadKoinModules(
+            module {
+                single<Authenticator> { authenticator }
+                single<TokenStore> { tokenStore }
+            }
+        )
+        composeTestRule.setContent {
+            val connectivity: NetworkConnectivity = koinInject()
+            PliuskisTheme(darkTheme = false) { PliuskisApp(connectivityMonitor = connectivity) }
+        }
+    }
+
+    private fun waitForText(text: String) {
+        composeTestRule.waitUntil(TIMEOUT_MILLIS) {
+            composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun testStory2_firstLaunchShowsWelcomeNotSignIn() {
+        launchSignedOut()
+
+        waitForText(SCAN)
+
+        composeTestRule.onNodeWithText(WELCOME_TITLE).assertIsDisplayed()
+        composeTestRule.onNodeWithText(GOOGLE_BUTTON).assertDoesNotExist()
+        composeTestRule.onNodeWithText(APPLE_BUTTON).assertDoesNotExist()
+    }
+
+    @Test
+    fun testStory2_signInFromWelcomeThenSignOutReturnsToWelcome() {
+        launchSignedOut()
+        waitForText(SCAN)
+
+        composeTestRule.onNodeWithText(SIGN_IN).performScrollTo().performClick()
+        waitForText(GOOGLE_BUTTON)
+        composeTestRule.onNodeWithText(GOOGLE_BUTTON).performClick()
+        waitForText(devicesTitle)
+        composeTestRule.onNodeWithContentDescription(ACCOUNT_MENU).performClick()
+        composeTestRule.onNodeWithText(SIGN_OUT).performClick()
+        waitForText(SCAN)
+
+        composeTestRule.onNodeWithText(WELCOME_TITLE).assertIsDisplayed()
+        composeTestRule.onNodeWithText(devicesTitle).assertDoesNotExist()
+    }
+}

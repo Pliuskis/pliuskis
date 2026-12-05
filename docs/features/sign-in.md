@@ -1,11 +1,12 @@
 # Sign-in and session
 **Last verified**: 2026-11-25 (kmp_cognito_login STORY-1 / PLIUS-34, app part; STORY-5 / PLIUS-42, the Apple
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
-signed-in identity)
+signed-in identity); 2026-12-05 (first_launch_scan / PLIUS-93: a signed-out app starts at the welcome screen)
 **Scope**: the sign-in screen, the session kept across launches, sign-out and "Delete account", on Android and iOS; the public privacy policy and account-deletion pages.
 
 ## Summary
-Both apps open on a sign-in screen until someone signs in. The user signs in with Google or Apple through the Cognito
+A signed-out app opens on the welcome screen, never on sign-in: people scan a plant without an account (see
+[first-launch.md](first-launch.md)). Sign-in is one tap away, the welcome screen's "Sign in" button. The user signs in with Google or Apple through the Cognito
 user pool's managed login, in the system browser (a Custom Tab on Android, an `ASWebAuthenticationSession` on iOS).
 Debug builds sign in to the dev stack, Release builds to the prod stack. The tokens stay in secure storage, so the
 next launch skips sign-in. The device list has an account menu with "Sign out" and "Delete account".
@@ -29,11 +30,14 @@ sign in too but use the LAN broker.
    session is removed and the state is `SignedOut`. Any other failure, for example no network, keeps the session, so
    an offline launch stays signed in. After the check, `ObserveSessionUseCase` follows the stored session:
    `SignedIn` while tokens are stored.
-2. **Screens.** `Checking` shows progress. `SignedOut` shows sign-in, `SignedIn` the device list. On Android,
-   `PliuskisAppState.showScreenFor` makes the destination the only entry of the back stack. So Back from the device
+2. **Screens.** `Checking` shows progress. `SignedOut` shows the welcome screen, from which "Sign in" opens the
+   sign-in screen (pushed, so Back returns to welcome); `SignedIn` shows the device list. On Android,
+   `startDestinationFor` picks the route and `PliuskisAppState.showScreenFor` makes it the only entry of the back
+   stack. So Back from the device
    list closes the app, and leaving the device list destroys its back stack entry, which clears the device list and
-   control ViewModels. On iOS, `LiveSession` swaps the views; the released screens' `IosViewModelStoreOwner`s clear
-   their ViewModels.
+   control ViewModels. On iOS, `LiveSession` swaps the welcome flow (`WelcomeFlow`, which pushes `LiveSignIn`) and
+   the device navigation; the released screens' `IosViewModelStoreOwner`s clear their ViewModels. Signing out shows
+   the welcome screen again.
 3. **Sign-in.** `SignInViewModel.signIn(provider)` moves to `SigningIn(provider)` and calls `SignInUseCase` once. A
    second choice while `SigningIn` is ignored, and both buttons are disabled. `CognitoAuthenticator.signIn` makes a
    PKCE pair and an OAuth `state`. It opens `https://<domain>/oauth2/authorize` with `identity_provider=Google` or
@@ -158,7 +162,8 @@ settings: the admin can't revoke the user's Apple tokens, which needs a fresh au
   `AppleWebAuthorization`; iosMain `NativeAppleAuthorization`), the backend's `modules/apple-revoke/` and `lambda/apple-revoke/`
 - Public pages: on the owner's website (setkus.lt), not in this repository
 - Tests: `Story1SessionViewModelTest`, `Story1SignInViewModelTest`, `CognitoAuthenticatorTest`,
-  `Story1SignInScreenSnapshotTest`, `Story1SignInScreenTest`, `Story1SignInNavigationTest`, `Story1SignInUITests`,
+  `Story1SignInScreenSnapshotTest`, `Story1SignInScreenTest`, `Story1SignInNavigationTest`,
+  `Story2FirstLaunchNavigationTest`, `Story1SignInUITests`, `Story3WelcomeUITests`,
   `Story1SignInSharedApiTest`, `Story1SignInSwiftTests`, `Story5AppleAccountDeletionTest`
 
 ## Gotchas & decisions
