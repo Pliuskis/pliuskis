@@ -8,9 +8,6 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-// Icons from the Material Outlined set (Material icons, Apache License 2.0), as their 24x24 SVG path data, for the
-// first-launch screens: the outline style matches the Figma design of those screens.
-
 private const val VIEWPORT = 24f
 private const val SLASH_WIDTH = 2f
 private const val SLASH_START = 3f
@@ -49,7 +46,6 @@ private fun outlinedIcon(name: String, pathData: String, slashed: Boolean = fals
 
 internal val OutlinedPhotoCamera: ImageVector by lazy { outlinedIcon("Outlined.PhotoCamera", CAMERA_PATH) }
 
-/** The outlined camera with a slash across it: camera access is off. */
 internal val OutlinedNoPhotography: ImageVector by lazy {
     outlinedIcon("Outlined.NoPhotography", CAMERA_PATH, slashed = true)
 }

@@ -64,8 +64,8 @@ flowchart LR
   devices; the owner chose a secondary "Sign in" text button. It is optional, so the app never asks anyone to sign in
   before their first care card.
 - **The scan entry screen is the seam for PLIUS-94 and PLIUS-98.** Android: `welcomeScreens(onOpenCamera,
-  onPhotoChosen)` is wired in `PliuskisNavHost` to `SCAN_ENTRY_ROUTE`. iOS: `WelcomeRoute.scanEntry` in `WelcomeFlow`.
-  Search for "PLIUS-94 seam". The chosen photo is not passed on yet.
+  onPhotoChosen)` is wired in `PliuskisNavHost` to `SCAN_ENTRY_ROUTE` (`ScanEntryScreen.kt`). iOS: the route
+  `WelcomeRoute.scanEntry` in `WelcomeFlow` shows `ScanEntryScreen`. The chosen photo is not passed on yet.
 - **Android can't tell "not asked" from "don't ask again".** So "Scan a plant" without access always shows the
   explainer, and a refusal the system answers at once still lands on the denied screen. iOS follows the same rule
   (`CameraAccessRule`), so both apps behave the same.

@@ -31,11 +31,6 @@ private const val ACCOUNT_MENU = "Account"
 private const val SIGN_OUT = "Sign out"
 private const val TIMEOUT_MILLIS = 5_000L
 
-/**
- * STORY-2 (first_launch_scan, PLIUS-93), AC8 and AC9: the real app with a fake session (no stored session at launch).
- * It starts at the welcome screen without asking to sign in; sign-in is one tap away for people who want their
- * devices, and signing out returns to the welcome screen.
- */
 @RunWith(AndroidJUnit4::class)
 class Story2FirstLaunchNavigationTest {
 
@@ -66,10 +61,6 @@ class Story2FirstLaunchNavigationTest {
         }
     }
 
-    // AC8
-    // GIVEN no stored session (a first launch)
-    // WHEN the app starts
-    // THEN the welcome screen is the first screen and no sign-in button is shown
     @Test
     fun testStory2_firstLaunchShowsWelcomeNotSignIn() {
         launchSignedOut()
@@ -81,10 +72,6 @@ class Story2FirstLaunchNavigationTest {
         composeTestRule.onNodeWithText(APPLE_BUTTON).assertDoesNotExist()
     }
 
-    // AC9
-    // GIVEN the welcome screen
-    // WHEN the user taps "Sign in", signs in with Google, then signs out from the account menu
-    // THEN the sign-in screen, then the device list, then the welcome screen are shown
     @Test
     fun testStory2_signInFromWelcomeThenSignOutReturnsToWelcome() {
         launchSignedOut()

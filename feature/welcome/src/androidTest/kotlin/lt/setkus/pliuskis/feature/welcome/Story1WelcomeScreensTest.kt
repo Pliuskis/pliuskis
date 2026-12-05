@@ -15,7 +15,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The words AC1 to AC6 name; the iOS app shows the same. */
 private const val TITLE = "Find out what your plant needs"
 private const val MESSAGE = "Take a photo of any houseplant. We'll name it and show you simple care steps."
 private const val NO_ACCOUNT = "No account needed."
@@ -34,10 +33,6 @@ private const val DENIED_MESSAGE =
 private const val OPEN_SETTINGS = "Open settings"
 private const val BACK = "Back"
 
-/**
- * STORY-1 (first_launch_scan, PLIUS-93), AC1 to AC6: the three screens show their words, and each button calls its
- * own callback once and no other.
- */
 @RunWith(AndroidJUnit4::class)
 class Story1WelcomeScreensTest {
 
@@ -84,9 +79,6 @@ class Story1WelcomeScreensTest {
         )
     }
 
-    // AC1
-    // GIVEN the welcome screen
-    // THEN it says what the app does and shows "Scan a plant" and "Sign in"
     @Test
     fun testStory1_welcomeShowsWhatTheAppDoes() {
         renderWelcome()
@@ -94,10 +86,6 @@ class Story1WelcomeScreensTest {
         assertShown(TITLE, MESSAGE, NO_ACCOUNT, SCAN, SIGN_IN)
     }
 
-    // AC2
-    // GIVEN the welcome screen
-    // WHEN the user taps "Scan a plant"
-    // THEN onScanPlant is called once and onSignIn not at all
     @Test
     fun testStory1_scanAPlantCallsOnScanPlantOnce() {
         renderWelcome()
@@ -107,10 +95,6 @@ class Story1WelcomeScreensTest {
         assertEquals(listOf("scan"), calls)
     }
 
-    // AC2
-    // GIVEN the welcome screen
-    // WHEN the user taps "Sign in"
-    // THEN onSignIn is called once and onScanPlant not at all
     @Test
     fun testStory1_signInCallsOnSignInOnce() {
         renderWelcome()
@@ -120,9 +104,6 @@ class Story1WelcomeScreensTest {
         assertEquals(listOf("signIn"), calls)
     }
 
-    // AC3
-    // GIVEN the camera explainer
-    // THEN it shows why the camera is needed, "Allow camera", "Choose from gallery" and Back
     @Test
     fun testStory1_explainerShowsWhyTheCameraIsNeeded() {
         renderExplainer()
@@ -139,10 +120,6 @@ class Story1WelcomeScreensTest {
         composeTestRule.onNodeWithContentDescription(BACK).assertIsDisplayed()
     }
 
-    // AC4
-    // GIVEN the camera explainer
-    // WHEN the user taps "Allow camera", then "Choose from gallery", then Back
-    // THEN onAllowCamera, onChooseFromGallery and onBack are each called once, in that order
     @Test
     fun testStory1_explainerButtonsCallTheirCallbacksOnce() {
         renderExplainer()
@@ -154,9 +131,6 @@ class Story1WelcomeScreensTest {
         assertEquals(listOf("allow", "gallery", "back"), calls)
     }
 
-    // AC5
-    // GIVEN the camera denied screen
-    // THEN it says camera access is off, how to turn it on, and shows "Choose from gallery", "Open settings" and Back
     @Test
     fun testStory1_deniedShowsGalleryAndSettings() {
         renderDenied()
@@ -165,10 +139,6 @@ class Story1WelcomeScreensTest {
         composeTestRule.onNodeWithContentDescription(BACK).assertIsDisplayed()
     }
 
-    // AC6
-    // GIVEN the camera denied screen
-    // WHEN the user taps "Choose from gallery", then "Open settings", then Back
-    // THEN onChooseFromGallery, onOpenSettings and onBack are each called once, in that order
     @Test
     fun testStory1_deniedButtonsCallTheirCallbacksOnce() {
         renderDenied()

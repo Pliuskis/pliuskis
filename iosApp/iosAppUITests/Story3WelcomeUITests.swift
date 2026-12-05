@@ -1,14 +1,5 @@
 import XCTest
 
-/// STORY-3 (first_launch_scan, PLIUS-93), AC16 to AC20: the iOS welcome screen and camera permission screens, with the
-/// same words as Android (`feature/welcome` strings).
-///
-/// AC16 and AC17 launch the live app with no stored session (a fresh install on the Simulator). AC18 to AC20 run the
-/// real `WelcomeFlow` in a UI test scenario (`-uiTestScenario <name>`, Debug only) with a fake camera permission:
-/// - `welcomeCameraNotDetermined`: not asked yet; the prompt would be granted.
-/// - `welcomeCameraRefused`: not asked yet; the prompt is refused.
-/// - `welcomeCameraGranted`: camera access already allowed.
-/// "Open settings" counts its taps in `uiTestScenario.settingsCount`.
 final class Story3WelcomeUITests: XCTestCase {
 
     private static let timeout: TimeInterval = 10
@@ -30,10 +21,6 @@ final class Story3WelcomeUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    // AC16
-    // GIVEN no stored session (a fresh install)
-    // WHEN the app starts
-    // THEN the welcome screen is the first screen, with "Scan a plant", and no sign-in buttons
     @MainActor
     func testStory3_signedOutLaunchShowsWelcome() {
         let app = XCUIApplication()
@@ -47,10 +34,6 @@ final class Story3WelcomeUITests: XCTestCase {
         XCTAssertFalse(element(app, "signIn.apple").exists)
     }
 
-    // AC17
-    // GIVEN the welcome screen of a signed-out app
-    // WHEN the user taps "Sign in"
-    // THEN the sign-in screen is shown
     @MainActor
     func testStory3_signInFromWelcomeShowsSignIn() {
         let app = XCUIApplication()
@@ -64,11 +47,6 @@ final class Story3WelcomeUITests: XCTestCase {
         XCTAssertTrue(element(app, "signIn.screen").waitForExistence(timeout: Self.timeout))
     }
 
-    // AC18
-    // GIVEN camera access not asked yet
-    // WHEN the user taps "Scan a plant"
-    // THEN the explainer shows its title, message, three rows, "Allow camera" and "Choose from gallery";
-    //   Back returns to the welcome screen
     @MainActor
     func testStory3_scanShowsExplainerAndBackReturns() throws {
         let app = try launch(scenario: "welcomeCameraNotDetermined")
@@ -87,11 +65,6 @@ final class Story3WelcomeUITests: XCTestCase {
         XCTAssertTrue(element(app, "welcome.screen").waitForExistence(timeout: Self.timeout))
     }
 
-    // AC19
-    // GIVEN camera access that the prompt refuses
-    // WHEN the user taps "Scan a plant", then "Allow camera"
-    // THEN the denied screen shows its title, message, "Choose from gallery" and "Open settings"; "Open settings" opens
-    //   the settings once; Back returns to the welcome screen
     @MainActor
     func testStory3_refusedCameraShowsDeniedScreen() throws {
         let app = try launch(scenario: "welcomeCameraRefused")
@@ -115,10 +88,6 @@ final class Story3WelcomeUITests: XCTestCase {
         XCTAssertTrue(element(app, "welcome.screen").waitForExistence(timeout: Self.timeout))
     }
 
-    // AC20
-    // GIVEN camera access already allowed
-    // WHEN the user taps "Scan a plant"
-    // THEN the camera entry point is shown, with no explainer
     @MainActor
     func testStory3_grantedCameraOpensScanEntry() throws {
         let app = try launch(scenario: "welcomeCameraGranted")
@@ -128,8 +97,6 @@ final class Story3WelcomeUITests: XCTestCase {
         XCTAssertTrue(element(app, "scanEntry.screen").waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(element(app, "cameraExplainer.screen").exists)
     }
-
-    // MARK: - Helpers
 
     @MainActor
     private func launch(scenario: String) throws -> XCUIApplication {

@@ -1,18 +1,11 @@
 import Shared
 import SwiftUI
 
-/// What the account menu of the device list does: sign out, or start the "Delete account" flow.
 struct AccountActions {
     let onSignOut: () -> Void
     let onDeleteAccount: () -> Void
 }
 
-/// The running app's root: it follows the shared `SessionViewModel`, which this view owns for the app's lifetime.
-/// While the stored session (Keychain) is checked it shows progress; then the welcome flow (`SignedOut`, PLIUS-93: it
-/// never starts at sign-in; sign-in is pushed from welcome's "Sign in") or the device navigation (`SignedIn`). Signing
-/// out or deleting the account swaps the device navigation for the welcome flow, which releases the device list and
-/// control screens and clears their ViewModels. The delete confirmation and its failure
-/// message are alerts on this view.
 struct LiveSession: View {
     static let sessionViewModelKey = "session"
 
@@ -65,8 +58,6 @@ struct LiveSession: View {
     }
 }
 
-/// The device list and control screens of the running app, with the account menu in the list's toolbar when
-/// `account` is given.
 struct LiveDevices: View {
     let account: AccountActions?
 
@@ -79,7 +70,6 @@ struct LiveDevices: View {
     }
 }
 
-/// The account menu in the device list's toolbar: "Sign out" and "Delete account". Deleting asks first.
 struct AccountMenu: View {
     let actions: AccountActions
 
@@ -97,15 +87,11 @@ struct AccountMenu: View {
 }
 
 extension View {
-    /// The "Delete account" flow for the session's deletion `state`: the confirmation (Delete or Cancel; nothing is
-    /// deleted before Delete), progress while Cognito deletes the user, and a failure alert (Try again or Cancel)
-    /// after which the user is still signed in.
     func accountDeletionAlerts(
         state: AccountDeletionState,
         onConfirm: @escaping () -> Void,
         onCancel: @escaping () -> Void
     ) -> some View {
-        // The buttons drive the shared state; the alerts close when it leaves their case.
         let confirming = Binding(get: { state is AccountDeletionStateConfirming }, set: { _ in })
         let failed = Binding(get: { state is AccountDeletionStateDeleteFailed }, set: { _ in })
         return alert("Delete your account?", isPresented: confirming) {

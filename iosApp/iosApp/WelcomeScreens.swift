@@ -1,10 +1,5 @@
 import SwiftUI
 
-// The welcome and camera permission screens (PLIUS-93), with the same words as Android's `feature/welcome` strings;
-// change both together. The Figma frames are "Welcome" and "Camera permission · explainer / denied".
-
-/// The first screen of a signed-out app: what the app does, "Scan a plant", and "Sign in" for people who want their
-/// devices. It asks for nothing.
 struct WelcomeScreen: View {
     let onScanPlant: () -> Void
     let onSignIn: () -> Void
@@ -45,7 +40,6 @@ struct WelcomeScreen: View {
         .accessibilityIdentifier("welcome.screen")
     }
 
-    /// The illustration area: a plant on a soft card until the illustration artwork exists.
     private var illustration: some View {
         RoundedRectangle(cornerRadius: Flora.Radius.healthCard, style: .continuous)
             .fill(Flora.track)
@@ -61,8 +55,6 @@ struct WelcomeScreen: View {
     }
 }
 
-/// The screen before the system camera prompt: why the camera is needed and how it is used. "Allow camera" goes on to
-/// the system prompt; "Choose from gallery" skips the camera.
 struct CameraExplainerScreen: View {
     let onAllowCamera: () -> Void
     let onChooseFromGallery: () -> Void
@@ -94,8 +86,6 @@ struct CameraExplainerScreen: View {
     }
 }
 
-/// The screen after camera access was refused: the gallery still works, and "Open settings" leads to where the camera
-/// can be turned on.
 struct CameraDeniedScreen: View {
     let onChooseFromGallery: () -> Void
     let onOpenSettings: () -> Void
@@ -126,8 +116,6 @@ struct CameraDeniedScreen: View {
     }
 }
 
-/// PLIUS-94 seam: the scan entry screen. The camera screen (PLIUS-94) and identification (PLIUS-98) replace it; until
-/// then it says that scanning comes next. The words match Android's `ScanEntryScreen`.
 struct ScanEntryScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
@@ -147,10 +135,6 @@ struct ScanEntryScreen: View {
     }
 }
 
-// MARK: - Parts
-
-/// The layout of the camera screens: the content centred, scrolling when it doesn't fit, and the actions at the bottom
-/// where the thumb rests. The navigation bar's Back button returns to welcome.
 private struct CameraStepLayout<Content: View, Actions: View>: View {
     let identifier: String
     @ViewBuilder let content: () -> Content
@@ -197,7 +181,6 @@ private struct IconBadge<Icon: View>: View {
     }
 }
 
-/// The camera symbol with a slash across it (SF Symbols has no crossed-out camera), like Android's `CameraOff` icon.
 private struct CameraOffIcon: View {
     var body: some View {
         Image(systemName: "camera")
@@ -247,7 +230,6 @@ private struct UseRow: View {
     }
 }
 
-/// The main action of a screen: a full-width capsule in Leaf, with an optional leading symbol.
 private struct PrimaryActionButton: View {
     let title: LocalizedStringKey
     var systemImage: String?
@@ -270,7 +252,6 @@ private struct PrimaryActionButton: View {
     }
 }
 
-/// A quieter action under the main one: Leaf text, no background.
 private struct SecondaryActionButton: View {
     let title: LocalizedStringKey
     let action: () -> Void

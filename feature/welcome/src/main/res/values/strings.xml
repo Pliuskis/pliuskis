@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The same words as the iOS app (iosApp/iosApp/WelcomeScreens.swift); change both together. -->
     <string name="welcome_brand">Pliuškis</string>
     <string name="welcome_illustration">A phone held over a houseplant</string>
     <string name="welcome_title">Find out what your plant needs</string>

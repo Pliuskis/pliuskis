@@ -18,20 +18,10 @@ import lt.setkus.pliuskis.feature.welcome.WelcomeScreen
 import lt.setkus.pliuskis.feature.welcome.hasCameraPermission
 import lt.setkus.pliuskis.feature.welcome.openAppSettings
 
-/** The first screen of a signed-out app. */
 const val WELCOME_ROUTE = "welcome_route"
 internal const val CAMERA_EXPLAINER_ROUTE = "camera_explainer_route"
 internal const val CAMERA_DENIED_ROUTE = "camera_denied_route"
 
-/**
- * The welcome screen and the camera permission screens (PLIUS-93). "Scan a plant" opens the camera at once when the
- * camera may be used, otherwise the explainer first; its "Allow camera" asks the system, and a refusal shows the
- * denied screen. Back on either camera screen returns to welcome.
- *
- * PLIUS-94 seam: the app decides where the camera ([onOpenCamera]) and a photo from the system photo picker
- * ([onPhotoChosen]) lead; for now both go to the app's scan entry screen. [onSignIn] opens sign-in.
- * [isCameraGranted] and [openSettings] are the platform calls, replaced in tests.
- */
 @Suppress("LongParameterList")
 fun NavGraphBuilder.welcomeScreens(
     navController: NavController,
@@ -55,7 +45,6 @@ fun NavGraphBuilder.welcomeScreens(
             if (granted) {
                 onOpenCamera()
             } else {
-                // The denied screen replaces the explainer, so its Back returns to welcome.
                 navController.navigate(CAMERA_DENIED_ROUTE) {
                     popUpTo(CAMERA_EXPLAINER_ROUTE) { inclusive = true }
                 }
@@ -79,7 +68,6 @@ fun NavGraphBuilder.welcomeScreens(
     }
 }
 
-/** The system photo picker; it needs no permission. A cancelled pick returns no photo and changes nothing. */
 @Composable
 private fun rememberPhotoPicker(
     onPhotoChosen: (Uri) -> Unit,

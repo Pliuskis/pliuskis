@@ -38,10 +38,6 @@ private val IllustrationMinHeight = 200.dp
 private val IllustrationIconSize = 96.dp
 private val BrandIconSize = 22.dp
 
-/**
- * The first screen of a signed-out app (Figma "Welcome"): what the app does, "Scan a plant", and "Sign in" for people
- * who want their devices. It asks for nothing. Stateless.
- */
 @Composable
 internal fun WelcomeScreen(
     onScanPlant: () -> Unit,
@@ -120,7 +116,6 @@ private fun Brand() {
     }
 }
 
-/** The illustration area: a plant on a soft card until the illustration artwork exists. */
 @Composable
 private fun Illustration(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.welcome_illustration)

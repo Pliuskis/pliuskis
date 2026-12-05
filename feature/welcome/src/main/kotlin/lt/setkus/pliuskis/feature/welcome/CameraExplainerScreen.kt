@@ -23,10 +23,6 @@ import androidx.compose.ui.res.stringResource
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 
-/**
- * The screen before the system camera prompt (Figma "Camera permission · explainer"): why the camera is needed and how
- * it is used. "Allow camera" goes on to the system prompt; "Choose from gallery" skips the camera. Stateless.
- */
 @Composable
 internal fun CameraExplainerScreen(
     onAllowCamera: () -> Unit,

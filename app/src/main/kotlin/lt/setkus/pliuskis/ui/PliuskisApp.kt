@@ -40,12 +40,6 @@ import lt.setkus.pliuskis.feature.signin.AccountMenu
 import lt.setkus.pliuskis.navigation.PliuskisNavHost
 import org.koin.androidx.compose.koinViewModel
 
-/**
- * The app: the offline banner above the screens, which follow the session of [sessionViewModel]. While the stored
- * session is checked at launch it shows progress; then the welcome screen (signed out, PLIUS-93) or the device
- * list, switching when the user signs in, signs out or deletes the account. The device list's account menu (sign
- * out, delete account) and the delete dialogs are wired here to the session.
- */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun PliuskisApp(
@@ -66,15 +60,12 @@ fun PliuskisApp(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // A persistent banner rather than a snackbar: being offline is a state, and a snackbar would cover
-                // the screen's bottom action.
                 AnimatedVisibility(visible = isOffline, enter = expandVertically(), exit = shrinkVertically()) {
                     OfflineBanner(message = stringResource(R.string.not_network_connected))
                 }
                 if (session == SessionState.Checking) {
                     PliuskisLoading(contentDescription = stringResource(R.string.session_checking))
                 } else {
-                    // The session at the first composition after the check decides the start; later changes navigate.
                     val startDestination = remember { appState.destinationFor(session) }
                     PliuskisNavHost(
                         appState = appState,
@@ -85,7 +76,6 @@ fun PliuskisApp(
                                 duration = SnackbarDuration.Short,
                             ) == SnackbarResult.ActionPerformed
                         },
-                        // The banner already sits under the status bar, so the screens' top bars mustn't pad again.
                         modifier = if (isOffline) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
                         startDestination = startDestination,
                         deviceListActions = {

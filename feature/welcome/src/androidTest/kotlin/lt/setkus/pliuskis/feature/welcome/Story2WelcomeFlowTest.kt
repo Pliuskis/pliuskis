@@ -41,7 +41,6 @@ private const val DENIED_TITLE = "Camera access is off"
 private const val OPEN_SETTINGS = "Open settings"
 private const val BACK = "Back"
 
-/** What the app's destinations behind the welcome screens show in this test. */
 private const val CAMERA_ENTRY = "test camera entry"
 private const val PHOTO_ENTRY = "test photo entry"
 private const val SIGN_IN_SCREEN = "test sign-in screen"
@@ -51,10 +50,6 @@ private const val SIGN_IN_ROUTE = "test_sign_in"
 
 private val PICKED_PHOTO: Uri = Uri.parse("content://media/picker/0/test/1")
 
-/**
- * The system's answers to the camera permission request and the photo picker, given at once: the permission result
- * is [permissionGranted], the picker returns [pickedPhoto] (null: the user cancelled). It records what was launched.
- */
 private class FakeActivityResultRegistry : ActivityResultRegistry() {
     var permissionGranted = false
     var pickedPhoto: Uri? = null
@@ -81,11 +76,6 @@ private class FakeActivityResultRegistry : ActivityResultRegistry() {
     }
 }
 
-/**
- * STORY-2 (first_launch_scan, PLIUS-93), AC10 to AC12 and AC14, and the flow side of AC13: the welcome screens in a
- * navigation host, with the camera permission, the photo picker and the settings page faked, and test destinations
- * for the app's camera, photo and sign-in screens.
- */
 @RunWith(AndroidJUnit4::class)
 class Story2WelcomeFlowTest {
 
@@ -146,10 +136,6 @@ class Story2WelcomeFlowTest {
         assertShown(DENIED_TITLE)
     }
 
-    // AC10
-    // GIVEN camera permission not granted
-    // WHEN the user taps "Scan a plant"
-    // THEN the camera explainer is shown and no system prompt is requested
     @Test
     fun testStory2_scanWithoutPermissionShowsExplainerFirst() {
         launch(cameraGranted = false)
@@ -160,10 +146,6 @@ class Story2WelcomeFlowTest {
         assertEquals(emptyList<String>(), registry.permissionRequests)
     }
 
-    // AC10
-    // GIVEN camera permission granted
-    // WHEN the user taps "Scan a plant"
-    // THEN the camera entry point is shown, with no explainer and no prompt
     @Test
     fun testStory2_scanWithPermissionOpensCamera() {
         launch(cameraGranted = true)
@@ -174,10 +156,6 @@ class Story2WelcomeFlowTest {
         assertEquals(emptyList<String>(), registry.permissionRequests)
     }
 
-    // AC11
-    // GIVEN the camera explainer
-    // WHEN the user taps "Allow camera" and the system grants the camera permission
-    // THEN android.permission.CAMERA was requested once and the camera entry point is shown
     @Test
     fun testStory2_allowCameraGrantedOpensCamera() {
         launch()
@@ -190,10 +168,6 @@ class Story2WelcomeFlowTest {
         assertShown(CAMERA_ENTRY)
     }
 
-    // AC11
-    // GIVEN the camera explainer
-    // WHEN the user taps "Allow camera" and the camera permission is refused
-    // THEN the camera denied screen is shown
     @Test
     fun testStory2_allowCameraRefusedShowsDeniedScreen() {
         launch()
@@ -207,10 +181,6 @@ class Story2WelcomeFlowTest {
         assertShown(OPEN_SETTINGS)
     }
 
-    // AC12
-    // GIVEN the camera explainer
-    // WHEN the user taps Back
-    // THEN the welcome screen is shown
     @Test
     fun testStory2_backFromExplainerShowsWelcome() {
         launch()
@@ -222,10 +192,6 @@ class Story2WelcomeFlowTest {
         assertShown(SIGN_IN)
     }
 
-    // AC12
-    // GIVEN the camera denied screen
-    // WHEN the user taps Back
-    // THEN the welcome screen is shown
     @Test
     fun testStory2_backFromDeniedShowsWelcome() {
         launch()
@@ -237,10 +203,6 @@ class Story2WelcomeFlowTest {
         assertShown(SIGN_IN)
     }
 
-    // AC13 (flow side)
-    // GIVEN the camera denied screen
-    // WHEN the user taps "Open settings"
-    // THEN the app's settings page is opened once
     @Test
     fun testStory2_openSettingsOpensAppSettings() {
         launch()
@@ -251,10 +213,6 @@ class Story2WelcomeFlowTest {
         assertEquals(1, settingsOpened)
     }
 
-    // AC14
-    // GIVEN the camera explainer
-    // WHEN the user taps "Choose from gallery" and picks a photo
-    // THEN the system photo picker was launched for images only, and the photo entry point gets the chosen photo
     @Test
     fun testStory2_galleryFromExplainerChoosesPhoto() {
         launch()
@@ -269,10 +227,6 @@ class Story2WelcomeFlowTest {
         assertShown(PHOTO_ENTRY)
     }
 
-    // AC14
-    // GIVEN the camera denied screen
-    // WHEN the user taps "Choose from gallery" and picks a photo
-    // THEN the photo entry point gets the chosen photo, with no camera permission needed
     @Test
     fun testStory2_galleryFromDeniedChoosesPhoto() {
         launch()
@@ -285,10 +239,6 @@ class Story2WelcomeFlowTest {
         assertShown(PHOTO_ENTRY)
     }
 
-    // AC14
-    // GIVEN the camera explainer
-    // WHEN the user opens the photo picker and cancels it
-    // THEN no photo is chosen and the explainer is still shown
     @Test
     fun testStory2_cancelledGalleryStaysOnScreen() {
         launch()

@@ -23,13 +23,8 @@ import lt.setkus.pliuskis.R
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 
-/** Where "Scan a plant" leads once the camera may be used, and where a photo from the gallery goes. */
 const val SCAN_ENTRY_ROUTE = "scan_entry_route"
 
-/**
- * PLIUS-94 seam: the scan entry screen. The camera screen (PLIUS-94) and identification (PLIUS-98) replace it; until
- * then it says that scanning comes next, and Back returns to welcome.
- */
 fun NavGraphBuilder.scanEntryScreen(onBack: () -> Unit) {
     composable(route = SCAN_ENTRY_ROUTE) {
         ScanEntryScreen(onBack = onBack)

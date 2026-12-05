@@ -13,10 +13,6 @@ import androidx.compose.ui.res.stringResource
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 
-/**
- * The screen after camera access was refused (Figma "Camera permission · denied"): the gallery still works, and
- * "Open settings" leads to where the camera can be turned on. Stateless.
- */
 @Composable
 internal fun CameraDeniedScreen(
     onChooseFromGallery: () -> Unit,
