@@ -23,16 +23,16 @@ import lt.setkus.pliuskis.R
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 
-const val SCAN_ENTRY_ROUTE = "scan_entry_route"
+const val IDENTIFY_PLACEHOLDER_ROUTE = "identify_placeholder_route"
 
-fun NavGraphBuilder.scanEntryScreen(onBack: () -> Unit) {
-    composable(route = SCAN_ENTRY_ROUTE) {
-        ScanEntryScreen(onBack = onBack)
+fun NavGraphBuilder.identifyPlaceholderScreen(onBack: () -> Unit) {
+    composable(route = IDENTIFY_PLACEHOLDER_ROUTE) {
+        IdentifyPlaceholderScreen(onBack = onBack)
     }
 }
 
 @Composable
-private fun ScanEntryScreen(onBack: () -> Unit) {
+private fun IdentifyPlaceholderScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -40,17 +40,20 @@ private fun ScanEntryScreen(onBack: () -> Unit) {
             .padding(horizontal = Spacing.screenMargin, vertical = Spacing.xs)
     ) {
         IconButton(onClick = onBack) {
-            Icon(imageVector = PliuskisIcons.Back, contentDescription = stringResource(R.string.scan_entry_back))
+            Icon(
+                imageVector = PliuskisIcons.Back,
+                contentDescription = stringResource(R.string.identify_placeholder_back)
+            )
         }
         Spacer(modifier = Modifier.height(Spacing.lg))
         Text(
-            text = stringResource(R.string.scan_entry_title),
+            text = stringResource(R.string.identify_placeholder_title),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() }
         )
         Spacer(modifier = Modifier.height(Spacing.xs))
         Text(
-            text = stringResource(R.string.scan_entry_message),
+            text = stringResource(R.string.identify_placeholder_message),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
