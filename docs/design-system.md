@@ -79,9 +79,13 @@ The same 4/8 scale on both platforms: `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24
   library itself: it is large enough to make test APK builds run out of Gradle heap.
   The first-launch screens (`feature/welcome`) use Material **Outlined** icons, as in their design: `Camera`,
   `CameraOff`, `Gallery` and `Lock`, built from their SVG path data in `icon/OutlinedIcons.kt`.
+  The scan result screens (`feature/scan`) add `Check` (Rounded, the "Very likely" chip), `Search` (Outlined, from
+  `material-icons-core`), and `Sun` (wb_sunny) and `Expand` (open_in_full), Outlined, in `icon/OutlinedIcons.kt`.
 - **iOS:** SF Symbols: `leaf.fill` (plant), `humidity.fill`, `drop.fill`, `drop.degreesign.slash` (thirsty),
   `checkmark.circle.fill`, `wifi.slash`. The first-launch screens use the outline symbols `camera`, `photo`, `leaf`
   and `lock`, and draw camera-off as `camera` with a slash (SF Symbols has no crossed-out camera).
+  The scan result screens use `checkmark`, `sun.max`, `arrow.up.left.and.arrow.down.right`, `leaf`, `camera`,
+  `magnifyingglass` and `chevron.left`/`chevron.right`.
 - On both, an icon is decorative (no label) when text next to it says the same thing.
 
 ## Liquid Glass (iOS 26)

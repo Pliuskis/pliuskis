@@ -8,6 +8,8 @@ import lt.setkus.pliuskis.core.presentation.control.DeviceStatusMapper
 import lt.setkus.pliuskis.core.presentation.control.newControlViewModel
 import lt.setkus.pliuskis.core.presentation.devices.DevicesViewModel
 import lt.setkus.pliuskis.core.presentation.devices.fromDomainModel
+import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
+import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
 import lt.setkus.pliuskis.core.presentation.session.SessionViewModel
 import lt.setkus.pliuskis.core.presentation.session.newSessionViewModel
 import lt.setkus.pliuskis.core.presentation.signin.SignInViewModel
@@ -56,6 +58,7 @@ internal val sharedViewModelModule = module {
             deleteAccount = get(),
         )
     }
+    factory { newScanViewModel(identifyPlant = get()) }
 }
 
 fun initShared(settings: MqttSettings, transport: MqttTransport) {
@@ -80,6 +83,7 @@ private fun startShared(settings: MqttSettings, transport: MqttTransport, awsIot
                     single { settings }
                     single { signInSettingsFromInfoPlist() }
                     single { appleRevokeSettingsFromInfoPlist() }
+                    single { scanApiSettingsFromInfoPlist() }
                 },
                 dataModule,
                 iosDataModule(transport, awsIot = awsIot),
@@ -102,3 +106,5 @@ fun createNetworkStatusViewModel(): NetworkStatusViewModel = KoinPlatform.getKoi
 fun createSignInViewModel(): SignInViewModel = KoinPlatform.getKoin().get()
 
 fun createSessionViewModel(): SessionViewModel = KoinPlatform.getKoin().get()
+
+fun createScanViewModel(): ScanViewModel = KoinPlatform.getKoin().get()

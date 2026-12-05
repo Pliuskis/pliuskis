@@ -1,0 +1,86 @@
+package lt.setkus.pliuskis.debug
+
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import lt.setkus.pliuskis.core.designsystem.component.PliuskisBackground
+import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
+import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
+import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
+import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
+import lt.setkus.pliuskis.feature.scan.navigation.SCAN_ROUTE
+import lt.setkus.pliuskis.feature.scan.navigation.scanGraph
+import org.koin.android.ext.android.get
+
+private const val SCENARIO_EXTRA = "scenario"
+
+class ScanDebugActivity : ComponentActivity() {
+
+    private val scenario by lazy { DebugScanScenario.of(intent.getStringExtra(SCENARIO_EXTRA)) }
+
+    private val scanViewModel: ScanViewModel by viewModels {
+        viewModelFactory {
+            initializer { newScanViewModel(identifyPlant()) }
+        }
+    }
+
+    private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia(), ::onPhotoPicked)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) startScan()
+        setContent {
+            PliuskisTheme(darkTheme = isSystemInDarkTheme()) {
+                PliuskisBackground {
+                    NavHost(navController = rememberNavController(), startDestination = SCAN_ROUTE) {
+                        scanGraph(onRetake = ::onRetake, scanViewModel = { scanViewModel })
+                    }
+                }
+            }
+        }
+    }
+
+    private fun identifyPlant(): IdentifyPlantUseCase = if (scenario == DebugScanScenario.LIVE) {
+        get()
+    } else {
+        IdentifyPlantUseCase(DebugScanRepository(scenario))
+    }
+
+    private fun startScan() {
+        if (scenario == DebugScanScenario.LIVE) {
+            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } else {
+            scanViewModel.scan(listOf(debugSamplePhoto()))
+        }
+    }
+
+    private fun onRetake() {
+        if (scenario == DebugScanScenario.LIVE) startScan() else finish()
+    }
+
+    private fun onPhotoPicked(uri: Uri?) {
+        if (uri == null) {
+            finish()
+        } else {
+            lifecycleScope.launch {
+                val photo = withContext(Dispatchers.IO) { readScanPhoto(contentResolver, uri) }
+                if (photo == null) finish() else scanViewModel.scan(listOf(photo))
+            }
+        }
+    }
+}
