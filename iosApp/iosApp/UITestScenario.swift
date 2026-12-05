@@ -43,6 +43,13 @@ enum UITestScenario: String {
     case signInSigningIn
     /// The sign-in screen in `SignInStateError(reason: FAILED)`.
     case signInError
+    /// The welcome flow with camera access not asked yet; the prompt would grant it. "Sign in" shows a stand-in screen,
+    /// "Open settings" counts its taps in `uiTestScenario.settingsCount`.
+    case welcomeCameraNotDetermined
+    /// Like `welcomeCameraNotDetermined`, but the camera prompt is refused.
+    case welcomeCameraRefused
+    /// Like `welcomeCameraNotDetermined`, with camera access already allowed.
+    case welcomeCameraGranted
     /// The live device list and control screens (the shared ViewModels and the real MQTT client), with a fake
     /// signed-in session: no sign-in screen and no account menu.
     case signedInLive
@@ -72,9 +79,20 @@ enum UITestScenario: String {
                 Self.device("basil", "b1", online: true),
                 Self.device("sage", "s1", online: true),
             ])
-        case .signInSignedOut, .signInSigningIn, .signInError, .signedInLive:
+        case .signInSignedOut, .signInSigningIn, .signInError, .signedInLive, .welcomeCameraNotDetermined,
+             .welcomeCameraRefused, .welcomeCameraGranted:
             // These scenarios show no fixed device list.
             DevicesListScreenStateLoading.shared
+        }
+    }
+
+    /// The fake camera permission of the welcome scenarios, or nil for the others.
+    var cameraAccess: CameraAccess? {
+        switch self {
+        case .welcomeCameraNotDetermined: FakeCameraAccess(status: .notDetermined, grants: true)
+        case .welcomeCameraRefused: FakeCameraAccess(status: .notDetermined, grants: false)
+        case .welcomeCameraGranted: FakeCameraAccess(status: .authorized, grants: true)
+        default: nil
         }
     }
 
@@ -152,16 +170,33 @@ final class UITestScenarioRecorder {
     var controlStep = 0
     var googleCount = 0
     var appleCount = 0
+    var settingsCount = 0
 }
 
-/// Shows a `UITestScenario`: the sign-in screen for the `signIn*` scenarios, the live devices for `signedInLive`, and
-/// otherwise the scenario in the app's navigation.
+/// A camera permission that answers at once: `status` before the prompt, and `grants` as the prompt's answer.
+struct FakeCameraAccess: CameraAccess {
+    let status: CameraAuthorization
+    let grants: Bool
+
+    func authorization() -> CameraAuthorization {
+        status
+    }
+
+    func requestAccess() async -> Bool {
+        grants
+    }
+}
+
+/// Shows a `UITestScenario`: the sign-in screen for the `signIn*` scenarios, the welcome flow for the `welcome*`
+/// scenarios, the live devices for `signedInLive`, and otherwise the scenario in the app's navigation.
 struct UITestScenarioView: View {
     let scenario: UITestScenario
 
     var body: some View {
         if let signInState = scenario.signInState {
             UITestSignInScenarioView(state: signInState)
+        } else if let cameraAccess = scenario.cameraAccess {
+            UITestWelcomeScenarioView(cameraAccess: cameraAccess)
         } else if scenario == .signedInLive {
             LiveDevices(account: nil)
         } else {
@@ -188,6 +223,30 @@ private struct UITestSignInScenarioView: View {
                     .accessibilityIdentifier("uiTestScenario.googleCount")
                 Text("\(recorder.appleCount)")
                     .accessibilityIdentifier("uiTestScenario.appleCount")
+                Spacer()
+            }
+            .font(.caption)
+            .padding(.horizontal)
+            .background(.bar)
+        }
+    }
+}
+
+/// The welcome flow with a fake camera permission; "Open settings" counts its taps instead of leaving the app.
+private struct UITestWelcomeScenarioView: View {
+    let cameraAccess: CameraAccess
+
+    @State private var recorder = UITestScenarioRecorder()
+
+    var body: some View {
+        WelcomeFlow(cameraAccess: cameraAccess, openSettings: { recorder.settingsCount += 1 }) {
+            Text("Sign-in stand-in")
+                .accessibilityIdentifier("uiTestScenario.signIn")
+        }
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Text("\(recorder.settingsCount)")
+                    .accessibilityIdentifier("uiTestScenario.settingsCount")
                 Spacer()
             }
             .font(.caption)

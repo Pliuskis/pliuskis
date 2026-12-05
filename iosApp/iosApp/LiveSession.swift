@@ -8,9 +8,10 @@ struct AccountActions {
 }
 
 /// The running app's root: it follows the shared `SessionViewModel`, which this view owns for the app's lifetime.
-/// While the stored session (Keychain) is checked it shows progress; then the sign-in screen (`SignedOut`) or the
-/// device navigation (`SignedIn`). Signing out or deleting the account swaps the device navigation for sign-in, which
-/// releases the device list and control screens and clears their ViewModels. The delete confirmation and its failure
+/// While the stored session (Keychain) is checked it shows progress; then the welcome flow (`SignedOut`, PLIUS-93: it
+/// never starts at sign-in; sign-in is pushed from welcome's "Sign in") or the device navigation (`SignedIn`). Signing
+/// out or deleting the account swaps the device navigation for the welcome flow, which releases the device list and
+/// control screens and clears their ViewModels. The delete confirmation and its failure
 /// message are alerts on this view.
 struct LiveSession: View {
     static let sessionViewModelKey = "session"
@@ -50,7 +51,9 @@ struct LiveSession: View {
                 .background(Flora.canvas)
                 .accessibilityIdentifier("session.checking")
         case .signedOut:
-            LiveSignIn()
+            WelcomeFlow(cameraAccess: SystemCameraAccess()) {
+                LiveSignIn()
+            }
         case .signedIn:
             LiveDevices(
                 account: AccountActions(

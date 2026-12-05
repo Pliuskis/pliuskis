@@ -12,12 +12,14 @@
 		131A53D42BE331AE640C8F93 /* AwsIotWebSocketUrlProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DEED888A7417E02D584500D /* AwsIotWebSocketUrlProvider.swift */; };
 		1C81D6F669B7BB6D2FFCCEB3 /* CocoaMQTT in Frameworks */ = {isa = PBXBuildFile; productRef = D17C22BF72F91EB0B4A2BDFA /* CocoaMQTT */; };
 		1D7F53FF8A06A7030C26CF8C /* ForegroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A653A53EC1584D8417FA8D /* ForegroundRefresh.swift */; };
+		1FF8C8E4179681D920069E2E /* Story3WelcomeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0284685DA5E6A11BFE754DB /* Story3WelcomeUITests.swift */; };
 		22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F543015C899423D4B01CEB2E /* Assets.xcassets */; };
 		287ED647205C61ACE682837A /* FakeWebSocketMqttBroker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D03105CCBD8EA8B8FEECBE7 /* FakeWebSocketMqttBroker.swift */; };
 		28AAEC7DFC5914620194C389 /* ControlScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E031C60CB07D043723D4E059 /* ControlScreen.swift */; };
 		2B9C32CCF54756B08C540A6A /* Story1AppLaunchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020D317F408C507FAE7D7FF3 /* Story1AppLaunchUITests.swift */; };
 		347C26FD866D40DD41C8902D /* CocoaMqttTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4714CF8F148207FF8AA9B987 /* CocoaMqttTransport.swift */; };
 		445C052442747365B7CB2124 /* CocoaMQTTWebSocket in Frameworks */ = {isa = PBXBuildFile; productRef = 405572474DC9AFDA2C4A469A /* CocoaMQTTWebSocket */; };
+		4847AF70AF90A667CBB5C1EF /* WelcomeFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90F75DBA829770AC5D83C28 /* WelcomeFlow.swift */; };
 		48DD378078DF4A8575B9DD34 /* Story6ForegroundRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00B581A263BA5013E6FC8AD4 /* Story6ForegroundRefreshTests.swift */; };
 		507B530A4DCCF275502348E4 /* Flora.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41CBE1197848E24D7BEE233E /* Flora.swift */; };
 		5171E0920FF21731F189945A /* LiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74250486759179508479039D /* LiveSession.swift */; };
@@ -32,6 +34,7 @@
 		8941FCF0645A0D373EB24CE6 /* Story2WebSocketBrokerContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BCBF4BE17C511A56618E04B /* Story2WebSocketBrokerContractTests.swift */; };
 		8FB2DC8DDC5005864DA06D6C /* MqttWebSocketUrlProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405D2C5E4F8E6530E1D35169 /* MqttWebSocketUrlProvider.swift */; };
 		A59D7A7B69355B07DF5EEF2C /* BrokerConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A20EBD74A87D746A26D7A6E /* BrokerConfiguration.swift */; };
+		AC0FFE4F98E394D260DBFDCB /* WelcomeScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 392A29138A02946D72942CAB /* WelcomeScreens.swift */; };
 		B26AEFA8C3C1A244B4CF6CA3 /* Story5ControlStatusTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D83B611C2EB064D31271F213 /* Story5ControlStatusTextTests.swift */; };
 		B996C1DCAE6FF18E59E27BA1 /* Story2MqttBrokerContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7361BA24264D6C4C2744AED1 /* Story2MqttBrokerContractTests.swift */; };
 		BC94EF2A1434CF89930C1FD6 /* Story1SignInUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A997E8EA1EB264F1F0F119 /* Story1SignInUITests.swift */; };
@@ -40,6 +43,7 @@
 		C8EADB38EBD3A0261D772689 /* Story3BrokerSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54761DF4742351425757C370 /* Story3BrokerSettingsTests.swift */; };
 		D0558FAD4A63B8AD01E073C5 /* ControlStatusText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3CE4D5A0FE4C86755A713C6 /* ControlStatusText.swift */; };
 		D2AA92952E33E5027D362399 /* LiveDeviceList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D5B3B25E096DC1CD0455D3 /* LiveDeviceList.swift */; };
+		E43E819415580F073282F238 /* Story3CameraAccessRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF09BE75C36C7308679EFA28 /* Story3CameraAccessRuleTests.swift */; };
 		E8C3258C7E1F03AB6A4F3006 /* Story1ViewModelStoreOwnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 205063975C8D1D2D614C19FE /* Story1ViewModelStoreOwnerTests.swift */; };
 		EB9C403B080A622ECAB09D99 /* Story5ControlScreenUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBF44703DC8C94063CCEA781 /* Story5ControlScreenUITests.swift */; };
 		FFF93642A27B8411D7A8E6BE /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2925723D1B4AC9FBF45C9F3F /* RootView.swift */; };
@@ -73,6 +77,7 @@
 		2D2BDCAFB819148916A14530 /* IosViewModelStoreOwner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosViewModelStoreOwner.swift; sourceTree = "<group>"; };
 		310E61D0D729B1CE903AB710 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		323906AFB18147ABEDEBDB38 /* iosAppUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		392A29138A02946D72942CAB /* WelcomeScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeScreens.swift; sourceTree = "<group>"; };
 		405D2C5E4F8E6530E1D35169 /* MqttWebSocketUrlProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MqttWebSocketUrlProvider.swift; sourceTree = "<group>"; };
 		41CBE1197848E24D7BEE233E /* Flora.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flora.swift; sourceTree = "<group>"; };
 		4714CF8F148207FF8AA9B987 /* CocoaMqttTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoaMqttTransport.swift; sourceTree = "<group>"; };
@@ -95,8 +100,11 @@
 		BEDEBB5DE675662C92015474 /* UITestScenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestScenario.swift; sourceTree = "<group>"; };
 		C3CE4D5A0FE4C86755A713C6 /* ControlStatusText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlStatusText.swift; sourceTree = "<group>"; };
 		C49B0B02429FBBC9F867DDE1 /* iosApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
+		C90F75DBA829770AC5D83C28 /* WelcomeFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeFlow.swift; sourceTree = "<group>"; };
 		D83B611C2EB064D31271F213 /* Story5ControlStatusTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story5ControlStatusTextTests.swift; sourceTree = "<group>"; };
 		DBC65CD98B167DDC0ED35FFF /* DevicesNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicesNavigation.swift; sourceTree = "<group>"; };
+		DF09BE75C36C7308679EFA28 /* Story3CameraAccessRuleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story3CameraAccessRuleTests.swift; sourceTree = "<group>"; };
+		E0284685DA5E6A11BFE754DB /* Story3WelcomeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story3WelcomeUITests.swift; sourceTree = "<group>"; };
 		E031C60CB07D043723D4E059 /* ControlScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlScreen.swift; sourceTree = "<group>"; };
 		E24A1B7347F6F64CAD6B55FB /* Story4CocoaMqttWebSocketTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story4CocoaMqttWebSocketTests.swift; sourceTree = "<group>"; };
 		EEF1E49D8C5E3BC39463D5CE /* LiveControlScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveControlScreen.swift; sourceTree = "<group>"; };
@@ -143,6 +151,8 @@
 				2925723D1B4AC9FBF45C9F3F /* RootView.swift */,
 				83F279243E91AE1A26131D42 /* SignInScreen.swift */,
 				BEDEBB5DE675662C92015474 /* UITestScenario.swift */,
+				C90F75DBA829770AC5D83C28 /* WelcomeFlow.swift */,
+				392A29138A02946D72942CAB /* WelcomeScreens.swift */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -176,6 +186,7 @@
 				71F279B084333A806EBE4094 /* Story2ReleaseBrokerConfigurationTests.swift */,
 				0BCBF4BE17C511A56618E04B /* Story2WebSocketBrokerContractTests.swift */,
 				54761DF4742351425757C370 /* Story3BrokerSettingsTests.swift */,
+				DF09BE75C36C7308679EFA28 /* Story3CameraAccessRuleTests.swift */,
 				E24A1B7347F6F64CAD6B55FB /* Story4CocoaMqttWebSocketTests.swift */,
 				D83B611C2EB064D31271F213 /* Story5ControlStatusTextTests.swift */,
 				00B581A263BA5013E6FC8AD4 /* Story6ForegroundRefreshTests.swift */,
@@ -198,6 +209,7 @@
 			children = (
 				020D317F408C507FAE7D7FF3 /* Story1AppLaunchUITests.swift */,
 				F2A997E8EA1EB264F1F0F119 /* Story1SignInUITests.swift */,
+				E0284685DA5E6A11BFE754DB /* Story3WelcomeUITests.swift */,
 				6BC2A17876140E99F2222B43 /* Story4DeviceListUITests.swift */,
 				FBF44703DC8C94063CCEA781 /* Story5ControlScreenUITests.swift */,
 			);
@@ -351,6 +363,7 @@
 			files = (
 				2B9C32CCF54756B08C540A6A /* Story1AppLaunchUITests.swift in Sources */,
 				BC94EF2A1434CF89930C1FD6 /* Story1SignInUITests.swift in Sources */,
+				1FF8C8E4179681D920069E2E /* Story3WelcomeUITests.swift in Sources */,
 				5FA6C2A1708F0A1430B80F49 /* Story4DeviceListUITests.swift in Sources */,
 				EB9C403B080A622ECAB09D99 /* Story5ControlScreenUITests.swift in Sources */,
 			);
@@ -380,6 +393,8 @@
 				FFF93642A27B8411D7A8E6BE /* RootView.swift in Sources */,
 				56D127082C55509960AEB71C /* SignInScreen.swift in Sources */,
 				692665F481447202B7E3F247 /* UITestScenario.swift in Sources */,
+				4847AF70AF90A667CBB5C1EF /* WelcomeFlow.swift in Sources */,
+				AC0FFE4F98E394D260DBFDCB /* WelcomeScreens.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -393,6 +408,7 @@
 				7A3C7B235A46CE07661E0783 /* Story2ReleaseBrokerConfigurationTests.swift in Sources */,
 				8941FCF0645A0D373EB24CE6 /* Story2WebSocketBrokerContractTests.swift in Sources */,
 				C8EADB38EBD3A0261D772689 /* Story3BrokerSettingsTests.swift in Sources */,
+				E43E819415580F073282F238 /* Story3CameraAccessRuleTests.swift in Sources */,
 				05FFDE565EFA029267657C61 /* Story4CocoaMqttWebSocketTests.swift in Sources */,
 				B26AEFA8C3C1A244B4CF6CA3 /* Story5ControlStatusTextTests.swift in Sources */,
 				48DD378078DF4A8575B9DD34 /* Story6ForegroundRefreshTests.swift in Sources */,
@@ -409,7 +425,7 @@
 		};
 		586731ED97E400C1B162A39B /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			productRef = "TEMP_CCC90C07-4F84-4470-9E22-3370C9A41FA7" /* CocoaMQTT */;
+			productRef = "TEMP_F2C40B35-9259-4DF4-A2B6-3D05FCEF907B" /* CocoaMQTT */;
 		};
 		D6369A31B29DDC1641D6E6F0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -713,7 +729,7 @@
 			package = 6A7B48AA29D950F5023A1223 /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
 			productName = CocoaMQTT;
 		};
-		"TEMP_CCC90C07-4F84-4470-9E22-3370C9A41FA7" /* CocoaMQTT */ = {
+		"TEMP_F2C40B35-9259-4DF4-A2B6-3D05FCEF907B" /* CocoaMQTT */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 6A7B48AA29D950F5023A1223 /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
 			productName = CocoaMQTT;
