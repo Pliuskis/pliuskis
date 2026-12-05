@@ -8,10 +8,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/**
- * Every icon the app uses, all from the Material Rounded set: core icons from `material-icons-core`, the rest
- * copied into RoundedIcons.kt. Pick from here, not from `Icons` directly.
- */
 object PliuskisIcons {
     val Back: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack
     val Forward: ImageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight
@@ -24,4 +20,8 @@ object PliuskisIcons {
     val Warning: ImageVector = Icons.Rounded.Warning
     val Offline: ImageVector = RoundedWifiOff
     val Account: ImageVector = Icons.Rounded.AccountCircle
+    val Camera: ImageVector = OutlinedPhotoCamera
+    val CameraOff: ImageVector = OutlinedNoPhotography
+    val Gallery: ImageVector = OutlinedImage
+    val Lock: ImageVector = OutlinedLock
 }

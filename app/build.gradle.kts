@@ -9,17 +9,11 @@ plugins {
     alias(libs.plugins.pliuskis.android.code.quality)
 }
 
-// The version name both apps share, defined once in version.properties (iOS reads it as MARKETING_VERSION)
 val versionFile = rootProject.layout.projectDirectory.file("version.properties")
 val versionProperties = Properties().apply {
     load(StringReader(providers.fileContents(versionFile).asText.get()))
 }
 
-/*
- * The scheme of the sign-in redirect URI, for the intent filter of SignInRedirectActivity (AndroidManifest.xml). Each
- * build type reads its own stack's redirect URI from the secrets files, as the secrets plugin does: debug the dev
- * stack's DEBUG_COGNITO_REDIRECT_URI, release the prod stack's COGNITO_REDIRECT_URI.
- */
 val secretsProperties = Properties().apply {
     listOf("default.secrets.properties", "secrets.properties")
         .map { rootProject.layout.projectDirectory.file(it) }
@@ -34,7 +28,6 @@ fun redirectScheme(key: String): String {
 
 android {
     namespace = "lt.setkus.pliuskis"
-    // brokerModule reads the broker and Cognito settings from BuildConfig (filled by the secrets plugin)
     buildFeatures.buildConfig = true
 
     defaultConfig {
@@ -75,13 +68,6 @@ secrets {
     defaultPropertiesFileName = "default.secrets.properties"
 }
 
-/**
- * The app ships no client certificate: both builds connect without one (debug: the LAN broker; release: AWS IoT with
- * the signed-in user's Cognito identity). An old local copy of the revoked shared certificate (a .p12 file in an asset
- * folder of `app` or of a library module, e.g. src/main/assets/legacy-keystore.p12) would go into the APK. This task
- * sits between the merged assets and the APK: it fails the build, naming the file, while a .p12 asset is there, and
- * otherwise passes the assets on unchanged.
- */
 abstract class CheckNoClientCertificate : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -126,6 +112,7 @@ dependencies {
     implementation(projects.feature.devices)
     implementation(projects.feature.control)
     implementation(projects.feature.signin)
+    implementation(projects.feature.welcome)
 
     implementation(projects.core.domain)
     implementation(projects.core.data)
@@ -145,29 +132,22 @@ dependencies {
     implementation(libs.timber)
 
     implementation(libs.androidx.compose.material3)
-    // Android Studio Preview support
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    // Optional - Integration with activities
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
-    // Optional - Integration with ViewModels
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.runtime.livedata)
 
-    // Android
     implementation(libs.androidx.appcompat)
     implementation(libs.android.material)
 
-    // Unit tests
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
 
     androidTestImplementation(libs.androidx.compose.ui.test.junit)
-    // The Compose rule's ComponentActivity must be in the app's own (debug) manifest: app tests run in the app process.
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    // Espresso tests
     androidTestImplementation(libs.junit.ext)
     androidTestImplementation(libs.espresso.core)
 }

@@ -178,6 +178,7 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
   devices/             — Device list screen and the list-detail layout (`DevicesListDetail`)
   control/             — Device control screen (`ControlPane`, the detail pane)
   signin/              — Sign-in screen (`SignInScreen`), the account menu and the delete-account dialogs
+  welcome/             — First screens of a signed-out app: welcome, camera explainer, camera denied (PLIUS-93)
 shared/                — iOS umbrella KMP module: builds the static framework `Shared` (iosArm64, iosSimulatorArm64)
                          with SKIE; Swift API `initShared(settings, transport)`, the ViewModel factories and `ScreenViewModels`
                          (iosMain)

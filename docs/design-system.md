@@ -1,5 +1,5 @@
 # Pliuškis Flora design system
-**Last verified**: 2026-11-21
+**Last verified**: 2026-12-05
 **Scope**: the visual language of both apps: colors, type, shape, spacing, icons, layout and components. On Android it
 lives in `core/designsystem` (Material 3, Compose material3 1.3, adaptive 1.1). On iOS it lives in
 `iosApp/iosApp/Flora.swift` and the asset catalog's color sets (SwiftUI, Liquid Glass on iOS 26). The section after
@@ -77,8 +77,11 @@ The same 4/8 scale on both platforms: `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24
 - **Android:** `icon/PliuskisIcons.kt`, all from the Material **Rounded** set. Icons in `material-icons-core` are used
   as they are; others are copied into `icon/RoundedIcons.kt` from `material-icons-extended`. Don't add the extended
   library itself: it is large enough to make test APK builds run out of Gradle heap.
+  The first-launch screens (`feature/welcome`) use Material **Outlined** icons, as in their design: `Camera`,
+  `CameraOff`, `Gallery` and `Lock`, built from their SVG path data in `icon/OutlinedIcons.kt`.
 - **iOS:** SF Symbols: `leaf.fill` (plant), `humidity.fill`, `drop.fill`, `drop.degreesign.slash` (thirsty),
-  `checkmark.circle.fill`, `wifi.slash`.
+  `checkmark.circle.fill`, `wifi.slash`. The first-launch screens use the outline symbols `camera`, `photo`, `leaf`
+  and `lock`, and draw camera-off as `camera` with a slash (SF Symbols has no crossed-out camera).
 - On both, an icon is decorative (no label) when text next to it says the same thing.
 
 ## Liquid Glass (iOS 26)

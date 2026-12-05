@@ -1,0 +1,113 @@
+import AVFoundation
+import PhotosUI
+import SwiftUI
+import UIKit
+
+enum CameraAuthorization {
+    case authorized
+    case notDetermined
+    case denied
+}
+
+protocol CameraAccess {
+    func authorization() -> CameraAuthorization
+    func requestAccess() async -> Bool
+}
+
+struct SystemCameraAccess: CameraAccess {
+    func authorization() -> CameraAuthorization {
+        CameraAccessRule.authorization(AVCaptureDevice.authorizationStatus(for: .video))
+    }
+
+    func requestAccess() async -> Bool {
+        await AVCaptureDevice.requestAccess(for: .video)
+    }
+}
+
+enum WelcomeRoute: Hashable {
+    case cameraExplainer
+    case cameraDenied
+    case scanEntry
+    case signIn
+}
+
+enum CameraAccessRule {
+    static func authorization(_ status: AVAuthorizationStatus) -> CameraAuthorization {
+        switch status {
+        case .authorized: .authorized
+        case .notDetermined: .notDetermined
+        default: .denied
+        }
+    }
+
+    static func routeForScan(_ authorization: CameraAuthorization) -> WelcomeRoute {
+        authorization == .authorized ? .scanEntry : .cameraExplainer
+    }
+
+    static func routeAfterPrompt(granted: Bool) -> WelcomeRoute {
+        granted ? .scanEntry : .cameraDenied
+    }
+}
+
+enum AppSettings {
+    @MainActor static var url: URL? {
+        URL(string: UIApplication.openSettingsURLString)
+    }
+}
+
+struct WelcomeFlow<SignIn: View>: View {
+    let cameraAccess: CameraAccess
+    var openSettings: (() -> Void)?
+    @ViewBuilder let signIn: () -> SignIn
+
+    @Environment(\.openURL) private var openURL
+    @State private var path: [WelcomeRoute] = []
+    @State private var pickingPhoto = false
+    @State private var photo: PhotosPickerItem?
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            WelcomeScreen(
+                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] },
+                onSignIn: { path = [.signIn] }
+            )
+            .navigationDestination(for: WelcomeRoute.self, destination: destination)
+        }
+        .tint(Flora.leaf)
+        .photosPicker(isPresented: $pickingPhoto, selection: $photo, matching: .images)
+        .onChange(of: photo) { _, chosen in
+            guard chosen != nil else { return }
+            photo = nil
+            path = [.scanEntry]
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ route: WelcomeRoute) -> some View {
+        switch route {
+        case .cameraExplainer:
+            CameraExplainerScreen(onAllowCamera: allowCamera, onChooseFromGallery: { pickingPhoto = true })
+        case .cameraDenied:
+            CameraDeniedScreen(onChooseFromGallery: { pickingPhoto = true }, onOpenSettings: showSettings)
+        case .scanEntry:
+            ScanEntryScreen()
+        case .signIn:
+            signIn()
+        }
+    }
+
+    private func allowCamera() {
+        Task {
+            let granted = await cameraAccess.requestAccess()
+            path = [CameraAccessRule.routeAfterPrompt(granted: granted)]
+        }
+    }
+
+    private func showSettings() {
+        if let openSettings {
+            openSettings()
+        } else if let url = AppSettings.url {
+            openURL(url)
+        }
+    }
+}
