@@ -12,22 +12,12 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-/**
- * A shared (Kotlin Multiplatform) library: targets Android, `iosArm64` and `iosSimulatorArm64`, runs `commonTest` on
- * the Android host (`testAndroidHostTest`) and on the iOS simulator (`iosSimulatorArm64Test`) with Kotest, and gets
- * the same ktlint and detekt checks as the Android modules. Its `test` task runs the Android host tests, so
- * `./gradlew test` covers it as it covers the Android modules.
- *
- * The namespace is derived from the module path, e.g. `:core:domain` -> `lt.setkus.pliuskis.core.domain`.
- */
 class KmpLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             with(pluginManager) {
                 apply("org.jetbrains.kotlin.multiplatform")
-                // The Android target of a KMP module, in place of the Android library plugin.
                 apply("com.android.kotlin.multiplatform.library")
-                // Kotest runs on non-JVM targets through a KSP-generated entry point.
                 apply("com.google.devtools.ksp")
                 apply("io.kotest")
                 apply("pliuskis.code.quality")
@@ -40,25 +30,21 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                 configureSharedTestDependencies(this)
             }
 
-            // Kotest on the Android host runs on the JUnit Platform.
             tasks.withType<Test>().configureEach {
                 useJUnitPlatform()
             }
 
-            // A KMP module has no `test` task, so `./gradlew test` (as CI runs it) would skip its tests.
             tasks.register(TEST_TASK) {
                 group = LifecycleBasePlugin.VERIFICATION_GROUP
                 description = "Runs the commonTest tests on the Android host, like `test` in an Android module."
                 dependsOn(HOST_TEST_TASK)
             }
 
-            // ktlint lints every Kotlin source directory, including the Kotest entry points KSP generates.
             val buildDir = layout.buildDirectory.get().asFile
             tasks.withType<SourceTask>().matching { it.name.startsWith(KTLINT_TASK_PREFIX) }.configureEach {
                 exclude { it.file.startsWith(buildDir) }
             }
 
-            // detekt only looks at src/main and src/test by default; a KMP module keeps its code elsewhere.
             extensions.configure<DetektExtension> {
                 source.setFrom(KMP_SOURCE_DIRS)
             }
@@ -87,7 +73,6 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         kotlin.sourceSets.named("androidHostTest").configure {
             dependencies {
                 implementation(libs.findLibrary("kotest.runner.junit5").get())
-                // Gradle 9 no longer adds the JUnit Platform launcher to the test runtime classpath itself.
                 runtimeOnly(libs.findLibrary("junit.platform.launcher").get())
             }
         }
@@ -108,6 +93,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             "src/commonTest/kotlin",
             "src/androidHostTest/kotlin",
             "src/iosTest/kotlin",
+            "src/androidDeviceTest/kotlin",
         )
     }
 }

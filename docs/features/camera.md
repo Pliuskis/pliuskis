@@ -1,5 +1,5 @@
 # Guided plant camera
-**Last verified**: 2026-12-05 (guided_plant_camera / PLIUS-94, shared camera logic)
+**Last verified**: 2026-12-05 (guided_plant_camera / PLIUS-94, shared camera logic; PLIUS-96, photo processing)
 **Scope**: the guided camera's shared state (guide, up to 3 photos, flash, Identify, failed-scan tips) for Android and
 iOS, and its two seams with identification (PLIUS-98).
 
@@ -51,11 +51,44 @@ flowchart LR
     SA -- "count, tips waiting, photo clears" --> VM
 ```
 
+## Photo processing
+Every photo the camera holds, taken or chosen, is processed before it is added, with the same rules on both apps
+(PLIUS-96): the photos handed to `onIdentify` carry no location or device data.
+
+1. **Decode.** JPEG, PNG and HEIC (Android decodes what its gallery returns). A source that can't be decoded gives
+   `null`, and the platform adds no photo.
+2. **Upright.** The stored orientation (EXIF Orientation, or the HEIC/PNG equivalent) is applied to the pixels, so
+   the output is upright with no orientation tag. Orientations 5 to 8 swap width and height.
+3. **Shrink.** Keeping the aspect ratio, the upright size is scaled down so width x height is at most 1,000,000
+   pixels (each side rounded down); a smaller source keeps its size, never scaled up. The 3000 x 2000 test photo with
+   orientation 6 comes out 816 x 1224 on both apps.
+4. **Encode.** A baseline JPEG (starts `FF D8 FF`) at quality 85, then 75, 65 and down to 25 until it is at most
+   1,048,576 bytes. An ordinary photo lands at roughly 200 to 400 KB at 85.
+5. **Strip.** The JPEG header is rewritten up to the scan: only APP0 (JFIF), APP2 (ICC colour profile) and APP14
+   (Adobe colour transform) are kept. APP1 (EXIF, XMP), APP13 (IPTC), every other APPn and comment (`FF FE`) segments
+   are dropped, whatever the encoder wrote. A header that can't be read gives no photo.
+
+The rules are one set of code: `PhotoProcessingLimits` (1,000,000 pixels, 1,048,576 bytes, the quality steps),
+`PixelSize` (the orientation swap and the size fit), `JpegSegments` (the strip) and `encodeWithinByteCap` (the
+quality steps), all in `core/data` commonMain, package `lt.setkus.pliuskis.data.photo`. The platforms only decode,
+draw and encode, behind `PhotoProcessor.process(source: ByteArray): ByteArray?`:
+- **Android**, `AndroidPhotoProcessor` (androidMain): `ExifInterface` reads the orientation, `BitmapFactory` decodes
+  with a power-of-two `inSampleSize` that stays at or above the target, the bitmap is drawn at the exact target size
+  on white (transparent PNG pixels become white), a `Matrix` applies the orientation, `Bitmap.compress` encodes.
+- **iOS**, `IosPhotoProcessor` (iosMain, ImageIO in Kotlin): `CGImageSource` properties give the size and
+  orientation, `CGImageSourceCreateThumbnailAtIndex` (always from the image, with the transform) makes it upright,
+  it is drawn at the exact target size on white in sRGB, `CGImageDestination` encodes.
+
 ## Key files
 - `core/presentation/src/commonMain/.../camera/CameraViewModel.kt`, `CameraUiState.kt` (`GuideMode`, `FlashMode`,
   `CameraUiState`), `ScanAttempts.kt` (`ScanAttempts`, `ScanAttemptOutcome`)
 - `shared/src/iosMain/.../shared/CameraEntryPoint.kt` (the Swift API and the Koin `single` of `ScanAttempts`),
   registered in `startShared` of `SharedEntryPoint.kt`
+- `core/data/src/commonMain/.../data/photo/`: `PhotoProcessor.kt`, `PhotoProcessingLimits.kt`, `PixelSize.kt`,
+  `JpegSegments.kt`, `JpegEncoding.kt`; `androidMain/.../AndroidPhotoProcessor.kt`; `iosMain/.../IosPhotoProcessor.kt`
+- Photo processing tests: `Story2PhotoProcessingLimitsTest` (`core/data` commonTest), `Story2AndroidPhotoProcessorTest`
+  (`core/data/src/androidDeviceTest`, instrumented, `./gradlew :core:data:connectedAndroidDeviceTest` or
+  `connectedCheck`), `Story2IosPhotoProcessorTest` (`core/data` iosTest, `./gradlew :core:data:iosSimulatorArm64Test`)
 - Tests: `Story1CameraStateTest`, `Story1CameraScanAttemptsTest` with `CameraTestHarness` (`core/presentation`
   commonTest); `Story1CameraSharedApiTest` (`shared` iosTest)
 
