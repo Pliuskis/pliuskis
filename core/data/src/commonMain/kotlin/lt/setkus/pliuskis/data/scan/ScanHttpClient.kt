@@ -1,0 +1,18 @@
+package lt.setkus.pliuskis.data.scan
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngineConfig
+import io.ktor.client.engine.HttpClientEngineFactory
+import io.ktor.client.plugins.HttpTimeout
+
+private const val REQUEST_TIMEOUT_MILLIS = 40_000L
+private const val CONNECT_TIMEOUT_MILLIS = 10_000L
+
+internal fun <T : HttpClientEngineConfig> scanHttpClient(engine: HttpClientEngineFactory<T>): HttpClient =
+    HttpClient(engine) {
+        expectSuccess = false
+        install(HttpTimeout) {
+            requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+            connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+        }
+    }

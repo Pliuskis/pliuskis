@@ -8,6 +8,7 @@ import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.data.IotManager
 import lt.setkus.pliuskis.data.auth.AppleRevokeClient
 import lt.setkus.pliuskis.data.auth.AuthorizationBrowser
@@ -25,6 +26,10 @@ import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
 import lt.setkus.pliuskis.data.mqttclient.IosMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.MqttTransport
+import lt.setkus.pliuskis.data.scan.GuestIdentityStore
+import lt.setkus.pliuskis.data.scan.ScanApiRepository
+import lt.setkus.pliuskis.data.scan.UserDefaultsGuestIdentityStore
+import lt.setkus.pliuskis.data.scan.scanHttpClient
 import lt.setkus.pliuskis.data.util.IosNetworkConnectivity
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.data.util.NetworkPathSource
@@ -32,19 +37,6 @@ import lt.setkus.pliuskis.data.util.NwPathMonitorPathSource
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-/**
- * The iOS data bindings, loaded next to the common `dataModule`. [IotManager] is the Kotlin MQTT client over the Swift
- * CocoaMQTT [transport]; it needs the [lt.setkus.pliuskis.data.mqttclient.MqttSettings] that `initShared` binds.
- * [NetworkConnectivity] follows [pathSource], `NWPathMonitor` unless a test passes another one. The Cognito sign-in is
- * [Authenticator] in an `ASWebAuthenticationSession` and [TokenStore] in the Keychain; it needs the
- * [lt.setkus.pliuskis.data.auth.SignInSettings] that `initShared` binds.
- *
- * With [awsIot], the MQTT client connects to AWS IoT over Cognito: [AwsIotCredentialsCache] holds the signed-in
- * identity's temporary credentials and signs the WebSocket URL of every attempt (the Swift transport asks it), and the
- * client ID of an attempt is `<identity ID>-<install suffix>`, where the install suffix is the client ID of the
- * [MqttSettings]. A refused connection (no AWS IoT access) makes the next attempt get new credentials, and a sign-out
- * closes the connection. Without it, the client connects to the settings' broker with their client ID, as before.
- */
 fun iosDataModule(
     transport: MqttTransport,
     pathSource: NetworkPathSource = NwPathMonitorPathSource(),
@@ -77,8 +69,16 @@ fun iosDataModule(
     single<TokenStore> { StoredSessionTokenStore(KeychainSessionStorage(), Dispatchers.Default) }
     single<AuthorizationBrowser> { WebAuthenticationBrowser() }
     single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
-    // Apple revoke on account deletion: the native Sign in with Apple sheet (the App ID's code), then the backend's
-    // revoke endpoint; it needs the AppleRevokeSettings that initShared binds.
     single<AppleAuthorization> { NativeAppleAuthorization() }
     single<AppleTokenRevoker> { LambdaAppleTokenRevoker(get(), AppleRevokeClient.APP_ID, cognitoHttpClient(Darwin)) }
+    single<GuestIdentityStore> { UserDefaultsGuestIdentityStore() }
+    single<ScanRepository> {
+        ScanApiRepository(
+            settings = get(),
+            http = scanHttpClient(Darwin),
+            tokenStore = get(),
+            guestIdentityStore = get(),
+            authenticator = get(),
+        )
+    }
 }

@@ -1,7 +1,8 @@
 # Sign-in and session
-**Last verified**: 2026-11-25 (kmp_cognito_login STORY-1 / PLIUS-34, app part; STORY-5 / PLIUS-42, the Apple
+**Last verified**: 2026-12-05 (kmp_cognito_login STORY-1 / PLIUS-34, app part; STORY-5 / PLIUS-42, the Apple
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
-signed-in identity); 2026-12-05 (first_launch_scan / PLIUS-93: a signed-out app starts at the welcome screen)
+signed-in identity; see_what_my_plant_is_and_confirm_it STORY-6 / PLIUS-92, the scan API keys); 2026-12-05
+(first_launch_scan / PLIUS-93: a signed-out app starts at the welcome screen)
 **Scope**: the sign-in screen, the session kept across launches, sign-out and "Delete account", on Android and iOS; the public privacy policy and account-deletion pages.
 
 ## Summary
@@ -88,17 +89,19 @@ stateDiagram-v2
     SignedIn --> SignedOut: sign-out / account deleted
 ```
 
-**Configuration.** Nine keys, real values only in gitignored files (`secrets.properties`, `Secrets.xcconfig`) and,
+**Configuration.** Ten keys, real values only in gitignored files (`secrets.properties`, `Secrets.xcconfig`) and,
 for the iOS release, in the GitHub environment `release`:
 
 | Key | Read by | Android Debug | Android Release | iOS |
 |---|---|---|---|---|
 | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_LOGIN_DOMAIN`, `COGNITO_REDIRECT_URI` | sign-in | `DEBUG_COGNITO_*` (dev stack) | `COGNITO_*` (prod stack) | `COGNITO_*[config=Debug]` (dev), `[config=Release]` (prod), into Info.plist `Cognito*` |
-| `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` | the Release MQTT connection over Cognito | none | `COGNITO_*`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` | `[config=Release]` |
+| `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` | the Release MQTT connection over Cognito; the identity pool and region also sign the plant scan (both builds) | `DEBUG_COGNITO_IDENTITY_POOL_ID`, `DEBUG_AWS_REGION` (dev stack, scan only: Debug MQTT stays on the LAN broker) | `COGNITO_*`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` | `[config=Debug]` (dev; Debug MQTT reads them only with `-awsIotCheck YES`), `[config=Release]`, into Info.plist `CognitoIdentityPoolId`, `AwsRegion`, `AmazonIotEndpoint` |
+| `SCAN_API_URL` (the stack's `scan_api_url` output) | the plant scan API, signed with the identity pool's credentials (a guest identity, or the signed-in one) | `DEBUG_SCAN_API_URL` (dev stack) | `SCAN_API_URL` (prod stack) | `SCAN_API_URL[config=Debug]`, `[config=Release]` (`//` written `/$()/`), into Info.plist `ScanApiUrl` |
 | `APPLE_REVOKE_API_URL`, `APPLE_SERVICES_ID` (the stack's `apple_revoke_api_url`, `apple_services_id` outputs) | the Apple revoke of account deletion | `DEBUG_APPLE_*` (dev stack) | `APPLE_*` (prod stack) | `APPLE_REVOKE_API_URL[config=Debug]`, `[config=Release]`, into Info.plist `AppleRevokeApiUrl`; no Services ID |
 
 `default.secrets.properties` and `Secrets.template.xcconfig` list every key with dummy values. With dummy values the
-apps build and show the sign-in screen, but sign-in fails (the managed login domain doesn't exist).
+apps build and show the sign-in screen, but sign-in fails (the managed login domain doesn't exist), and a plant scan
+ends in an error state.
 
 ### Privacy policy and account-deletion pages
 Both stores need a privacy policy URL, and Google Play also needs a web page where a user can ask for account

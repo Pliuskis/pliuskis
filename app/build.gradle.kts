@@ -113,6 +113,7 @@ dependencies {
     implementation(projects.feature.control)
     implementation(projects.feature.signin)
     implementation(projects.feature.welcome)
+    implementation(projects.feature.scan)
 
     implementation(projects.core.domain)
     implementation(projects.core.data)

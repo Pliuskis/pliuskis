@@ -3,7 +3,9 @@ package lt.setkus.pliuskis.core.designsystem.icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -24,4 +26,8 @@ object PliuskisIcons {
     val CameraOff: ImageVector = OutlinedNoPhotography
     val Gallery: ImageVector = OutlinedImage
     val Lock: ImageVector = OutlinedLock
+    val Check: ImageVector = Icons.Rounded.Check
+    val Search: ImageVector = Icons.Outlined.Search
+    val Sun: ImageVector = OutlinedWbSunny
+    val Expand: ImageVector = OutlinedOpenInFull
 }

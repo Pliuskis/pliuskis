@@ -80,9 +80,10 @@ GitHub environment `release` (a required reviewer; deployment refs `master` and 
 `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (the text of the App Store Connect API key's `.p8`
 file; Admin role), `BROKER_HOST` and the prod stack's sign-in values `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`,
 `COGNITO_LOGIN_DOMAIN`, `COGNITO_REDIRECT_URI` (required), plus `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`,
-`AMAZON_IOT_ENDPOINT` and `APPLE_REVOKE_API_URL` (written when set); the repository has no secrets of its own. The job writes `Secrets.xcconfig`
+`AMAZON_IOT_ENDPOINT`, `APPLE_REVOKE_API_URL` and `SCAN_API_URL` (written when set); the repository has no secrets of
+its own. The job writes `Secrets.xcconfig`
 from its template plus `DEVELOPMENT_TEAM`, `BROKER_HOST[config=Release]` and the `COGNITO_*`/AWS values as
-`[config=Release]` (the `//` of the redirect URI and the revoke API URL as `/$()/`), runs `xcodebuild archive` with cloud-managed signing
+`[config=Release]` (the `//` of the redirect URI, the revoke API URL and the scan API URL as `/$()/`), runs `xcodebuild archive` with cloud-managed signing
 (`-allowProvisioningUpdates` with the API key) and `CURRENT_PROJECT_VERSION` set to the run number, then
 `xcodebuild -exportArchive` with `iosApp/ExportOptions.plist`, which uploads the build to TestFlight for internal
 testing only. The repository is public, so the job pins its actions to commit SHAs, prints no secret (xcodebuild
@@ -116,6 +117,11 @@ PLIUS-6). `Info.plist` answers export compliance with `ITSAppUsesNonExemptEncryp
   - For the Apple revoke of account deletion (the stack's `apple_revoke_api_url` and `apple_services_id` outputs):
     Android `APPLE_REVOKE_API_URL`, `APPLE_SERVICES_ID` and the same keys with `DEBUG_`; iOS
     `APPLE_REVOKE_API_URL`, `[config=Debug]` and `[config=Release]` (the native Apple sheet uses the App ID)
+  - For the plant scan (the stack's `scan_api_url` output, signed with the identity pool's credentials: a guest
+    identity, or the signed-in one): Android `SCAN_API_URL` (prod) and `DEBUG_SCAN_API_URL`, plus the dev stack's
+    `DEBUG_COGNITO_IDENTITY_POOL_ID` and `DEBUG_AWS_REGION`; iOS `SCAN_API_URL`, `[config=Debug]` and
+    `[config=Release]`, and `COGNITO_IDENTITY_POOL_ID`/`AWS_REGION` `[config=Debug]`. Debug builds use the dev identity
+    pool for scanning only; their MQTT connection stays on the LAN broker
 - **Debug broker** — the debug build connects to `DEBUG_BROKER_HOST`:1883 (default `10.0.2.2`, the emulator's alias
   for the host). Set it in `secrets.properties` to a LAN address to run the debug build on a physical phone.
 
@@ -172,6 +178,9 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
   devices/             — Device list screen and the list-detail layout (`DevicesListDetail`)
   control/             — Device control screen (`ControlPane`, the detail pane)
   signin/              — Sign-in screen (`SignInScreen`), the account menu and the delete-account dialogs
+  scan/                — Plant scan result screens (`ScanFlow`, `scanGraph`), the Not my plant sheet, the care card and
+                         search placeholders (see docs/features/plant-identification.md); reached from the Debug-only
+                         `ScanDebugActivity` in `app/src/debug` until the camera exists
   welcome/             — First screens of a signed-out app: welcome, camera explainer, camera denied (PLIUS-93)
 shared/                — iOS umbrella KMP module: builds the static framework `Shared` (iosArm64, iosSimulatorArm64)
                          with SKIE; Swift API `initShared(settings, transport)`, the ViewModel factories and `ScreenViewModels`
@@ -227,7 +236,8 @@ IoT, the endpoint `AMAZON_IOT_ENDPOINT`, with `initSharedOverAwsIot(settings, tr
 `signedAwsIotWebSocketUrl()` (a Debug build does the same when launched with `-awsIotCheck YES`). It then
 creates ViewModels with `createDevicesViewModel()`, `createControlViewModel(deviceId)`,
 `createNetworkStatusViewModel()` (the offline banner state; Android keeps it app-level in `PliuskisAppState`),
-`createSignInViewModel()` and `createSessionViewModel()` (the app's session, owned by `LiveSession`). `initShared`
+`createSignInViewModel()`, `createSessionViewModel()` (the app's session, owned by `LiveSession`) and
+`createScanViewModel()` (the plant scan; photos as `KotlinByteArray` from Swift `Data`). `initShared`
 also binds the sign-in settings from the Info.plist keys `Cognito*`. A SwiftUI screen owns its
 ViewModels through `IosViewModelStoreOwner` (`iosApp`, held with `@StateObject`), which keeps them in a Kotlin
 `ScreenViewModels` (an androidx `ViewModelStore`) and clears it when the screen goes away, so `onCleared` runs once. Swift never sees Koin, use

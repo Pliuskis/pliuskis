@@ -1,10 +1,5 @@
 name: iOS Release
 
-# Builds a signed Release of iosApp and uploads it to TestFlight, for internal testers only. It starts by hand
-# (workflow_dispatch) or when a version tag (v*) is pushed, never on a pull request. It releases only from master or a
-# v* tag: the `guard` job stops any other ref before the signing job starts, and the `release` environment, which
-# holds every secret, allows only those refs as well. The repo is public: the job prints no secret and uploads no
-# artifact.
 on:
   workflow_dispatch:
   push:
@@ -13,7 +8,6 @@ on:
 permissions:
   contents: read
 
-# One release at a time; a second run waits instead of cancelling an upload.
 concurrency:
   group: ios-release
   cancel-in-progress: false
@@ -42,15 +36,11 @@ jobs:
     needs: guard
     runs-on: macos-26
     timeout-minutes: 90
-    # Every secret below is a secret of this environment (not of the repository). It needs a reviewer's approval and
-    # allows only master and v* tags.
     environment: release
     env:
-      # The same Xcode as the iOS checks (build-ios.yml); Kotlin 2.4.20-2.4.21 supports Xcode 26.4. Bump with Kotlin.
       XCODE_APP: /Applications/Xcode_26.4.1.app
     steps:
-      # Third-party actions are pinned to a commit, because this job can read the signing secrets.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
 
@@ -59,26 +49,17 @@ jobs:
           sudo xcode-select --switch "$XCODE_APP/Contents/Developer"
           xcodebuild -version
 
-      # Xcode's Run Script phase builds Shared through Gradle, which needs JDK 17 (JAVA_HOME).
       - name: Set Up JDK
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           java-version: 17
           distribution: "temurin"
 
-      # Read-only: the release uses the Gradle cache that master's builds wrote and writes none.
       - name: Set Up Gradle
-        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
         with:
           cache-read-only: true
 
-      # Secrets.xcconfig (gitignored) is the template plus the release values, which override the template's: in an
-      # xcconfig file the last assignment wins. The app reads BROKER_HOST and the four COGNITO_* sign-in values of the
-      # prod stack through Info.plist; COGNITO_IDENTITY_POOL_ID, AWS_REGION and AMAZON_IOT_ENDPOINT (the Release MQTT
-      # connection over Cognito) and APPLE_REVOKE_API_URL (the prod stack's Apple revoke API, for account deletion) are
-      # written when the environment has them. An xcconfig value can't hold `//` (a comment), so the `//` of the
-      # redirect URI and of the revoke API URL is written as `/$()/`. The App Store Connect API key goes to a file only
-      # this user can read. Neither file is printed.
       - name: Write Signing Files
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -94,6 +75,7 @@ jobs:
           AWS_REGION: ${{ secrets.AWS_REGION }}
           AMAZON_IOT_ENDPOINT: ${{ secrets.AMAZON_IOT_ENDPOINT }}
           APPLE_REVOKE_API_URL: ${{ secrets.APPLE_REVOKE_API_URL }}
+          SCAN_API_URL: ${{ secrets.SCAN_API_URL }}
         run: |
           missing=0
           for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY BROKER_HOST \
@@ -121,12 +103,12 @@ jobs:
             if [ -n "$APPLE_REVOKE_API_URL" ]; then
               printf 'APPLE_REVOKE_API_URL[config=Release] = %s\n' "$(printf '%s' "$APPLE_REVOKE_API_URL" | sed 's#//#/$()/#g')"
             fi
+            if [ -n "$SCAN_API_URL" ]; then
+              printf 'SCAN_API_URL[config=Release] = %s\n' "$(printf '%s' "$SCAN_API_URL" | sed 's#//#/$()/#g')"
+            fi
           } > iosApp/Configuration/Secrets.xcconfig
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/asc-api-key.p8"
 
-      # Cloud-managed signing: with the App Store Connect API key (Admin role) xcodebuild creates or updates the
-      # certificates, the App ID and the profiles it needs. The build number (CFBundleVersion) is the run number; the
-      # version name comes from version.properties.
       - name: Archive
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -142,15 +124,12 @@ jobs:
           -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
 
-      # Only the two version keys: the app's Info.plist also holds the broker host and the sign-in settings.
       - name: Show Version
         run: |
           plist="$RUNNER_TEMP/iosApp.xcarchive/Products/Applications/iosApp.app/Info.plist"
           echo "CFBundleShortVersionString: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")"
           echo "CFBundleVersion: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")"
 
-      # Signs for App Store Connect and uploads to TestFlight (iosApp/ExportOptions.plist: destination upload,
-      # internal testing only, build number kept).
       - name: Upload to TestFlight
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

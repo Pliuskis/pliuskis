@@ -9,6 +9,7 @@ import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.data.IotManager
 import lt.setkus.pliuskis.data.auth.AppleRevokeClient
 import lt.setkus.pliuskis.data.auth.AppleWebAuthorization
@@ -30,25 +31,18 @@ import lt.setkus.pliuskis.data.mqttclient.HiveMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.TlsMode
 import lt.setkus.pliuskis.data.mqttclient.createMqttClient
+import lt.setkus.pliuskis.data.scan.GuestIdentityStore
+import lt.setkus.pliuskis.data.scan.ScanApiRepository
+import lt.setkus.pliuskis.data.scan.SharedPreferencesGuestIdentityStore
+import lt.setkus.pliuskis.data.scan.scanHttpClient
 import lt.setkus.pliuskis.data.util.AndroidConnectivityManager
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-/**
- * The Android data bindings: the HiveMQ client behind [IotManager], the Android client ID store and network
- * connectivity, and the Cognito sign-in ([Authenticator] in a Custom Tab, [TokenStore] encrypted with an Android
- * Keystore key, and the Apple revoke of account deletion). The app loads it next to the common `dataModule`.
- *
- * The [MqttSettings]' TLS mode picks the MQTT client: [TlsMode.WEBSOCKET_SIGV4] (release) is AWS IoT over Cognito,
- * the signed-in identity's temporary credentials ([AwsIotCredentialsCache], with the AwsIotSettings that the app
- * declares) and a newly signed WebSocket URL for every attempt, with no client certificate. [TlsMode.NONE] (debug:
- * plaintext TCP to the LAN broker) is the single HiveMQ client built from the settings, with no Cognito call.
- */
 val androidDataModule = module {
     single<ClientIdStore> { SharedPreferencesClientIdStore(androidContext()) }
 
-    // MqttSettings come from the app module, which reads BuildConfig.
     single<Mqtt3Client> { createMqttClient(get()) }
 
     single<IotManager> {
@@ -65,7 +59,6 @@ val androidDataModule = module {
         }
     }
 
-    // AWS IoT over Cognito (release): the endpoint of the settings over TLS, and the signed-in identity's credentials.
     single { AwsIotWebSocketTarget.of(get()) }
     single {
         AwsIotCredentialsCache(
@@ -79,15 +72,23 @@ val androidDataModule = module {
 
     single<NetworkConnectivity> { AndroidConnectivityManager(androidContext()) }
 
-    // SignInSettings (the dev or prod stack's managed login) come from the app module, which reads BuildConfig.
     single<TokenStore> { StoredSessionTokenStore(KeystoreSessionStorage(androidContext()), Dispatchers.IO) }
     single<AuthorizationBrowser> { CustomTabsAuthorizationBrowser(androidContext()) }
     single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Android)) }
 
-    // Apple revoke on account deletion: Apple's page in the Custom Tab with the stack's Services ID, then the
-    // backend's revoke endpoint. AppleRevokeSettings come from the app module, which reads BuildConfig.
     single<AppleAuthorization> { AppleWebAuthorization(get(), get(), get()) }
     single<AppleTokenRevoker> {
         LambdaAppleTokenRevoker(get(), AppleRevokeClient.SERVICES_ID, cognitoHttpClient(Android))
+    }
+
+    single<GuestIdentityStore> { SharedPreferencesGuestIdentityStore(androidContext()) }
+    single<ScanRepository> {
+        ScanApiRepository(
+            settings = get(),
+            http = scanHttpClient(Android),
+            tokenStore = get(),
+            guestIdentityStore = get(),
+            authenticator = get(),
+        )
     }
 }
