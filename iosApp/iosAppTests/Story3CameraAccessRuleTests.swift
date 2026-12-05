@@ -9,11 +9,11 @@ final class Story3CameraAccessRuleTests: XCTestCase {
         let routes = [AVAuthorizationStatus.authorized, .notDetermined, .denied, .restricted]
             .map { CameraAccessRule.routeForScan(CameraAccessRule.authorization($0)) }
 
-        XCTAssertEqual(routes, [.scanEntry, .cameraExplainer, .cameraExplainer, .cameraExplainer])
+        XCTAssertEqual(routes, [.camera, .cameraExplainer, .cameraExplainer, .cameraExplainer])
     }
 
     func testStory3_promptResultPicksCameraOrDenied() {
-        XCTAssertEqual(CameraAccessRule.routeAfterPrompt(granted: true), .scanEntry)
+        XCTAssertEqual(CameraAccessRule.routeAfterPrompt(granted: true), .camera)
         XCTAssertEqual(CameraAccessRule.routeAfterPrompt(granted: false), .cameraDenied)
     }
 

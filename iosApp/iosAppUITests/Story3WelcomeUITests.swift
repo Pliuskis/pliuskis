@@ -89,12 +89,13 @@ final class Story3WelcomeUITests: XCTestCase {
     }
 
     @MainActor
-    func testStory3_grantedCameraOpensScanEntry() throws {
+    func testStory3_grantedCameraOpensCamera() throws {
         let app = try launch(scenario: "welcomeCameraGranted")
 
         element(app, "welcome.scan").tap()
 
-        XCTAssertTrue(element(app, "scanEntry.screen").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element(app, "camera.screen").waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(element(app, "scanEntry.screen").exists)
         XCTAssertFalse(element(app, "cameraExplainer.screen").exists)
     }
 

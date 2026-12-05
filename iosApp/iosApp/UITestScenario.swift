@@ -23,6 +23,14 @@ enum UITestScenario: String {
     case welcomeCameraRefused
     case welcomeCameraGranted
     case signedInLive
+    case cameraEmpty
+    case cameraLeaf
+    case cameraTwoPhotos
+    case cameraThreePhotos
+    case cameraFlashOn
+    case cameraTips
+    case cameraUnavailableOnePhoto
+    case cameraGalleryCancelled
 
     static func fromLaunchArguments(_ defaults: UserDefaults = .standard) -> UITestScenario? {
         defaults.string(forKey: "uiTestScenario").flatMap(UITestScenario.init(rawValue:))
@@ -48,9 +56,58 @@ enum UITestScenario: String {
                 Self.device("sage", "s1", online: true),
             ])
         case .signInSignedOut, .signInSigningIn, .signInError, .signedInLive, .welcomeCameraNotDetermined,
-             .welcomeCameraRefused, .welcomeCameraGranted:
+             .welcomeCameraRefused, .welcomeCameraGranted, .cameraEmpty, .cameraLeaf, .cameraTwoPhotos,
+             .cameraThreePhotos, .cameraFlashOn, .cameraTips, .cameraUnavailableOnePhoto, .cameraGalleryCancelled:
             DevicesListScreenStateLoading.shared
         }
+    }
+
+    var isCamera: Bool {
+        switch self {
+        case .cameraEmpty, .cameraLeaf, .cameraTwoPhotos, .cameraThreePhotos, .cameraFlashOn, .cameraTips,
+             .cameraUnavailableOnePhoto, .cameraGalleryCancelled:
+            true
+        default:
+            false
+        }
+    }
+
+    var cameraAvailable: Bool {
+        self != .cameraUnavailableOnePhoto
+    }
+
+    var galleryCancels: Bool {
+        self == .cameraGalleryCancelled
+    }
+
+    private var startingPhotoCount: Int {
+        switch self {
+        case .cameraTwoPhotos: 2
+        case .cameraThreePhotos: 3
+        case .cameraUnavailableOnePhoto: 1
+        default: 0
+        }
+    }
+
+    func cameraViewModel() -> CameraViewModel {
+        if self == .cameraTips {
+            CameraEntryPointKt.scanAttempts().record(outcome: .noPlantFound)
+            CameraEntryPointKt.scanAttempts().record(outcome: .failed)
+        }
+        let viewModel = CameraEntryPointKt.createCameraViewModel()
+        if self == .cameraLeaf {
+            viewModel.selectGuide(mode: .leaf)
+        }
+        if self == .cameraFlashOn {
+            viewModel.toggleFlash()
+        }
+        let photo = CameraEntryPointKt.processPhoto(data: UITestPhoto.jpeg)
+        for _ in 0..<startingPhotoCount {
+            if let photo {
+                viewModel.addPhoto(photo: CameraEntryPointKt.toByteArray(data: photo))
+            }
+        }
+        return viewModel
     }
 
     var cameraAccess: CameraAccess? {
@@ -145,12 +202,71 @@ struct FakeCameraAccess: CameraAccess {
     }
 }
 
+enum UITestPhoto {
+    static let jpeg: Data = {
+        let size = CGSize(width: 800, height: 600)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor(red: 0.2, green: 0.5, blue: 0.25, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor(red: 0.6, green: 0.8, blue: 0.4, alpha: 1).setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 250, y: 150, width: 300, height: 300))
+        }
+        return image.jpegData(compressionQuality: 0.8) ?? Data()
+    }()
+}
+
+@Observable
+final class UITestFakeCamera: CameraSource {
+    let isAvailable: Bool
+    var flashLog: [String] = []
+
+    init(isAvailable: Bool) {
+        self.isAvailable = isAvailable
+    }
+
+    var hasFlash: Bool {
+        true
+    }
+
+    func capture(flash: FlashMode) async -> Data? {
+        await MainActor.run {
+            flashLog.append(flash == .on ? "ON" : "OFF")
+        }
+        return UITestPhoto.jpeg
+    }
+}
+
+@Observable
+final class UITestFakeGallery {
+    let cancels: Bool
+    var count = 0
+
+    init(cancels: Bool) {
+        self.cancels = cancels
+    }
+
+    var gallery: CameraGallery {
+        CameraGallery(pick: { [self] in await pick() })
+    }
+
+    private func pick() async -> Data? {
+        await MainActor.run {
+            count += 1
+        }
+        return cancels ? nil : UITestPhoto.jpeg
+    }
+}
+
 struct UITestScenarioView: View {
     let scenario: UITestScenario
 
     var body: some View {
         if let signInState = scenario.signInState {
             UITestSignInScenarioView(state: signInState)
+        } else if scenario.isCamera {
+            UITestCameraScenarioView(scenario: scenario)
         } else if let cameraAccess = scenario.cameraAccess {
             UITestWelcomeScenarioView(cameraAccess: cameraAccess)
         } else if scenario == .signedInLive {
@@ -187,13 +303,58 @@ private struct UITestSignInScenarioView: View {
     }
 }
 
+private struct UITestCameraScenarioView: View {
+    let scenario: UITestScenario
+
+    @State private var camera: UITestFakeCamera
+    @State private var gallery: UITestFakeGallery
+
+    init(scenario: UITestScenario) {
+        self.scenario = scenario
+        _camera = State(initialValue: UITestFakeCamera(isAvailable: scenario.cameraAvailable))
+        _gallery = State(initialValue: UITestFakeGallery(cancels: scenario.galleryCancels))
+    }
+
+    var body: some View {
+        let fakeCamera = camera
+        CameraScreen(
+            camera: fakeCamera,
+            viewModel: scenario.cameraViewModel(),
+            gallery: gallery.gallery,
+            onClose: {},
+            onIdentify: { _ in }
+        )
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Text(camera.flashLog.joined(separator: ","))
+                    .accessibilityIdentifier("uiTestScenario.flashLog")
+                Text("\(gallery.count)")
+                    .accessibilityIdentifier("uiTestScenario.galleryCount")
+                Spacer()
+                Button("No plant found") { CameraEntryPointKt.scanAttempts().record(outcome: .noPlantFound) }
+                    .accessibilityIdentifier("uiTestScenario.recordNoPlantFound")
+                Button("Failed") { CameraEntryPointKt.scanAttempts().record(outcome: .failed) }
+                    .accessibilityIdentifier("uiTestScenario.recordFailed")
+            }
+            .font(.caption)
+            .padding(.horizontal)
+            .background(.bar)
+        }
+    }
+}
+
 private struct UITestWelcomeScenarioView: View {
     let cameraAccess: CameraAccess
 
     @State private var recorder = UITestScenarioRecorder()
+    @State private var gallery = UITestFakeGallery(cancels: false)
 
     var body: some View {
-        WelcomeFlow(cameraAccess: cameraAccess, openSettings: { recorder.settingsCount += 1 }) {
+        WelcomeFlow(
+            cameraAccess: cameraAccess,
+            openSettings: { recorder.settingsCount += 1 },
+            gallery: gallery.gallery
+        ) {
             Text("Sign-in stand-in")
                 .accessibilityIdentifier("uiTestScenario.signIn")
         }

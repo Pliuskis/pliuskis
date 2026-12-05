@@ -116,25 +116,6 @@ struct CameraDeniedScreen: View {
     }
 }
 
-struct ScanEntryScreen: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
-            Text("Scan a plant")
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
-            Text("Scanning comes next. Soon the camera opens here and Pliuškis names your plant.")
-                .foregroundStyle(.secondary)
-            Spacer()
-        }
-        .padding(Flora.Spacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Flora.canvas)
-        .navigationBarTitleDisplayMode(.inline)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("scanEntry.screen")
-    }
-}
-
 private struct CameraStepLayout<Content: View, Actions: View>: View {
     let identifier: String
     @ViewBuilder let content: () -> Content
