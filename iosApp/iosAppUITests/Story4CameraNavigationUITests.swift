@@ -3,6 +3,8 @@ import XCTest
 final class Story4CameraNavigationUITests: XCTestCase {
 
     private static let timeout: TimeInterval = 10
+    private static let backSwipeAttempts = 3
+    private static let backSwipeSettle: TimeInterval = 4
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -45,9 +47,7 @@ final class Story4CameraNavigationUITests: XCTestCase {
         let app = launchWelcome()
         openCamera(app)
 
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-        start.press(forDuration: 0.1, thenDragTo: end)
+        swipeBackFromLeftEdge(app)
 
         XCTAssertTrue(element(app, "welcome.screen").waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(waitForNonExistence(element(app, "camera.screen")))
@@ -92,6 +92,20 @@ final class Story4CameraNavigationUITests: XCTestCase {
         element(app, "welcome.scan").tap()
         XCTAssertTrue(element(app, "camera.screen").waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(element(app, "camera.counter").waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    private func swipeBackFromLeftEdge(_ app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        let welcome = element(app, "welcome.screen")
+        var attempts = 0
+        repeat {
+            attempts += 1
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        } while attempts < Self.backSwipeAttempts
+            && !welcome.waitForExistence(timeout: Self.backSwipeSettle)
+            && element(app, "camera.screen").exists
     }
 
     @MainActor

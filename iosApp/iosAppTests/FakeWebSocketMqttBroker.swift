@@ -1,63 +1,50 @@
 import Foundation
 import Network
 
-/// A fake MQTT 3.1.1 broker over WebSocket inside the test process (Network.framework), so the WebSocket transport's
-/// tests need no broker outside the test. It listens on a free localhost port, accepts any request path and query
-/// (AWS IoT checks the SigV4 signature; this fake doesn't), answers CONNECT with CONNACK 0, SUBSCRIBE with SUBACK
-/// QoS 1, PUBLISH QoS 1 with PUBACK, PINGREQ with PINGRESP, and records every CONNECT's client ID. `restart()` closes
-/// every connection and listens again on the same port, as a broker restart does; `publish` sends a QoS 0 PUBLISH to
-/// every client whose subscription matches.
 final class FakeWebSocketMqttBroker {
+    private static let bindTimeout: TimeInterval = 5
     private let queue = DispatchQueue(label: "lt.setkus.pliuskis.tests.fake-broker")
     private var listener: NWListener?
     private var clients: [ObjectIdentifier: Client] = [:]
     private var connectedClientIds: [String] = []
     private(set) var port: UInt16 = 0
 
-    /// The client ID of every CONNECT, in order.
     var connects: [String] { queue.sync { connectedClientIds } }
 
-    /// Whether a connected client has subscribed to `filter` now.
     func hasSubscriber(_ filter: String) -> Bool {
         queue.sync { clients.values.contains { $0.filters.contains(filter) } }
     }
 
     func start() throws {
-        let webSocket = NWProtocolWebSocket.Options()
-        webSocket.autoReplyPing = true
-        webSocket.setClientRequestHandler(queue) { subprotocols, _ in
-            NWProtocolWebSocket.Response(
-                status: .accept,
-                subprotocol: subprotocols.contains("mqtt") ? "mqtt" : nil
-            )
+        let deadline = Date().addingTimeInterval(Self.bindTimeout)
+        var bound = bind()
+        while bound == nil && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+            bound = bind()
         }
-        let parameters = NWParameters.tcp
-        parameters.allowLocalEndpointReuse = true
-        parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
-        let listener = port == 0
-            ? try NWListener(using: parameters)
-            : try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: port) ?? .any)
-        let ready = DispatchSemaphore(value: 0)
-        listener.stateUpdateHandler = { state in
-            if case .ready = state { ready.signal() }
-        }
-        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
-        listener.start(queue: queue)
-        _ = ready.wait(timeout: .now() + 5)
-        port = listener.port?.rawValue ?? 0
-        self.listener = listener
+        guard let bound else { throw FakeBrokerError.notListening(port: port) }
+        port = bound.port?.rawValue ?? port
+        listener = bound
     }
 
     func stop() {
+        let cancelled = DispatchSemaphore(value: 0)
         queue.sync {
-            listener?.cancel()
+            if let listener {
+                listener.stateUpdateHandler = { state in
+                    if case .cancelled = state { cancelled.signal() }
+                }
+                listener.cancel()
+            } else {
+                cancelled.signal()
+            }
             listener = nil
             clients.values.forEach { $0.connection.cancel() }
             clients = [:]
         }
+        _ = cancelled.wait(timeout: .now() + Self.bindTimeout)
     }
 
-    /// A broker restart: every connection closes, and the broker listens again on the same port.
     func restart() throws {
         stop()
         try start()
@@ -72,7 +59,44 @@ final class FakeWebSocketMqttBroker {
         }
     }
 
-    // MARK: - Connections (on `queue`)
+    private func bind() -> NWListener? {
+        let webSocket = NWProtocolWebSocket.Options()
+        webSocket.autoReplyPing = true
+        webSocket.setClientRequestHandler(queue) { subprotocols, _ in
+            NWProtocolWebSocket.Response(
+                status: .accept,
+                subprotocol: subprotocols.contains("mqtt") ? "mqtt" : nil
+            )
+        }
+        let parameters = NWParameters.tcp
+        parameters.allowLocalEndpointReuse = true
+        parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
+        let requested = port == 0 ? NWEndpoint.Port.any : NWEndpoint.Port(rawValue: port) ?? .any
+        guard let listener = try? NWListener(using: parameters, on: requested) else { return nil }
+        let settled = DispatchSemaphore(value: 0)
+        var ready = false
+        listener.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                ready = true
+                settled.signal()
+            case .failed, .waiting:
+                settled.signal()
+            default:
+                break
+            }
+        }
+        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
+        listener.start(queue: queue)
+        _ = settled.wait(timeout: .now() + Self.bindTimeout)
+        let isReady = queue.sync { ready }
+        if !isReady {
+            listener.stateUpdateHandler = nil
+            listener.newConnectionHandler = nil
+            listener.cancel()
+        }
+        return isReady ? listener : nil
+    }
 
     private final class Client {
         let connection: NWConnection
@@ -126,12 +150,12 @@ final class FakeWebSocketMqttBroker {
 
     private func handle(type: UInt8, body: Data, from client: Client) {
         switch type >> 4 {
-        case 1: // CONNECT: protocol name, level, flags, keep-alive, then the client ID
+        case 1:
             let nameLength = Self.uint16(body, at: 0)
             let clientIdAt = 2 + nameLength + 4
             connectedClientIds.append(Self.readString(body, at: clientIdAt))
             client.send(Data([0x20, 0x02, 0x00, 0x00]))
-        case 8: // SUBSCRIBE: packet ID, then (filter, QoS) pairs
+        case 8:
             var at = 2
             var granted = Data()
             while at < body.count {
@@ -141,26 +165,23 @@ final class FakeWebSocketMqttBroker {
                 granted.append(0x01)
             }
             client.send(Self.packet(type: 0x90, body: body.prefix(2) + granted))
-        case 10: // UNSUBSCRIBE
+        case 10:
             client.filters.remove(Self.readString(body, at: 2))
             client.send(Self.packet(type: 0xB0, body: body.prefix(2)))
-        case 3: // PUBLISH from the client: answer PUBACK for QoS 1
+        case 3:
             if (type >> 1) & 0x03 == 1 {
                 let packetIdAt = 2 + Self.uint16(body, at: 0)
                 client.send(Self.packet(type: 0x40, body: body.subdata(in: packetIdAt..<packetIdAt + 2)))
             }
-        case 12: // PINGREQ
+        case 12:
             client.send(Data([0xD0, 0x00]))
-        case 14: // DISCONNECT
+        case 14:
             client.connection.cancel()
         default:
             break
         }
     }
 
-    // MARK: - MQTT encoding
-
-    /// The next whole packet in `buffer`: its first byte, its body and its total length; nil while incomplete.
     private static func nextPacket(in buffer: Data) -> (UInt8, Data, Int)? {
         let bytes = [UInt8](buffer)
         guard bytes.count >= 2 else { return nil }
@@ -216,4 +237,8 @@ final class FakeWebSocketMqttBroker {
         }
         return topicLevels.count == filterLevels.count && zip(filterLevels, topicLevels).allSatisfy { $0 == "+" || $0 == $1 }
     }
+}
+
+enum FakeBrokerError: Error {
+    case notListening(port: UInt16)
 }
