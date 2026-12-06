@@ -1,5 +1,5 @@
 # Plant identification: scan a plant and confirm it
-**Last verified**: 2026-12-05 (see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168)
+**Last verified**: 2026-12-06 (see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168)
 **Scope**: the scan API contract, guest identities, the shared scan logic, the result screens (confident, low
 confidence, no plant found, garden plant), the Not my plant sheet, the care card and search placeholders, the interim
 states and the Debug entries, on Android and iOS.
@@ -64,7 +64,7 @@ went wrong" / "Please try again." with "Try again" and "Retake photo".
 
 ### Debug entries
 - **Android:** `ScanDebugActivity` in `app/src/debug` (the Release build has none), with no session gate:
-  `adb shell am start -n lt.setkus.pliuskis/lt.setkus.pliuskis.debug.ScanDebugActivity --es scenario <name>`, name
+  `adb shell am start -n lt.setkus.pliuskis.debug/lt.setkus.pliuskis.debug.ScanDebugActivity --es scenario <name>`, name
   `confident`, `lowConfidence`, `noPlant`, `gardenPlant`, `queuedOffline`, `error` (fixtures over a fake repository;
   retake closes the activity) or `live` (the system photo picker, the picked photo scaled to fit 1,048,576 bytes as a
   JPEG, a real scan against the Debug stack; retake opens the picker again).
