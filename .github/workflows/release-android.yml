@@ -1,0 +1,134 @@
+name: Android Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_status:
+        description: "Play release status: completed (testers get it) or draft (for an app Google hasn't reviewed yet)"
+        type: choice
+        options: [completed, draft]
+        default: completed
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Check Release Ref
+    runs-on: ubuntu-latest
+    steps:
+      - name: Allow Only master or a Version Tag
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          case "$REF" in
+            refs/heads/master | refs/tags/v*)
+              echo "Releasing from $REF"
+              ;;
+            *)
+              echo "::error::The Android release runs only from master or a v* tag, not from $REF."
+              exit 1
+              ;;
+          esac
+
+  play-internal:
+    name: Play Internal Testing Upload
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set Up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: 17
+          distribution: "temurin"
+
+      - name: Set Up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+        with:
+          cache-read-only: true
+
+      - name: Write Signing Files
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
+          COGNITO_LOGIN_DOMAIN: ${{ secrets.COGNITO_LOGIN_DOMAIN }}
+          COGNITO_REDIRECT_URI: ${{ secrets.COGNITO_REDIRECT_URI }}
+          COGNITO_IDENTITY_POOL_ID: ${{ secrets.COGNITO_IDENTITY_POOL_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AMAZON_IOT_ENDPOINT: ${{ secrets.AMAZON_IOT_ENDPOINT }}
+          APPLE_REVOKE_API_URL: ${{ secrets.APPLE_REVOKE_API_URL }}
+          APPLE_SERVICES_ID: ${{ secrets.APPLE_SERVICES_ID }}
+          SCAN_API_URL: ${{ secrets.SCAN_API_URL }}
+        run: |
+          missing=0
+          for name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS \
+            ANDROID_UPLOAD_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON \
+            COGNITO_USER_POOL_ID COGNITO_APP_CLIENT_ID COGNITO_LOGIN_DOMAIN COGNITO_REDIRECT_URI \
+            COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is not set in the release environment."
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+          umask 077
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
+          {
+            for name in COGNITO_USER_POOL_ID COGNITO_APP_CLIENT_ID COGNITO_LOGIN_DOMAIN COGNITO_REDIRECT_URI \
+              COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT \
+              APPLE_REVOKE_API_URL APPLE_SERVICES_ID SCAN_API_URL; do
+              if [ -n "${!name}" ]; then
+                printf '%s=%s\n' "$name" "${!name}"
+              fi
+            done
+          } > secrets.properties
+
+      - name: Build Signed Bundle
+        env:
+          ORG_GRADLE_PROJECT_pliuskisUploadStoreFile: ${{ runner.temp }}/upload.jks
+          ORG_GRADLE_PROJECT_pliuskisUploadStorePassword: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_pliuskisUploadKeyAlias: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_pliuskisUploadKeyPassword: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew :app:bundleRelease -PpliuskisVersionCode=$((GITHUB_RUN_NUMBER + 1))
+
+      - name: Show Version
+        run: |
+          if ! jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q "jar verified"; then
+            echo "::error::app-release.aab is not signed with the upload key."
+            exit 1
+          fi
+          echo "VERSION_NAME: $(sed -n 's/^VERSION_NAME *= *//p' version.properties)"
+          echo "versionCode: $((GITHUB_RUN_NUMBER + 1))"
+
+      - name: Upload to Play Internal Testing
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
+        with:
+          serviceAccountJson: ${{ runner.temp }}/play-service-account.json
+          packageName: lt.setkus.pliuskis
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: ${{ inputs.release_status || 'completed' }}
+
+      - name: Remove Signing Files
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play-service-account.json" secrets.properties
+          rm -rf app/build/outputs/bundle
