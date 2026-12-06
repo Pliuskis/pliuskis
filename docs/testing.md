@@ -108,7 +108,8 @@ that start with a lowercase letter.
   snapshot fails with `NoSuchElementException` in `Renderer.configureBuildProperties`. `COMPILE_SDK` stays at 35
   (`build-logic/.../Constants.kt`), which also caps AndroidX libraries that need compileSdk 36+ (Lifecycle 2.11,
   Navigation 2.10, Koin 4.2 through Activity 1.12, and Compose 1.9+, so the Compose BOM stays at 2025.06.01). Lift
-  both together when Paparazzi moves to 2.x.
+  both together when Paparazzi moves to 2.x. `TARGET_SDK` is 36, above `COMPILE_SDK`, because Google Play takes only
+  apps that target API 36; the app uses no API 36 API.
 - **Jetifier:** `gradle.properties` lists `android.jetifier.ignorelist=android-base-common,common`, because Jetifier
   can't rewrite LayoutLib's `com.android.tools:common`.
 
