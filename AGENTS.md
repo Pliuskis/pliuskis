@@ -100,8 +100,11 @@ PLIUS-6). `Info.plist` answers export compliance with `ITSAppUsesNonExemptEncryp
 The Play release runs in `.github/workflows/release-android.yml`, with the same triggers and `guard` job as the iOS
 release. The `play-internal` job (`ubuntu-latest`, JDK 17) uses the same environment `release`, which also holds
 `ANDROID_UPLOAD_KEYSTORE_BASE64` (the upload keystore, base64), `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
-`ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD` and `PLAY_SERVICE_ACCOUNT_JSON` (the key of a Google Cloud
-service account with release rights on the app in Play Console). It requires those, the four `COGNITO_*` sign-in values,
+`ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
+The job signs in to Google Cloud without a key (the organisation policy blocks service account keys): with its GitHub
+OIDC token (`id-token: write`) through `google-github-actions/auth` and the workload identity pool `github`, whose
+provider accepts only this repository's jobs in the `release` environment, as the service account
+`GCP_SERVICE_ACCOUNT`, which has release rights on the app in Play Console. It requires those, the four `COGNITO_*` sign-in values,
 `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION` and `AMAZON_IOT_ENDPOINT`, and writes them with `APPLE_REVOKE_API_URL`,
 `APPLE_SERVICES_ID` and `SCAN_API_URL` (when set) to `secrets.properties`. It runs `./gradlew :app:bundleRelease`
 with the Gradle properties `pliuskisUploadStoreFile`, `pliuskisUploadStorePassword`, `pliuskisUploadKeyAlias`,
@@ -110,8 +113,8 @@ checks the bundle is signed, and uploads it with `r0adkll/upload-google-play` to
 `completed`, or `draft` when started by hand with `release_status=draft` (an app Google hasn't reviewed takes only
 drafts). Play App Signing re-signs the bundle with the app signing key. Play's API can't create an app: the app
 `lt.setkus.pliuskis` and its first bundle (version code 1, built locally with the upload key) are made by hand in Play
-Console. Like the iOS job it pins its actions to commit SHAs, uploads no artifact and deletes the keystore, the
-service account key and `secrets.properties` at the end.
+Console. Like the iOS job it pins its actions to commit SHAs, uploads no artifact and deletes the keystore and
+`secrets.properties` at the end.
 
 ## Setup Requirements
 
