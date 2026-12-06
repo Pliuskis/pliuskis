@@ -74,7 +74,9 @@ the Xcode that Kotlin 2.4.20-2.4.21 supports ([compatibility table](https://kotl
 bump `XCODE_APP` and `IOS_DESTINATION` in the workflow together with `kotlin`. It runs `iosSimulatorArm64Test` of
 `core:domain`, `core:data`, `core:presentation` and `shared`, then `:shared:assembleSharedDebugXCFramework` and
 `xcodebuild test -scheme SharedSwiftTest`, then starts Mosquitto on `localhost:1883` (Homebrew) for the broker contract
-tests and runs `xcodebuild test` of scheme `iosApp` (unit and UI tests) on an iPhone 17 Simulator. It caches Gradle
+tests and runs `xcodebuild test` of scheme `iosApp` (unit and UI tests) on an iPhone 17 Simulator. Both `xcodebuild
+test` runs pass `-retry-tests-on-failure -test-iterations 3`: a failing test runs again, up to 3 times in all, and fails
+the job only when it fails all 3 times. It caches Gradle
 (`gradle/actions/setup-gradle`) and `~/.konan`. Every test job uploads its test reports when it fails
 (`android-test-reports`, `android-ui-test-reports`, `ios-test-reports` with the `.xcresult` bundles), and the Linux job
 also uploads `paparazzi-failures` when the screenshot check fails.

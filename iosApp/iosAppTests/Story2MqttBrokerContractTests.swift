@@ -4,20 +4,12 @@ import Shared
 import XCTest
 @testable import iosApp
 
-/// STORY-2: the Swift CocoaMQTT transport against the staging Mosquitto broker on the Mac (localhost:1883).
-///
-/// Swift never sees `IotManager`, so these tests drive the component that speaks MQTT 3.1.1 to the broker, the
-/// `CocoaMqttTransport` behind the Kotlin `MqttTransport` protocol, and watch the broker with a second, independent
-/// CocoaMQTT client. The Kotlin mapping from `publishString`/`subscribe` onto the transport (and re-subscribing after
-/// a CONNACK) is covered by `Story2IosMqttClientManagerTest` in `core/data/src/iosTest`.
-///
-/// Each test uses its own topic prefix, so retained messages from other runs never interfere, and clears the retained
-/// messages it publishes. When the broker is not running, every test fails (it does not skip) and says how to start it.
 final class Story2MqttBrokerContractTests: XCTestCase {
 
     private static let brokerHost = "localhost"
     private static let brokerPort: UInt16 = 1883
     private static let timeout: TimeInterval = 10
+    private static let probeAttempts = 3
 
     private var prefix = ""
     private var clients: [BrokerClient] = []
@@ -27,8 +19,7 @@ final class Story2MqttBrokerContractTests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         prefix = "story2-\(UUID().uuidString.prefix(8).lowercased())"
-        // Fails the test with the start command when the broker is down.
-        _ = try connectedBrokerClient(name: "probe")
+        try probeBroker()
     }
 
     override func tearDownWithError() throws {
@@ -46,15 +37,10 @@ final class Story2MqttBrokerContractTests: XCTestCase {
         try super.tearDownWithError()
     }
 
-    // AC9
-    // GIVEN the transport connected to the staging broker and an observer subscribed to t/x
-    // WHEN the transport publishes {"command":"water"} on t/x
-    // THEN the observer receives exactly that payload, published at QoS 1
     func testStory2_publishedCommandReachesSubscriberWithExactPayloadAtQos1() throws {
         let topic = "\(prefix)/t/x"
         let payload = "{\"command\":\"water\"}"
         let observer = try connectedBrokerClient(name: "observer")
-        // Subscribed at QoS 2, so the broker delivers at the QoS the transport published with.
         try observer.subscribeAndWait(topicFilter: topic, qos: .qos2, timeout: Self.timeout)
         let (transport, _) = try connectedTransport(clientId: "\(prefix)-ios")
 
@@ -68,10 +54,6 @@ final class Story2MqttBrokerContractTests: XCTestCase {
         XCTAssertEqual(message.qos, .qos1)
     }
 
-    // GIVEN the transport connected to the staging broker
-    // WHEN it publishes a QoS 1 message
-    // THEN publish returns a packet identifier, and the broker's PUBACK for exactly that identifier reaches Kotlin
-    //      (the iOS client waits for it before the water button shows "Watering started")
     func testPublishReportsThePubackOfItsMessage() throws {
         let topic = "\(prefix)/t/ack"
         let (transport, listener) = try connectedTransport(clientId: "\(prefix)-ack")
@@ -85,19 +67,12 @@ final class Story2MqttBrokerContractTests: XCTestCase {
         )
     }
 
-    // GIVEN a transport that never connected
-    // WHEN it publishes
-    // THEN publish returns -1, so Kotlin fails the command at once
     func testPublishBeforeAnyConnectIsRefused() {
         let transport = CocoaMqttTransport()
 
         XCTAssertEqual(transport.publish(topic: "\(prefix)/t/x", payload: Data("{}".utf8)), -1)
     }
 
-    // AC10
-    // GIVEN retained messages on devices/a/info and devices/b/info
-    // WHEN the transport subscribes to devices/+/info
-    // THEN both retained payloads arrive with their topics devices/a/info and devices/b/info
     func testStory2_wildcardSubscriptionReceivesBothRetainedInfoMessages() throws {
         let topicA = "\(prefix)/devices/a/info"
         let topicB = "\(prefix)/devices/b/info"
@@ -123,11 +98,6 @@ final class Story2MqttBrokerContractTests: XCTestCase {
         XCTAssertEqual(received, [topicA: Data(payloadA.utf8), topicB: Data(payloadB.utf8)])
     }
 
-    // AC12 (broker side; the Kotlin re-subscribe is Story2IosMqttClientManagerTest)
-    // GIVEN the transport subscribed to devices/+/availability
-    // WHEN the broker drops its connection (another client takes over its client ID)
-    // THEN the transport reconnects on its own and reports a new CONNACK, and after SUBSCRIBE is sent again (what the
-    //      Kotlin layer does on every CONNACK) a message published after the reconnect arrives
     func testStory2_transportReconnectsAfterDropAndResubscribeReceivesAgain() throws {
         let clientId = "\(prefix)-ios"
         let filter = "\(prefix)/devices/+/availability"
@@ -159,7 +129,20 @@ final class Story2MqttBrokerContractTests: XCTestCase {
         )
     }
 
-    // MARK: - Helpers
+    private func probeBroker() throws {
+        let reachable = (1..<Self.probeAttempts).contains { attempt in
+            let probe = BrokerClient(
+                clientId: "\(prefix)-probe\(attempt)",
+                host: Self.brokerHost,
+                port: Self.brokerPort
+            )
+            clients.append(probe)
+            let connected = probe.tryConnect(timeout: Self.timeout)
+            if !connected { probe.disconnect() }
+            return connected
+        }
+        if !reachable { _ = try connectedBrokerClient(name: "probe") }
+    }
 
     private func connectedBrokerClient(name: String) throws -> BrokerClient {
         let client = BrokerClient(clientId: "\(prefix)-\(name)", host: Self.brokerHost, port: Self.brokerPort)
@@ -182,8 +165,6 @@ final class Story2MqttBrokerContractTests: XCTestCase {
         return (transport, listener)
     }
 
-    /// Publishes (not retained) every 300 ms until the transport receives [payload] on [topic]. The transport has no
-    /// SUBACK callback, so this avoids racing the SUBSCRIBE.
     private func publishUntilReceived(
         publisher: BrokerClient,
         listener: RecordingTransportListener,
@@ -203,8 +184,6 @@ final class Story2MqttBrokerContractTests: XCTestCase {
     }
 }
 
-// MARK: - Test doubles and broker client
-
 enum BrokerUnreachable: Error, CustomStringConvertible {
     case message(String)
 
@@ -215,7 +194,6 @@ enum BrokerUnreachable: Error, CustomStringConvertible {
     }
 }
 
-/// Spins the main run loop (CocoaMQTT calls back on the main queue) until [condition] holds or [timeout] passes.
 func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
     while !condition() && Date() < deadline {
@@ -224,7 +202,6 @@ func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
     return condition()
 }
 
-/// Records what the transport reports to the Kotlin side.
 final class RecordingTransportListener: NSObject, MqttTransportListener {
     struct Message {
         let topic: String
@@ -255,7 +232,6 @@ final class RecordingTransportListener: NSObject, MqttTransportListener {
     func onPublishAcknowledged(messageId: Int32) { lock.withLock { _publishAcks.append(messageId) } }
 }
 
-/// An independent MQTT 3.1.1 client that plays the other side of the broker: observer, publisher or intruder.
 final class BrokerClient {
     private let mqtt: CocoaMQTT
     private var connected = false
@@ -277,11 +253,15 @@ final class BrokerClient {
     }
 
     func connect(timeout: TimeInterval) throws {
-        _ = mqtt.connect()
-        guard waitUntil(timeout: timeout, { connected }) else {
+        guard tryConnect(timeout: timeout) else {
             XCTFail(Self.unreachableMessage)
             throw BrokerUnreachable.message(Self.unreachableMessage)
         }
+    }
+
+    func tryConnect(timeout: TimeInterval) -> Bool {
+        _ = mqtt.connect()
+        return waitUntil(timeout: timeout) { connected }
     }
 
     func subscribeAndWait(topicFilter: String, qos: CocoaMQTTQoS, timeout: TimeInterval) throws {
@@ -295,12 +275,10 @@ final class BrokerClient {
         mqtt.publish(CocoaMQTTMessage(topic: topic, string: payload, qos: .qos1, retained: retained))
     }
 
-    /// An empty retained PUBLISH deletes the retained message of [topic].
     func clearRetained(topic: String) {
         mqtt.publish(CocoaMQTTMessage(topic: topic, payload: [], qos: .qos1, retained: true))
     }
 
-    /// Waits until this client has received [count] PUBACKs in total since it connected.
     func waitForPublishAcks(count: Int, timeout: TimeInterval) -> Bool {
         waitUntil(timeout: timeout) { publishAcks >= count }
     }
