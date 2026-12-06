@@ -43,6 +43,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -65,7 +68,8 @@ jobs:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
           COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
           COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
           COGNITO_LOGIN_DOMAIN: ${{ secrets.COGNITO_LOGIN_DOMAIN }}
@@ -79,7 +83,7 @@ jobs:
         run: |
           missing=0
           for name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS \
-            ANDROID_UPLOAD_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON \
+            ANDROID_UPLOAD_KEY_PASSWORD GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT \
             COGNITO_USER_POOL_ID COGNITO_APP_CLIENT_ID COGNITO_LOGIN_DOMAIN COGNITO_REDIRECT_URI \
             COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT; do
             if [ -z "${!name}" ]; then
@@ -90,7 +94,6 @@ jobs:
           [ "$missing" -eq 0 ] || exit 1
           umask 077
           printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
-          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
           {
             for name in COGNITO_USER_POOL_ID COGNITO_APP_CLIENT_ID COGNITO_LOGIN_DOMAIN COGNITO_REDIRECT_URI \
               COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT \
@@ -118,10 +121,17 @@ jobs:
           echo "VERSION_NAME: $(sed -n 's/^VERSION_NAME *= *//p' version.properties)"
           echo "versionCode: $((GITHUB_RUN_NUMBER + 1))"
 
+      - name: Sign In to Google Cloud
+        id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
       - name: Upload to Play Internal Testing
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
-          serviceAccountJson: ${{ runner.temp }}/play-service-account.json
+          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
           packageName: lt.setkus.pliuskis
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           track: internal
@@ -130,5 +140,5 @@ jobs:
       - name: Remove Signing Files
         if: always()
         run: |
-          rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play-service-account.json" secrets.properties
+          rm -f "$RUNNER_TEMP/upload.jks" secrets.properties
           rm -rf app/build/outputs/bundle
