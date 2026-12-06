@@ -21,6 +21,11 @@ val secretsProperties = Properties().apply {
         .forEach { load(StringReader(providers.fileContents(it).asText.get())) }
 }
 
+val uploadStoreFile = providers.gradleProperty("pliuskisUploadStoreFile").orNull
+
+fun requiredGradleProperty(name: String): String =
+    checkNotNull(providers.gradleProperty(name).orNull) { "$name is missing, but pliuskisUploadStoreFile is set" }
+
 fun redirectScheme(key: String): String {
     val redirectUri = checkNotNull(secretsProperties.getProperty(key)) { "$key is missing in the secrets files" }
     return redirectUri.trim().removeSurrounding("\"").substringBefore("://")
@@ -32,12 +37,23 @@ android {
 
     defaultConfig {
         applicationId = "lt.setkus.pliuskis"
-        versionCode = 1
+        versionCode = providers.gradleProperty("pliuskisVersionCode").map(String::toInt).getOrElse(1)
         versionName = checkNotNull(versionProperties.getProperty("VERSION_NAME")) {
             "VERSION_NAME is missing in version.properties"
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (uploadStoreFile != null) {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = requiredGradleProperty("pliuskisUploadStorePassword")
+                keyAlias = requiredGradleProperty("pliuskisUploadKeyAlias")
+                keyPassword = requiredGradleProperty("pliuskisUploadKeyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -46,6 +62,7 @@ android {
         }
         release {
             manifestPlaceholders["signInRedirectScheme"] = redirectScheme("COGNITO_REDIRECT_URI")
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

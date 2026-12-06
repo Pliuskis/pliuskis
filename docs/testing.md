@@ -303,7 +303,7 @@ AGENTS.md § CI) runs no tests.
 
 Each workflow in `.github/workflows` and the tests it runs (AGENTS.md § CI has the toolchain and release details).
 Every job that runs Gradle uses JDK 17 (Temurin) and `gradle/actions/setup-gradle`; a job's steps stop at the first
-failure, except the report uploads (`if: failure()`) and the release's cleanup step (`if: always()`).
+failure, except the report uploads (`if: failure()`) and the releases' cleanup steps (`if: always()`).
 
 | Workflow (name) | Trigger | Job (runner) | Steps | On failure, uploads |
 |---|---|---|---|---|
@@ -311,6 +311,7 @@ failure, except the report uploads (`if: failure()`) and the release's cleanup s
 | `build-ui.yml` (Android UI Tests) | every pull request | `android-test` (`ubuntu-latest`) | enable KVM, `./gradlew connectedCheck` on an API 29 `x86_64` emulator | `android-ui-test-reports` |
 | `build-ios.yml` (iOS Build) | every push to `master`; every pull request, filtered by `changes` | `changes` (`ubuntu-latest`, pull requests only), then `ios` "macOS (iOS tests)" (`macos-26`) | Xcode 26.4.1, cache `~/.konan`, `iosSimulatorArm64Test` of `core:domain`, `core:data`, `core:presentation` and `shared`, `:shared:assembleSharedDebugXCFramework`, `xcodebuild test -scheme SharedSwiftTest`, Mosquitto on `localhost:1883`, `xcodebuild test -scheme iosApp`, both on `iPhone 17,OS=26.4.1` | `ios-test-reports` |
 | `release-ios.yml` (iOS Release) | `workflow_dispatch`, push of a `v*` tag | `guard` (`ubuntu-latest`), then `testflight` (`macos-26`, environment `release`) | no tests: archive, upload to TestFlight | nothing |
+| `release-android.yml` (Android Release) | `workflow_dispatch`, push of a `v*` tag | `guard` (`ubuntu-latest`), then `play-internal` (`ubuntu-latest`, environment `release`) | no tests: `./gradlew :app:bundleRelease` signed with the upload key, upload to the Play internal testing track | nothing |
 
 The `changes` job lists the pull request's files (with the old path of a renamed file) and lets `ios` run only when
 one of them starts with `core/`, `shared/`, `iosApp/`, `build-logic/` or `gradle/`. Otherwise `ios` shows as skipped:
