@@ -1,19 +1,22 @@
 package lt.setkus.pliuskis.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import lt.setkus.feature.control.ControlPane
+import lt.setkus.pliuskis.feature.camera.navigation.cameraScreen
+import lt.setkus.pliuskis.feature.camera.navigation.navigateToCamera
 import lt.setkus.pliuskis.feature.devices.navigation.DEVICES_ROUTE_PATTERN
 import lt.setkus.pliuskis.feature.devices.navigation.devicesScreen
 import lt.setkus.pliuskis.feature.signin.navigation.SIGN_IN_ROUTE
 import lt.setkus.pliuskis.feature.signin.navigation.signInScreen
 import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
 import lt.setkus.pliuskis.feature.welcome.navigation.welcomeScreens
-import lt.setkus.pliuskis.scan.SCAN_ENTRY_ROUTE
-import lt.setkus.pliuskis.scan.scanEntryScreen
+import lt.setkus.pliuskis.scan.IDENTIFY_PLACEHOLDER_ROUTE
+import lt.setkus.pliuskis.scan.identifyPlaceholderScreen
 import lt.setkus.pliuskis.ui.PliuskisAppState
 
 @Composable
@@ -33,10 +36,14 @@ fun PliuskisNavHost(
         welcomeScreens(
             navController = navController,
             onSignIn = { navController.navigate(SIGN_IN_ROUTE) },
-            onOpenCamera = { navController.navigateToScanEntry() },
-            onPhotoChosen = { navController.navigateToScanEntry() },
+            onOpenCamera = { navController.openCamera(startingPhoto = null) },
+            onPhotoChosen = { photo -> navController.openCamera(startingPhoto = photo) },
         )
-        scanEntryScreen(onBack = { navController.popBackStack() })
+        cameraScreen(
+            onIdentify = { navController.navigate(IDENTIFY_PLACEHOLDER_ROUTE) },
+            onClose = { navController.popBackStack() },
+        )
+        identifyPlaceholderScreen(onBack = { navController.popBackStack() })
         signInScreen()
         devicesScreen(
             detailPane = { deviceId, deviceName, showBack, onBack ->
@@ -52,8 +59,8 @@ fun PliuskisNavHost(
     }
 }
 
-private fun NavHostController.navigateToScanEntry() {
-    navigate(SCAN_ENTRY_ROUTE) {
+private fun NavHostController.openCamera(startingPhoto: Uri?) {
+    navigateToCamera(startingPhoto) {
         popUpTo(WELCOME_ROUTE)
         launchSingleTop = true
     }

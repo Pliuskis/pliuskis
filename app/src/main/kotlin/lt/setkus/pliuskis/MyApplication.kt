@@ -6,6 +6,7 @@ import lt.setkus.pliuskis.broker.brokerModule
 import lt.setkus.pliuskis.core.di.coreModule
 import lt.setkus.pliuskis.data.di.androidDataModule
 import lt.setkus.pliuskis.data.di.dataModule
+import lt.setkus.pliuskis.feature.camera.cameraModule
 import lt.setkus.pliuskis.feature.devices.devicesModule
 import lt.setkus.pliuskis.feature.scan.scanModule
 import lt.setkus.pliuskis.feature.signin.signInModule
@@ -37,6 +38,7 @@ class MyApplication : Application() {
                 signInModule,
                 devicesModule,
                 controlModule,
+                cameraModule,
                 scanModule,
             )
         }

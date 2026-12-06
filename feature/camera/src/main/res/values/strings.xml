@@ -1,0 +1,29 @@
+<resources>
+    <string name="camera_close">Close camera</string>
+    <string name="camera_flash_off">Flash off</string>
+    <string name="camera_flash_on">Flash on</string>
+    <string name="camera_hint_whole_plant">Fit the whole plant in the frame</string>
+    <string name="camera_hint_leaf">Fill the frame with one leaf</string>
+    <string name="camera_guide_whole_plant">Whole plant</string>
+    <string name="camera_guide_leaf">Leaf</string>
+    <string name="camera_remove_photo">Remove photo %1$d</string>
+    <string name="camera_photo_counter">%1$d of %2$d photos</string>
+    <string name="camera_choose_from_gallery">Choose from gallery</string>
+    <string name="camera_take_photo">Take photo</string>
+    <string name="camera_identify">Identify</string>
+    <plurals name="camera_identify_count">
+        <item quantity="one">Identify (%1$d photo)</item>
+        <item quantity="other">Identify (%1$d photos)</item>
+    </plurals>
+    <string name="camera_off_title">The camera is off</string>
+    <string name="camera_off_message">You can still choose photos from your gallery.</string>
+    <string name="camera_tips_title">Tips for a clearer photo</string>
+    <string name="camera_tips_message">We couldn\'t find a plant in your last 2 photos. These help most:</string>
+    <string name="camera_tip_light_title">More light</string>
+    <string name="camera_tip_light_text">Near a window in daylight, without the flash.</string>
+    <string name="camera_tip_closer_title">Step closer</string>
+    <string name="camera_tip_closer_text">Fill the frame with your plant so its leaves are sharp.</string>
+    <string name="camera_tip_one_plant_title">One plant per photo</string>
+    <string name="camera_tip_one_plant_text">Move other plants out of the shot.</string>
+    <string name="camera_try_again">Try again</string>
+</resources>

@@ -27,7 +27,8 @@ struct SystemCameraAccess: CameraAccess {
 enum WelcomeRoute: Hashable {
     case cameraExplainer
     case cameraDenied
-    case scanEntry
+    case camera
+    case identifyPlaceholder
     case signIn
 }
 
@@ -41,11 +42,11 @@ enum CameraAccessRule {
     }
 
     static func routeForScan(_ authorization: CameraAuthorization) -> WelcomeRoute {
-        authorization == .authorized ? .scanEntry : .cameraExplainer
+        authorization == .authorized ? .camera : .cameraExplainer
     }
 
     static func routeAfterPrompt(granted: Bool) -> WelcomeRoute {
-        granted ? .scanEntry : .cameraDenied
+        granted ? .camera : .cameraDenied
     }
 }
 
@@ -58,12 +59,15 @@ enum AppSettings {
 struct WelcomeFlow<SignIn: View>: View {
     let cameraAccess: CameraAccess
     var openSettings: (() -> Void)?
+    var makeCamera: () -> CameraSource = { SystemCamera() }
+    var gallery: CameraGallery = .system
     @ViewBuilder let signIn: () -> SignIn
 
     @Environment(\.openURL) private var openURL
     @State private var path: [WelcomeRoute] = []
     @State private var pickingPhoto = false
     @State private var photo: PhotosPickerItem?
+    @State private var startingPhoto: PhotosPickerItem?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -76,9 +80,16 @@ struct WelcomeFlow<SignIn: View>: View {
         .tint(Flora.leaf)
         .photosPicker(isPresented: $pickingPhoto, selection: $photo, matching: .images)
         .onChange(of: photo) { _, chosen in
-            guard chosen != nil else { return }
-            photo = nil
-            path = [.scanEntry]
+            if let chosen {
+                photo = nil
+                startingPhoto = chosen
+                path = [.camera]
+            }
+        }
+        .onChange(of: path) { _, routes in
+            if !routes.contains(.camera) {
+                startingPhoto = nil
+            }
         }
     }
 
@@ -89,8 +100,16 @@ struct WelcomeFlow<SignIn: View>: View {
             CameraExplainerScreen(onAllowCamera: allowCamera, onChooseFromGallery: { pickingPhoto = true })
         case .cameraDenied:
             CameraDeniedScreen(onChooseFromGallery: { pickingPhoto = true }, onOpenSettings: showSettings)
-        case .scanEntry:
-            ScanEntryScreen()
+        case .camera:
+            CameraScreen(
+                camera: makeCamera(),
+                gallery: gallery,
+                startingPhoto: startingPhoto,
+                onClose: { path = [] },
+                onIdentify: { _ in path.append(.identifyPlaceholder) }
+            )
+        case .identifyPlaceholder:
+            IdentifyPlaceholderScreen(onBack: { path.removeLast() })
         case .signIn:
             signIn()
         }

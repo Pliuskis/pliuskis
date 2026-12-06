@@ -182,6 +182,8 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
                          search placeholders (see docs/features/plant-identification.md); reached from the Debug-only
                          `ScanDebugActivity` in `app/src/debug` until the camera exists
   welcome/             — First screens of a signed-out app: welcome, camera explainer, camera denied (PLIUS-93)
+  camera/              — Guided plant camera (PLIUS-94): CameraX preview and capture, photo picker, thumbnails,
+                         tips sheet over the shared `CameraViewModel`; `cameraScreen(onIdentify, onClose)`
 shared/                — iOS umbrella KMP module: builds the static framework `Shared` (iosArm64, iosSimulatorArm64)
                          with SKIE; Swift API `initShared(settings, transport)`, the ViewModel factories and `ScreenViewModels`
                          (iosMain)

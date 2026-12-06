@@ -90,6 +90,7 @@ private fun startShared(settings: MqttSettings, transport: MqttTransport, awsIot
                 coreModule,
                 sharedViewModelModule,
                 networkStatusLogModule,
+                sharedCameraModule,
             )
         }
     }
