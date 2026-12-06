@@ -238,7 +238,9 @@ signing time of every URL.
 The SwiftUI app in `iosApp/` has two XCTest targets, both on macOS with Xcode only. In CI the macOS job
 (`build-ios.yml`, on every push to `master` and on pull requests that change `core/**`, `shared/**`, `iosApp/**`,
 `build-logic/**` or `gradle/**`) starts Mosquitto on `localhost:1883` for the broker contract tests, copies the Secrets
-template and runs both through `xcodebuild test -scheme iosApp` on an iPhone 17 Simulator (iOS 26.4.1). On failure it
+template and runs both through `xcodebuild test -scheme iosApp` on an iPhone 17 Simulator (iOS 26.4.1), with
+`-retry-tests-on-failure -test-iterations 3`: a failing test runs again, and fails the job only when it fails all 3
+times. On failure it
 uploads the `.xcresult` bundles in the `ios-test-reports` artifact. The TestFlight release workflow (`release-ios.yml`,
 AGENTS.md § CI) runs no tests.
 
@@ -309,7 +311,7 @@ failure, except the report uploads (`if: failure()`) and the releases' cleanup s
 |---|---|---|---|---|
 | `build.yml` (Android Build) | every push | `build` (`ubuntu-latest`) | `./gradlew assemble`, `./gradlew test`, `./gradlew verifyPaparazziDebug`, `./gradlew detekt ktlintCheck lint` | `paparazzi-failures`, `android-test-reports` |
 | `build-ui.yml` (Android UI Tests) | every pull request | `android-test` (`ubuntu-latest`) | enable KVM, `./gradlew connectedCheck` on an API 29 `x86_64` emulator | `android-ui-test-reports` |
-| `build-ios.yml` (iOS Build) | every push to `master`; every pull request, filtered by `changes` | `changes` (`ubuntu-latest`, pull requests only), then `ios` "macOS (iOS tests)" (`macos-26`) | Xcode 26.4.1, cache `~/.konan`, `iosSimulatorArm64Test` of `core:domain`, `core:data`, `core:presentation` and `shared`, `:shared:assembleSharedDebugXCFramework`, `xcodebuild test -scheme SharedSwiftTest`, Mosquitto on `localhost:1883`, `xcodebuild test -scheme iosApp`, both on `iPhone 17,OS=26.4.1` | `ios-test-reports` |
+| `build-ios.yml` (iOS Build) | every push to `master`; every pull request, filtered by `changes` | `changes` (`ubuntu-latest`, pull requests only), then `ios` "macOS (iOS tests)" (`macos-26`) | Xcode 26.4.1, cache `~/.konan`, `iosSimulatorArm64Test` of `core:domain`, `core:data`, `core:presentation` and `shared`, `:shared:assembleSharedDebugXCFramework`, `xcodebuild test -scheme SharedSwiftTest`, Mosquitto on `localhost:1883`, `xcodebuild test -scheme iosApp`, both on `iPhone 17,OS=26.4.1` with `-retry-tests-on-failure -test-iterations 3` (a test fails the job only when it fails 3 times) | `ios-test-reports` |
 | `release-ios.yml` (iOS Release) | `workflow_dispatch`, push of a `v*` tag | `guard` (`ubuntu-latest`), then `testflight` (`macos-26`, environment `release`) | no tests: archive, upload to TestFlight | nothing |
 | `release-android.yml` (Android Release) | `workflow_dispatch`, push of a `v*` tag | `guard` (`ubuntu-latest`), then `play-internal` (`ubuntu-latest`, environment `release`) | no tests: `./gradlew :app:bundleRelease` signed with the upload key, upload to the Play internal testing track | nothing |
 
