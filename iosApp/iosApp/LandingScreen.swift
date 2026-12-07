@@ -179,7 +179,7 @@ struct GoogleSignInButton: View {
                     .frame(width: 24, height: 24)
                     .accessibilityHidden(true)
                 Text("Sign in with Google")
-                    .font(.custom("GoogleSans-Medium", fixedSize: 17))
+                    .font(.custom("GoogleSans-Medium", fixedSize: 18))
                     .foregroundStyle(dark ? Self.darkText : Self.lightText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

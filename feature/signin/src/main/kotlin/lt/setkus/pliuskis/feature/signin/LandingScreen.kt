@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +123,11 @@ internal fun LandingScreen(
                 )
             }
             Spacer(modifier = Modifier.height(Spacing.lg))
-            AppleButton(enabled = !busy, inProgress = signingInWith == AuthProvider.APPLE, onClick = onAppleClick)
+            AppleSignInButton(
+                enabled = !busy,
+                inProgress = signingInWith == AuthProvider.APPLE,
+                onClick = onAppleClick
+            )
             Spacer(modifier = Modifier.height(Spacing.sm))
             GoogleSignInButton(
                 enabled = !busy,
@@ -188,32 +190,6 @@ private fun SignInFailedBanner() {
             .padding(horizontal = Spacing.md, vertical = Spacing.sm)
             .semantics { liveRegion = LiveRegionMode.Polite }
     )
-}
-
-@Composable
-private fun AppleButton(enabled: Boolean, inProgress: Boolean, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ButtonHeight)
-    ) {
-        ButtonContent(label = stringResource(R.string.landing_sign_in_apple), inProgress = inProgress)
-    }
-}
-
-@Composable
-private fun ButtonContent(label: String, inProgress: Boolean) {
-    if (inProgress) {
-        ButtonProgress(color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(modifier = Modifier.size(Spacing.xs))
-    }
-    Text(text = label, style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable

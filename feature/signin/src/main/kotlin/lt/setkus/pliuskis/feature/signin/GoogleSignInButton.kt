@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
@@ -31,15 +29,12 @@ private const val LIGHT_TEXT = 0xFF1F1F1F
 private const val DARK_FILL = 0xFF131314
 private const val DARK_STROKE = 0xFF8E918F
 private const val DARK_TEXT = 0xFFE3E3E3
-private const val DISABLED_ALPHA = 0.38f
-private const val HALF_LUMINANCE = 0.5f
 
 private val LogoSize = 26.dp
 private val LogoGap = 13.dp
 private val SidePadding = 16.dp
 private val StrokeWidth = 1.dp
-private val FontSize = 18.sp
-private val LineHeight = 26.sp
+private val FontSize = 22.sp
 private val GoogleSans = FontFamily(Font(R.font.google_sans_medium, FontWeight.Medium))
 
 private class GoogleButtonColors(val fill: Color, val stroke: Color, val text: Color)
@@ -78,16 +73,14 @@ internal fun GoogleSignInButton(enabled: Boolean, inProgress: Boolean, onClick: 
             text = stringResource(R.string.landing_sign_in_google),
             fontFamily = GoogleSans,
             fontWeight = FontWeight.Medium,
-            fontSize = FontSize,
-            lineHeight = LineHeight
+            fontSize = FontSize
         )
     }
 }
 
 @Composable
 private fun googleButtonColors(): GoogleButtonColors {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < HALF_LUMINANCE
-    return if (dark) {
+    return if (isDarkSurface()) {
         GoogleButtonColors(fill = Color(DARK_FILL), stroke = Color(DARK_STROKE), text = Color(DARK_TEXT))
     } else {
         GoogleButtonColors(fill = Color(LIGHT_FILL), stroke = Color(LIGHT_STROKE), text = Color(LIGHT_TEXT))
