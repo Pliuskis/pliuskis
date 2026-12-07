@@ -10,14 +10,11 @@ import lt.setkus.pliuskis.core.presentation.scan.ScanState
 fun ScanScreen(state: ScanState, actions: ScanScreenActions, modifier: Modifier = Modifier) {
     when (state) {
         ScanState.Capturing -> Box(modifier = modifier.fillMaxSize())
-        is ScanState.Uploading, is ScanState.Analysing -> IdentifyingScreen(
-            onBack = actions.onRetake,
-            modifier = modifier
-        )
+        is ScanState.Analysing -> AnalysingScreen(state = state, actions = actions, modifier = modifier)
         is ScanState.Identified -> IdentifiedScreen(state = state, actions = actions, modifier = modifier)
         is ScanState.LowConfidence -> LowConfidenceScreen(state = state, actions = actions, modifier = modifier)
         is ScanState.NoPlantFound -> NoPlantScreen(state = state, actions = actions, modifier = modifier)
-        is ScanState.QueuedOffline -> OfflineScreen(actions = actions, modifier = modifier)
+        is ScanState.Kept -> KeptScanScreen(state = state, actions = actions, modifier = modifier)
         is ScanState.Error -> ScanErrorScreen(reason = state.reason, actions = actions, modifier = modifier)
     }
 }

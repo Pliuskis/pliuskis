@@ -20,7 +20,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -34,11 +37,14 @@ import lt.setkus.pliuskis.core.designsystem.component.PliuskisBackground
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisLoading
 import lt.setkus.pliuskis.core.presentation.session.SessionState
 import lt.setkus.pliuskis.core.presentation.session.SessionViewModel
+import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.signin.AccountDeletionDialog
 import lt.setkus.pliuskis.feature.signin.AccountMenu
 import lt.setkus.pliuskis.navigation.PliuskisNavHost
+import lt.setkus.pliuskis.notification.ReadyScanOpening
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -46,6 +52,7 @@ fun PliuskisApp(
     connectivityMonitor: NetworkConnectivity,
     appState: PliuskisAppState = rememberPliuskisAppState(connectivityMonitor),
     sessionViewModel: SessionViewModel = koinViewModel(),
+    readyScanOpening: ReadyScanOpening? = null,
 ) {
     val session by sessionViewModel.state.collectAsStateWithLifecycle()
     val accountDeletion by sessionViewModel.accountDeletion.collectAsStateWithLifecycle()
@@ -85,7 +92,8 @@ fun PliuskisApp(
                             )
                         }
                     )
-                    LaunchedEffect(session) { appState.showScreenFor(session) }
+                    ScreenForSession(appState = appState, session = session)
+                    ReadyScanOpener(appState = appState, opening = readyScanOpening)
                 }
             }
             SnackbarHost(
@@ -101,4 +109,25 @@ fun PliuskisApp(
             onCancel = sessionViewModel::cancelAccountDeletion
         )
     }
+}
+
+@Composable
+private fun ScreenForSession(appState: PliuskisAppState, session: SessionState) {
+    var shownDestination by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(session) {
+        val destination = appState.destinationFor(session)
+        if (shownDestination != destination) {
+            appState.showScreenFor(session)
+            shownDestination = destination
+        }
+    }
+}
+
+@Composable
+private fun ReadyScanOpener(
+    appState: PliuskisAppState,
+    opening: ReadyScanOpening?,
+    keptScans: KeptScanStore = koinInject(),
+) {
+    LaunchedEffect(opening) { opening?.let { appState.openReadyScan(it, keptScans) } }
 }

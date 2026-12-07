@@ -96,8 +96,8 @@ class Story6ScanSharedApiTest : FunSpec({
                 awaitItem() shouldBe ScanState.Capturing
                 viewModel.scan(listOf(SWIFT_PHOTO))
                 var state = awaitItem()
-                while (state is ScanState.Uploading || state is ScanState.Analysing) state = awaitItem()
-                (state is ScanState.QueuedOffline || state is ScanState.Error).shouldBeTrue()
+                while (state is ScanState.Analysing) state = awaitItem()
+                (state is ScanState.Kept || state is ScanState.Error).shouldBeTrue()
                 cancelAndIgnoreRemainingEvents()
             }
         }

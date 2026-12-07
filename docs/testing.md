@@ -144,7 +144,11 @@ that start with a lowercase letter.
   - `androidTestImplementation(libs.androidx.compose.ui.test.junit)`
   - `androidTestImplementation(libs.junit.ext)`
   - `debugImplementation(libs.androidx.compose.ui.test.manifest)`, which provides `ComponentActivity`.
-  - Set `testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"` in `defaultConfig`.
+  - Set `testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"` in `defaultConfig`. `app` uses its
+    own `lt.setkus.pliuskis.PliuskisTestRunner` (`app/src/androidTest`), which installs a test WorkManager
+    (`androidx.work:work-testing`) before `Application.onCreate`, so no app UI test runs real background work. A test
+    of the work re-initialises it with `WorkManagerTestInitHelper` and drives it with its `TestDriver`
+    (`Story5KeptScanWorkTest`).
   - A module that depends on `core:data` also needs `packaging.resources.excludes` for `META-INF/INDEX.LIST` and
     `META-INF/io.netty.versions.properties`, as in `feature/devices/build.gradle.kts`. HiveMQ's Netty jars each ship
     them, and the androidTest APK fails to package with duplicates.

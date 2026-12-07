@@ -1,5 +1,6 @@
 import AVFoundation
 import PhotosUI
+import Shared
 import SwiftUI
 import UIKit
 
@@ -28,7 +29,8 @@ enum WelcomeRoute: Hashable {
     case cameraExplainer
     case cameraDenied
     case camera
-    case identifyPlaceholder
+    case scan
+    case scanStep(ScanRoute)
     case signIn
 }
 
@@ -61,9 +63,14 @@ struct WelcomeFlow<SignIn: View>: View {
     var openSettings: (() -> Void)?
     var makeCamera: () -> CameraSource = { SystemCamera() }
     var gallery: CameraGallery = .system
+    var makeScan: () -> ScanViewModel = { SharedEntryPointKt.createScanViewModel() }
+    var readyRoot: ScanViewModel?
+    var onLeave: () -> Void = {}
+    var onScanKept: () -> Void = {}
     @ViewBuilder let signIn: () -> SignIn
 
     @Environment(\.openURL) private var openURL
+    @StateObject private var owner = IosViewModelStoreOwner()
     @State private var path: [WelcomeRoute] = []
     @State private var pickingPhoto = false
     @State private var photo: PhotosPickerItem?
@@ -71,11 +78,8 @@ struct WelcomeFlow<SignIn: View>: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            WelcomeScreen(
-                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] },
-                onSignIn: { path = [.signIn] }
-            )
-            .navigationDestination(for: WelcomeRoute.self, destination: destination)
+            root
+                .navigationDestination(for: WelcomeRoute.self, destination: destination)
         }
         .tint(Flora.leaf)
         .photosPicker(isPresented: $pickingPhoto, selection: $photo, matching: .images)
@@ -86,11 +90,40 @@ struct WelcomeFlow<SignIn: View>: View {
                 path = [.camera]
             }
         }
-        .onChange(of: path) { _, routes in
+        .onChange(of: path) { previous, routes in
             if !routes.contains(.camera) {
                 startingPhoto = nil
             }
+            if previous.contains(.scan) && !routes.contains(.scan) {
+                leftScan(remaining: routes)
+            }
+            if routes.isEmpty, readyRoot?.state.value is ScanStateCapturing {
+                onLeave()
+            }
         }
+    }
+
+    @ViewBuilder
+    private var root: some View {
+        if let readyRoot {
+            LiveScanScreen(
+                scan: readyRoot,
+                onCancel: cameraAfterReadyScan,
+                onHome: goHome,
+                onClose: onLeave,
+                onKept: onScanKept,
+                open: { path.append(.scanStep($0)) }
+            )
+        } else {
+            WelcomeScreen(
+                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] },
+                onSignIn: { path = [.signIn] }
+            )
+        }
+    }
+
+    private var scan: ScanViewModel {
+        owner.viewModel(key: "scan", factory: makeScan)
     }
 
     @ViewBuilder
@@ -105,13 +138,52 @@ struct WelcomeFlow<SignIn: View>: View {
                 camera: makeCamera(),
                 gallery: gallery,
                 startingPhoto: startingPhoto,
-                onClose: { path = [] },
-                onIdentify: { _ in path.append(.identifyPlaceholder) }
+                onClose: goHome,
+                onIdentify: identify
             )
-        case .identifyPlaceholder:
-            IdentifyPlaceholderScreen(onBack: { path.removeLast() })
+        case .scan:
+            LiveScanScreen(
+                scan: scan,
+                onCancel: backToCamera,
+                onHome: goHome,
+                onKept: onScanKept,
+                open: { path.append(.scanStep($0)) }
+            )
+        case .scanStep(let step):
+            ScanRouteScreen(route: step)
         case .signIn:
             signIn()
+        }
+    }
+
+    private func identify(_ photos: [Data]) {
+        scan.scan(photos: photos.map { CameraEntryPointKt.toByteArray(data: $0) })
+        path.append(.scan)
+    }
+
+    private func backToCamera() {
+        scan.cancel()
+        path = Array(path.prefix { $0 != .scan })
+    }
+
+    private func cameraAfterReadyScan() {
+        readyRoot?.cancel()
+        path = [CameraAccessRule.routeForScan(cameraAccess.authorization())]
+    }
+
+    private func goHome() {
+        if readyRoot == nil {
+            path = []
+        } else {
+            onLeave()
+        }
+    }
+
+    private func leftScan(remaining routes: [WelcomeRoute]) {
+        let kept = scan.state.value is ScanStateKept
+        scan.cancel()
+        if kept && !routes.isEmpty {
+            path = []
         }
     }
 
@@ -127,6 +199,43 @@ struct WelcomeFlow<SignIn: View>: View {
             openSettings()
         } else if let url = AppSettings.url {
             openURL(url)
+        }
+    }
+}
+
+struct LiveScanScreen: View {
+    let scan: ScanViewModel
+    let onCancel: () -> Void
+    let onHome: () -> Void
+    var onClose: (() -> Void)?
+    var onKept: () -> Void = {}
+    let open: (ScanRoute) -> Void
+
+    @State private var state: ScanState?
+
+    var body: some View {
+        ScanPane(
+            state: state ?? scan.state.value,
+            actions: ScanActions(
+                onRetry: { scan.retry() },
+                onCancel: onCancel,
+                onTryAgain: { scan.tryAgain() },
+                onHome: onHome,
+                onClose: onClose
+            ),
+            onRetake: onCancel,
+            confirm: { scan.confirm() },
+            choose: { scan.choose(speciesId: $0) },
+            open: open
+        )
+        .keepsBackSwipe()
+        .task {
+            for await latest in scan.state {
+                if latest is ScanStateKept && !(state is ScanStateKept) {
+                    onKept()
+                }
+                state = latest
+            }
         }
     }
 }

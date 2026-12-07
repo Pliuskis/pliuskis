@@ -62,6 +62,10 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        BGTaskSchedulerPermittedIdentifiers:
+          - lt.setkus.pliuskis.keptScans
+        UIBackgroundModes:
+          - processing
     preBuildScripts:
       - name: Build Shared framework
         basedOnDependencyAnalysis: false

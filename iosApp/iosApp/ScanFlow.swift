@@ -10,67 +10,93 @@ struct ScanFlow: View {
     let state: ScanState
     let onRetake: () -> Void
     var onRetry: () -> Void = {}
+    var onTryAgain: () -> Void = {}
+    var onHome: () -> Void = {}
     let confirm: () -> CareCardTarget?
     let choose: (String) -> CareCardTarget?
 
     @State private var path: [ScanRoute] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ScanPane(
+                state: state,
+                actions: ScanActions(onRetry: onRetry, onCancel: retake, onTryAgain: onTryAgain, onHome: onHome),
+                onRetake: retake,
+                confirm: confirm,
+                choose: choose,
+                open: { path.append($0) }
+            )
+            .navigationDestination(for: ScanRoute.self) { ScanRouteScreen(route: $0) }
+        }
+        .tint(Flora.leaf)
+    }
+
+    private func retake() {
+        path.removeAll()
+        onRetake()
+    }
+}
+
+struct ScanRouteScreen: View {
+    let route: ScanRoute
+
+    var body: some View {
+        switch route {
+        case .careCard(let target):
+            CareCardPlaceholderScreen(target: target)
+        case .searchByName:
+            SearchByNamePlaceholderScreen()
+        }
+    }
+}
+
+struct ScanPane: View {
+    let state: ScanState
+    let actions: ScanActions
+    let onRetake: () -> Void
+    let confirm: () -> CareCardTarget?
+    let choose: (String) -> CareCardTarget?
+    let open: (ScanRoute) -> Void
+
     @State private var sheetShown = false
     @State private var searchAfterSheet = false
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScanScreen(state: state, actions: actions)
-                .navigationDestination(for: ScanRoute.self) { route in
-                    switch route {
-                    case .careCard(let target):
-                        CareCardPlaceholderScreen(target: target)
-                    case .searchByName:
-                        SearchByNamePlaceholderScreen()
+        ScanScreen(state: state, actions: paneActions)
+            .sheet(isPresented: $sheetShown, onDismiss: openSearchAfterSheet) {
+                NotMyPlantSheet(
+                    onRetake: retake,
+                    onSearchByName: {
+                        searchAfterSheet = true
+                        sheetShown = false
                     }
-                }
-        }
-        .tint(Flora.leaf)
-        .sheet(isPresented: $sheetShown, onDismiss: openSearchAfterSheet) {
-            NotMyPlantSheet(
-                onRetake: retake,
-                onSearchByName: {
-                    searchAfterSheet = true
-                    sheetShown = false
-                }
-            )
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
-        }
+                )
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+            }
     }
 
-    private var actions: ScanActions {
-        ScanActions(
-            onRetake: retake,
-            onRetry: onRetry,
-            onConfirm: { open(confirm()) },
-            onChoose: { speciesId in open(choose(speciesId)) },
-            onNotMyPlant: { sheetShown = true },
-            onSearchByName: { path.append(.searchByName) }
-        )
-    }
-
-    private func open(_ target: CareCardTarget?) {
-        if let target {
-            path.append(.careCard(target))
-        }
+    private var paneActions: ScanActions {
+        var paneActions = actions
+        paneActions.onRetake = retake
+        paneActions.onConfirm = { confirm().map { open(.careCard($0)) } }
+        paneActions.onChoose = { speciesId in choose(speciesId).map { open(.careCard($0)) } }
+        paneActions.onNotMyPlant = { sheetShown = true }
+        paneActions.onSearchByName = { open(.searchByName) }
+        return paneActions
     }
 
     private func retake() {
         sheetShown = false
         searchAfterSheet = false
-        path.removeAll()
         onRetake()
     }
 
     private func openSearchAfterSheet() {
         if searchAfterSheet {
             searchAfterSheet = false
-            path.append(.searchByName)
+            open(.searchByName)
         }
     }
 }

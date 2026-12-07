@@ -12,9 +12,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
 import lt.setkus.pliuskis.core.scan.IdentificationProvider
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.scan.ScanCandidate
+import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
 
@@ -98,6 +100,8 @@ internal class FakeScanRepository(
 }
 
 internal class ScanHarness(val repository: FakeScanRepository) {
+    val keptScans = InMemoryKeptScanStore()
+
     private val store = ViewModelStore()
     private var created = 0
 
@@ -107,7 +111,13 @@ internal class ScanHarness(val repository: FakeScanRepository) {
             store,
             viewModelFactory {
                 addInitializer(ScanViewModel::class) {
-                    ScanViewModel(identifyPlant = IdentifyPlantUseCase(repository))
+                    ScanViewModel(
+                        identifyPlant = IdentifyPlantUseCase(repository),
+                        scanAttempts = ScanAttempts(),
+                        keptScans = keptScans,
+                        connectivity = SwitchableConnectivity(online = true),
+                        clock = ScanClock { KEPT_AT_MILLIS },
+                    )
                 }
             },
         )["scanHarness$created", ScanViewModel::class]

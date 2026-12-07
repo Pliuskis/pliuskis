@@ -10,6 +10,7 @@ struct LiveSession: View {
     static let sessionViewModelKey = "session"
 
     @StateObject private var owner = IosViewModelStoreOwner()
+    @StateObject private var readyScans = ReadyScanCoordinator(scans: KeptScanEntryPointKt.readyScans())
     @State private var state: SessionState?
     @State private var deletion: AccountDeletionState?
 
@@ -23,6 +24,19 @@ struct LiveSession: View {
                 onConfirm: { session.confirmAccountDeletion() },
                 onCancel: { session.cancelAccountDeletion() }
             )
+            .readyScanCover(readyScans, taps: KeptScanApp.taps) { scan, leave in
+                WelcomeFlow(
+                    cameraAccess: SystemCameraAccess(),
+                    readyRoot: scan,
+                    onLeave: leave,
+                    onScanKept: KeptScanApp.scanKept
+                ) {
+                    LiveSignIn()
+                }
+            }
+            .task {
+                readyScans.openOldest()
+            }
             .task {
                 for await latest in session.state {
                     state = latest
@@ -44,7 +58,7 @@ struct LiveSession: View {
                 .background(Flora.canvas)
                 .accessibilityIdentifier("session.checking")
         case .signedOut:
-            WelcomeFlow(cameraAccess: SystemCameraAccess()) {
+            WelcomeFlow(cameraAccess: SystemCameraAccess(), onScanKept: KeptScanApp.scanKept) {
                 LiveSignIn()
             }
         case .signedIn:

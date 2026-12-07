@@ -8,6 +8,9 @@ import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.scan.KeptScanStore
+import lt.setkus.pliuskis.core.scan.ScanClock
+import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.data.IotManager
 import lt.setkus.pliuskis.data.auth.AppleRevokeClient
@@ -26,9 +29,14 @@ import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
 import lt.setkus.pliuskis.data.mqttclient.IosMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.MqttTransport
+import lt.setkus.pliuskis.data.scan.FileKeptScanStore
 import lt.setkus.pliuskis.data.scan.GuestIdentityStore
+import lt.setkus.pliuskis.data.scan.NetworkScanConnectivity
 import lt.setkus.pliuskis.data.scan.ScanApiRepository
+import lt.setkus.pliuskis.data.scan.SystemScanClock
 import lt.setkus.pliuskis.data.scan.UserDefaultsGuestIdentityStore
+import lt.setkus.pliuskis.data.scan.applicationSupportPath
+import lt.setkus.pliuskis.data.scan.keptScanDirectory
 import lt.setkus.pliuskis.data.scan.scanHttpClient
 import lt.setkus.pliuskis.data.util.IosNetworkConnectivity
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
@@ -81,4 +89,7 @@ fun iosDataModule(
             authenticator = get(),
         )
     }
+    single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(applicationSupportPath())) }
+    single<ScanConnectivity> { NetworkScanConnectivity(get()) }
+    single<ScanClock> { SystemScanClock }
 }

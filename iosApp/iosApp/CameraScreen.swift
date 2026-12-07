@@ -35,6 +35,7 @@ struct CameraScreen: View {
     @State private var pickingPhoto = false
     @State private var picked: PhotosPickerItem?
     @State private var startingPhotoLoaded = false
+    @State private var visible = false
 
     init(
         camera: @escaping @autoclosure () -> CameraSource,
@@ -66,7 +67,11 @@ struct CameraScreen: View {
         .task { await model.observe() }
         .task { await model.camera.start() }
         .task { await loadStartingPhoto() }
-        .onDisappear { model.camera.stop() }
+        .onAppear { visible = true }
+        .onDisappear {
+            visible = false
+            model.camera.stop()
+        }
         .photosPicker(isPresented: $pickingPhoto, selection: $picked, matching: .images)
         .onChange(of: picked) { _, item in
             if let item {
@@ -81,7 +86,7 @@ struct CameraScreen: View {
 
     private var tipsShown: Binding<Bool> {
         Binding(
-            get: { model.state.tipsVisible },
+            get: { visible && model.state.tipsVisible },
             set: { shown in
                 if !shown {
                     model.dismissTips()
@@ -426,40 +431,5 @@ private struct TipRow: View {
             }
             Spacer(minLength: 0)
         }
-    }
-}
-
-struct IdentifyPlaceholderScreen: View {
-    let onBack: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Flora.Spacing.lg) {
-            Button(action: onBack) {
-                Label("Back", systemImage: "chevron.left")
-                    .font(.body.weight(.semibold))
-                    .frame(minHeight: 44)
-            }
-            .tint(Flora.leaf)
-            .accessibilityIdentifier("identifyPlaceholder.back")
-            Spacer()
-            VStack(spacing: Flora.Spacing.xs) {
-                Text("Coming soon")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text("Pliuškis will name your plant here.")
-                    .foregroundStyle(.secondary)
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            Spacer()
-        }
-        .padding(.horizontal, Flora.Spacing.md)
-        .padding(.vertical, Flora.Spacing.xs)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Flora.canvas)
-        .toolbar(.hidden, for: .navigationBar)
-        .keepsBackSwipe()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("identifyPlaceholder.screen")
     }
 }

@@ -207,9 +207,10 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
   devices/             — Device list screen and the list-detail layout (`DevicesListDetail`)
   control/             — Device control screen (`ControlPane`, the detail pane)
   signin/              — Sign-in screen (`SignInScreen`), the account menu and the delete-account dialogs
-  scan/                — Plant scan result screens (`ScanFlow`, `scanGraph`), the Not my plant sheet, the care card and
-                         search placeholders (see docs/features/plant-identification.md); reached from the Debug-only
-                         `ScanDebugActivity` in `app/src/debug` until the camera exists
+  scan/                — Plant scan screens (`ScanFlow`, `scanGraph`): Analysing, the kept scan, the results, the Not
+                         my plant sheet, the care card and search placeholders (see
+                         docs/features/plant-identification.md); reached from the camera's Identify, and from the
+                         Debug-only `ScanDebugActivity` in `app/src/debug`
   welcome/             — First screens of a signed-out app: welcome, camera explainer, camera denied (PLIUS-93)
   camera/              — Guided plant camera (PLIUS-94): CameraX preview and capture, photo picker, thumbnails,
                          tips sheet over the shared `CameraViewModel`; `cameraScreen(onIdentify, onClose)`
@@ -268,7 +269,9 @@ IoT, the endpoint `AMAZON_IOT_ENDPOINT`, with `initSharedOverAwsIot(settings, tr
 creates ViewModels with `createDevicesViewModel()`, `createControlViewModel(deviceId)`,
 `createNetworkStatusViewModel()` (the offline banner state; Android keeps it app-level in `PliuskisAppState`),
 `createSignInViewModel()`, `createSessionViewModel()` (the app's session, owned by `LiveSession`) and
-`createScanViewModel()` (the plant scan; photos as `KotlinByteArray` from Swift `Data`). `initShared`
+`createScanViewModel()` (the plant scan; photos as `KotlinByteArray` from Swift `Data`), with
+`createReadyScanViewModel(scanId)`, `createOldestReadyScanViewModel()`, `readyScans()`, `startKeptScanSending()`,
+`sendWaitingKeptScans()` and `readyKeptScanIds()` for kept scans (see `docs/features/scan-queue.md`). `initShared`
 also binds the sign-in settings from the Info.plist keys `Cognito*`. A SwiftUI screen owns its
 ViewModels through `IosViewModelStoreOwner` (`iosApp`, held with `@StateObject`), which keeps them in a Kotlin
 `ScreenViewModels` (an androidx `ViewModelStore`) and clears it when the screen goes away, so `onCleared` runs once. Swift never sees Koin, use

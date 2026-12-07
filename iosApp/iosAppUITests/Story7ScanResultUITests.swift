@@ -261,25 +261,40 @@ final class Story7ScanResultUITests: XCTestCase {
     }
 
     @MainActor
-    func testStory7_queuedOfflineShowsOfflineAndTryAgainRetriesOnce() {
+    func testStory7_keptOfflineShowsTheKeptScanScreenAndBackToHomeRunsHomeOnce() {
         let app = launch(scenario: "scanQueuedOffline", readyText: "You're offline")
 
-        assertShown(app, ["You're offline", "Check your connection and try again.", "Try again", "Retake photo"])
+        assertShown(app, [
+            "You're offline",
+            "We'll identify it when you're back and let you know.",
+            "Waiting to identify",
+            "1 photo saved on your phone",
+            "Back to home",
+        ])
+        assertNotShown(app, ["Check your connection and try again.", "Retake photo"])
         attachScreenshot(app, name: "scanQueuedOffline")
+        XCTAssertEqual(counter(app, "uiTestScenario.homeCount"), "0")
 
-        app.buttons["Try again"].tap()
+        app.buttons["Back to home"].tap()
 
-        XCTAssertTrue(waitForCounter(app, "uiTestScenario.retryCount", equals: "1"))
+        XCTAssertTrue(waitForCounter(app, "uiTestScenario.homeCount", equals: "1"))
+        XCTAssertEqual(counter(app, "uiTestScenario.retryCount"), "0")
         XCTAssertEqual(counter(app, "uiTestScenario.retakeCount"), "0")
     }
 
     @MainActor
-    func testStory7_queuedOfflineRetakePhotoRunsRetakeOnce() {
-        let app = launch(scenario: "scanQueuedOffline", readyText: "You're offline")
+    func testStory7_keptUnavailableShowsTheUnavailableWords() {
+        let app = launch(scenario: "scanKeptUnavailable", readyText: "We can't identify plants right now")
 
-        app.buttons["Retake photo"].tap()
-
-        XCTAssertTrue(waitForCounter(app, "uiTestScenario.retakeCount", equals: "1"))
+        assertShown(app, [
+            "We can't identify plants right now",
+            "We'll identify it as soon as we can and let you know.",
+            "Waiting to identify",
+            "1 photo saved on your phone",
+            "Back to home",
+        ])
+        assertNotShown(app, ["You're offline", "Check your connection and try again."])
+        attachScreenshot(app, name: "scanKeptUnavailable")
     }
 
     @MainActor

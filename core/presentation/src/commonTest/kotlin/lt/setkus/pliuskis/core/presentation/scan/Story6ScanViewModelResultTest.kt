@@ -115,34 +115,31 @@ class Story6ScanViewModelResultTest : FunSpec({
         }
     }
 
-    test("testStory6_networkOrIdentificationUnavailableIsQueuedOfflineWithThePhotos") {
+    test("testStory6_networkOrIdentificationUnavailableIsKeptWithThePhotos") {
         runScanTest { harness ->
             val photos = listOf(PHOTO_1, PHOTO_3)
             listOf(ScanNetworkException(), IdentificationUnavailableException()).forEach { failure ->
                 val state = failedViewModel(harness, failure, photos).state.value
-                    .shouldBeInstanceOf<ScanState.QueuedOffline>()
+                    .shouldBeInstanceOf<ScanState.Kept>()
 
-                state.photos.contents() shouldBe photos.contents()
+                state.photoCount shouldBe photos.size
+                state.firstPhoto.toList() shouldBe PHOTO_1.toList()
             }
+            harness.keptScans.all().map { it.photos.contents() } shouldBe listOf(photos.contents(), photos.contents())
         }
     }
 
-    test("testStory6_retryFromQueuedOfflineSendsTheSamePhotosAgain") {
+    test("testStory6_retryFromAKeptScanSendsNothingBecauseTheKeptScanIsSentByItself") {
         runScanTest { harness ->
             val photos = listOf(PHOTO_1, PHOTO_2, PHOTO_3)
             val viewModel = failedViewModel(harness, ScanNetworkException(), photos)
-            viewModel.state.value.shouldBeInstanceOf<ScanState.QueuedOffline>()
+            viewModel.state.value.shouldBeInstanceOf<ScanState.Kept>()
 
-            harness.repository.onIdentify = { photosSent ->
-                photosSent()
-                confidentFixture()
-            }
             viewModel.retry()
             testScheduler.advanceUntilIdle()
 
-            harness.repository.requests.size shouldBe 2
-            harness.repository.requests[1].contents() shouldBe photos.contents()
-            viewModel.state.value.shouldBeInstanceOf<ScanState.Identified>()
+            harness.repository.requests.size shouldBe 1
+            viewModel.state.value.shouldBeInstanceOf<ScanState.Kept>()
         }
     }
 

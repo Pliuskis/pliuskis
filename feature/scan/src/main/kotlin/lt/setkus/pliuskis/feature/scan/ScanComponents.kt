@@ -85,8 +85,29 @@ internal fun ScanMessageLayout(
 }
 
 @Composable
+internal fun ScanPlainLayout(
+    modifier: Modifier = Modifier,
+    centered: Boolean = false,
+    actions: @Composable ColumnScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ScanFrame(onBack = null, backDescription = "", modifier = modifier, actions = actions) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(top = Spacing.md, bottom = Spacing.sm),
+            verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top,
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+            content = content
+        )
+    }
+}
+
+@Composable
 private fun ScanFrame(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     backDescription: String,
     modifier: Modifier,
     actions: @Composable ColumnScope.() -> Unit,
@@ -104,8 +125,10 @@ private fun ScanFrame(
                 .fillMaxSize()
                 .padding(horizontal = Spacing.screenMargin)
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.padding(top = Spacing.xs)) {
-                Icon(imageVector = PliuskisIcons.Back, contentDescription = backDescription)
+            if (onBack != null) {
+                IconButton(onClick = onBack, modifier = Modifier.padding(top = Spacing.xs)) {
+                    Icon(imageVector = PliuskisIcons.Back, contentDescription = backDescription)
+                }
             }
             body()
             Column(

@@ -19,13 +19,13 @@ final class Story6ScanSwiftTests: XCTestCase {
         }
         let settled = viewModel.state.value
         XCTAssertTrue(
-            settled is ScanStateQueuedOffline || settled is ScanStateError,
+            settled is ScanStateKept || settled is ScanStateError,
             "Without a reachable scan API the scan ends offline or in an error, not \(String(describing: settled))"
         )
     }
 
     private func isInProgress(_ state: ScanState) -> Bool {
-        state is ScanStateCapturing || state is ScanStateUploading || state is ScanStateAnalysing
+        state is ScanStateCapturing || state is ScanStateAnalysing
     }
 }
 
