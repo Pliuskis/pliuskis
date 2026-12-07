@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Shared
 import SwiftUI
 
@@ -66,15 +65,20 @@ struct LandingScreen: View {
     let onApple: () -> Void
     let links: LandingLinks
 
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let busy = state is SignInStateSigningIn || state is SignInStateSignedIn
         ScrollView {
             VStack(alignment: .leading, spacing: Flora.Spacing.lg) {
-                Label("Pliuškis", systemImage: "leaf")
-                    .font(.headline)
-                    .foregroundStyle(Flora.leaf)
+                HStack(spacing: Flora.Spacing.xs) {
+                    Image("PlantIcon")
+                        .resizable()
+                        .frame(width: 22, height: 22)
+                        .accessibilityHidden(true)
+                    Text("Pliuškis")
+                        .font(.headline)
+                }
+                .foregroundStyle(Flora.leaf)
                 illustration
                 VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
                     Text("Find out what your plant needs")
@@ -92,9 +96,8 @@ struct LandingScreen: View {
                     }
                 }
                 VStack(spacing: Flora.Spacing.sm) {
-                    AppleSignInButton(isEnabled: !busy, dark: colorScheme == .dark, action: onApple)
-                        .frame(height: 52)
-                    GoogleSignInButton(isEnabled: !busy, dark: colorScheme == .dark, action: onGoogle)
+                    AppleSignInButton(isEnabled: !busy, action: onApple)
+                    GoogleSignInButton(isEnabled: !busy, action: onGoogle)
                     if busy {
                         ProgressView("Signing you in…")
                             .accessibilityIdentifier("landing.progress")
@@ -125,8 +128,9 @@ struct LandingScreen: View {
             .fill(Flora.track)
             .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 320)
             .overlay {
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 80))
+                Image("PlantIcon")
+                    .resizable()
+                    .frame(width: 96, height: 96)
                     .foregroundStyle(Flora.leaf)
             }
             .accessibilityElement()
@@ -159,74 +163,74 @@ struct LandingScreen: View {
     }
 }
 
-struct GoogleSignInButton: View {
-    let isEnabled: Bool
-    let dark: Bool
-    let action: () -> Void
+enum SignInButtonStyle {
+    static let height: CGFloat = 52
+    static let logoSlotWidth: CGFloat = height * 31 / 44
 
-    private static let lightFill = Color(red: 1, green: 1, blue: 1)
-    private static let lightStroke = Color(red: 0x74 / 255, green: 0x77 / 255, blue: 0x75 / 255)
-    private static let lightText = Color(red: 0x1F / 255, green: 0x1F / 255, blue: 0x1F / 255)
-    private static let darkFill = Color(red: 0x13 / 255, green: 0x13 / 255, blue: 0x14 / 255)
-    private static let darkStroke = Color(red: 0x8E / 255, green: 0x91 / 255, blue: 0x8F / 255)
-    private static let darkText = Color(red: 0xE3 / 255, green: 0xE3 / 255, blue: 0xE3 / 255)
+    static let fill = Color(red: 0x13 / 255, green: 0x13 / 255, blue: 0x14 / 255)
+    static let stroke = Color(red: 0x8E / 255, green: 0x91 / 255, blue: 0x8F / 255)
+    static let content = Color(red: 0xE3 / 255, green: 0xE3 / 255, blue: 0xE3 / 255)
+}
+
+struct SignInButton<Logo: View>: View {
+    let title: LocalizedStringKey
+    let isEnabled: Bool
+    let action: () -> Void
+    @ViewBuilder let logo: (Color) -> Logo
 
     var body: some View {
+        let content = SignInButtonStyle.content
         Button(action: action) {
-            HStack(spacing: 14) {
-                Image("GoogleG")
-                    .resizable()
-                    .frame(width: 24, height: 24)
+            HStack(spacing: 0) {
+                logo(content)
+                    .frame(width: SignInButtonStyle.logoSlotWidth, height: SignInButtonStyle.height)
                     .accessibilityHidden(true)
-                Text("Sign in with Google")
-                    .font(.custom("GoogleSans-Medium", fixedSize: 18))
-                    .foregroundStyle(dark ? Self.darkText : Self.lightText)
+                Text(title)
+                    .font(.custom("GoogleSans-Medium", fixedSize: 22))
+                    .foregroundStyle(content)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+                Color.clear
+                    .frame(width: SignInButtonStyle.logoSlotWidth, height: 1)
             }
-            .padding(.horizontal, 19)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(dark ? Self.darkFill : Self.lightFill, in: Capsule())
-            .overlay(Capsule().strokeBorder(dark ? Self.darkStroke : Self.lightStroke, lineWidth: 1))
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: SignInButtonStyle.height)
+            .background(SignInButtonStyle.fill, in: Capsule())
+            .overlay(Capsule().strokeBorder(SignInButtonStyle.stroke, lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.4)
         .disabled(!isEnabled)
+    }
+}
+
+struct GoogleSignInButton: View {
+    let isEnabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        SignInButton(title: "Sign in with Google", isEnabled: isEnabled, action: action) { _ in
+            Image("GoogleG")
+                .resizable()
+                .frame(width: 26, height: 26)
+        }
         .accessibilityIdentifier("landing.google")
     }
 }
 
 struct AppleSignInButton: View {
     let isEnabled: Bool
-    let dark: Bool
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            AppleIDButtonArtwork(dark: dark)
-                .id(dark)
-                .opacity(isEnabled ? 1 : 0.4)
-                .contentShape(Rectangle())
+        SignInButton(title: "Sign in with Apple", isEnabled: isEnabled, action: action) { content in
+            Image("AppleLogo")
+                .resizable()
+                .foregroundStyle(content)
+                .offset(y: SignInButtonStyle.height * (22 - 20) / 44)
         }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
-        .accessibilityLabel("Sign in with Apple")
         .accessibilityIdentifier("landing.apple")
     }
-}
-
-private struct AppleIDButtonArtwork: UIViewRepresentable {
-    let dark: Bool
-
-    func makeUIView(context: Context) -> ASAuthorizationAppleIDButton {
-        let button = ASAuthorizationAppleIDButton(type: .signIn, style: dark ? .white : .black)
-        button.cornerRadius = 26
-        button.isUserInteractionEnabled = false
-        button.isAccessibilityElement = false
-        button.accessibilityElementsHidden = true
-        return button
-    }
-
-    func updateUIView(_ button: ASAuthorizationAppleIDButton, context: Context) {}
 }

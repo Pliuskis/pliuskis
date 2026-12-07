@@ -3,7 +3,7 @@
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
 signed-in identity; see_what_my_plant_is_and_confirm_it STORY-6 / PLIUS-92, the scan API keys); 2026-12-05
 (first_launch_scan / PLIUS-93); 2026-12-06 (sign_in_before_scanning STORY-1 / PLIUS-187: the landing screen,
-sign-in before scanning, the signed-in home); 2026-12-07 (the Google and Android Apple buttons follow Google's and Apple's guidelines)
+sign-in before scanning, the signed-in home); 2026-12-07 (one black sign-in button design and the same brand icons on both apps)
 **Scope**: the landing screen (sign-in), the session kept across launches, sign-out and "Delete account", on Android
 and iOS; the public privacy policy and account-deletion pages.
 
@@ -175,7 +175,7 @@ settings: the admin can't revoke the user's Apple tokens, which needs a fresh au
 - iOS: `core/data/src/iosMain/.../auth/` (`KeychainSessionStorage`, `WebAuthenticationBrowser`; bound in
   `iosDataModule`), `shared/.../SignInConfiguration.kt` and the factories `createSignInViewModel()`,
   `createSessionViewModel()` in `SharedEntryPoint.kt`, `iosApp/iosApp/` (`LandingScreen.swift` with `LiveLanding`,
-  `LandingScreen`, `LandingLinks`, `AppleSignInButton` and `GoogleSignInButton`; `LiveSession.swift` with `SessionStart`, `AccountMenu` and
+  `LandingScreen`, `LandingLinks`, `SignInButton`, `AppleSignInButton` and `GoogleSignInButton`; `LiveSession.swift` with `SessionStart`, `AccountMenu` and
   the delete alerts, shown on the home (`WelcomeScreens.swift`) and in the toolbar of `LiveDeviceList.swift`)
 - Apple revoke: `core/domain/.../core/auth/` (`AppleAuthorization`, `AppleTokenRevoker`, `SignInProvider.kt`),
   `core/data/.../data/auth/` (`LambdaAppleTokenRevoker`, `AppleRevokeSettings`, `AppleRevokeClient`,
@@ -198,31 +198,32 @@ settings: the admin can't revoke the user's Apple tokens, which needs a fresh au
   must allow `openid`, `email` and that scope, and token revocation must stay on.
 - **Same words on both apps.** Android keeps the landing words in `feature/signin/src/main/res/values/strings.xml`,
   iOS in `LandingScreen.swift`. Change both together. The landing illustration is still a placeholder in Figma; both
-  apps draw a plant icon on a soft card.
-- **Apple button.** iOS draws Apple's standard `ASAuthorizationAppleIDButton` as the label of a SwiftUI button, which
-  is the accessibility element, so `disabled` reaches VoiceOver and the UI tests. Apple sign-in runs through the
-  managed login (`identity_provider=SignInWithApple`), not the native Apple ID flow, so both providers give Cognito
-  users. SwiftUI's `SignInWithAppleButton` would start the native flow, so it isn't used. Android draws a custom button
-  by the [Sign in with Apple guidelines](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple)
-  that looks like the iOS one (`AppleSignInButton.kt`): black with white logo and title in the light theme, white with
-  black in the dark theme; Apple's "Left-aligned - Medium" logo file from Apple Design Resources
-  (`Logo-Sign-in-with-Apple.dmg`), as the vector `res/drawable/apple_logo_left_aligned_medium.xml` (the file's path,
-  not cropped, its height equal to the button's); the title "Sign in with Apple" at 43 % of the button height (22 sp
-  for 52 dp). The artwork is licensed under Apple's Developer Artwork License Agreement for Sign in with Apple, which
-  the owner accepted: use it only in the app's interface. Never draw an Apple logo of our own.
-- **Google button.** Both apps follow Google's [Sign in with Google branding
-  guidelines](https://developers.google.com/identity/branding-guidelines): the official multi-colour "G" (cut from
-  Google's `signin-assets.zip`, never redrawn or recoloured), Google Sans Medium, and the light theme (fill `#FFFFFF`,
-  1 px stroke `#747775`, text `#1F1F1F`) or the dark theme (fill `#131314`, stroke `#8E918F`, text `#E3E3E3`) with the
-  app's theme. The button is a pill as tall as the Apple button, so both have the same size and weight, as the
-  guidelines ask; Google's 40 dp (Android) and 44 pt (iOS) metrics are scaled to 52: on Android a 26 dp "G", 13 dp gap,
-  16 dp side padding, on iOS a 24 pt "G", 14 pt gap and 19 pt side padding. The Google title matches the Apple title's
-  size: 22 sp on Android (Apple's 43 % of the button height, which the custom Apple button uses) and 18 pt on iOS
-  (the size the system Apple button draws at 52 pt; Google Sans and SF letters then have the same height). Android:
-  `GoogleSignInButton.kt`, `res/drawable-nodpi/google_g_logo.png`, `res/font/google_sans_medium.ttf`; iOS:
-  `GoogleSignInButton` in `LandingScreen.swift`, the `GoogleG` image set, `Fonts/GoogleSans-Medium.ttf` (listed in
-  `UIAppFonts`). The font is a Medium, Latin-only cut of the OFL-licensed Google Sans; its licence is in the font's
-  name table. Keep the label one of Google's approved texts ("Sign in with Google").
+  apps draw the same plant icon on a soft card: Android's `PliuskisIcons.Plant` (Material Rounded "Eco"), on iOS the
+  `PlantIcon` image set (the same path as an SVG), in the brand row (22) and the illustration (96). The signed-in home draws the brand row and illustration the
+  same way, and the iOS app icon is the Android launcher icon (see `docs/design-system.md`).
+- **Sign-in buttons.** Both buttons on both apps are one design (`SignInButton.kt` on Android, `SignInButton` in
+  `LandingScreen.swift` on iOS): a 52 tall black pill on both app themes (Google's dark theme: fill `#131314`, 1 px stroke
+  `#8E918F`, title and Apple logo `#E3E3E3`); the title
+  in Google Sans Medium 22 (sp on Android, pt on iOS; Apple's 43 % of the button height), centred; the logo in a slot as
+  wide as Apple's logo file at the button's height, at the start, with an empty slot as wide at the end, so both logos
+  sit in one column and both titles are centred. The title is one of Apple's and Google's approved texts ("Sign in with
+  Apple", "Sign in with Google"). The font is a Medium, Latin-only cut of the OFL-licensed Google Sans
+  (`res/font/google_sans_medium.ttf`; `Fonts/GoogleSans-Medium.ttf`, listed in `UIAppFonts`); its licence is in the
+  font's name table.
+- **Apple button.** Both apps draw a custom button by the [Sign in with Apple
+  guidelines](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple), not
+  `ASAuthorizationAppleIDButton` or SwiftUI's `SignInWithAppleButton` (that one would start the native Apple ID flow):
+  Apple sign-in runs through the managed login (`identity_provider=SignInWithApple`), so both providers give Cognito
+  users. The logo is Apple's "Left-aligned - Medium" file from Apple Design Resources (`Logo-Sign-in-with-Apple.dmg`),
+  never cropped, its height equal to the button's: Android `res/drawable/apple_logo_left_aligned_medium.xml`, iOS the
+  `AppleLogo` image set (the same path as an SVG, template, tinted with the title colour). The file draws the glyph 2
+  units above its centre (20 of 44), so both apps move it down by that much to centre it like the "G". The artwork is
+  licensed under Apple's Developer Artwork License Agreement for Sign in with Apple, which the owner accepted: use it
+  only in the app's interface. Never draw an Apple logo of our own.
+- **Google button.** The official multi-colour "G" of Google's [Sign in with Google branding
+  guidelines](https://developers.google.com/identity/branding-guidelines) (cut from Google's `signin-assets.zip`, never
+  redrawn or recoloured), 26 in the logo slot: Android `res/drawable-nodpi/google_g_logo.png`, iOS the `GoogleG` image
+  set.
 - **Redirect URI.** Android's `SignInRedirectActivity` gets its intent filter scheme from the build type's redirect
   URI (`signInRedirectScheme` manifest placeholder, read in `app/build.gradle.kts` from the secrets files).
   `ASWebAuthenticationSession` takes the scheme from the redirect URI at run time, so iOS registers no URL type. An
