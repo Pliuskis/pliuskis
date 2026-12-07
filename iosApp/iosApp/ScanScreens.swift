@@ -8,6 +8,10 @@ struct ScanActions {
     var onChoose: (String) -> Void = { _ in }
     var onNotMyPlant: () -> Void = {}
     var onSearchByName: () -> Void = {}
+    var onCancel: () -> Void = {}
+    var onTryAgain: () -> Void = {}
+    var onHome: () -> Void = {}
+    var onClose: (() -> Void)?
 }
 
 struct ScanScreen: View {
@@ -20,10 +24,18 @@ struct ScanScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
             .toolbar {
-                if !(state is ScanStateCapturing) {
+                if let onClose = actions.onClose {
                     ToolbarItem(placement: .topBarLeading) {
+                        Button(action: onClose) {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("Close")
+                    }
+                }
+                if showsBackToCamera {
+                    ToolbarItem(placement: actions.onClose == nil ? .topBarLeading : .topBarTrailing) {
                         Button(action: actions.onRetake) {
-                            Image(systemName: "chevron.left")
+                            Image(systemName: actions.onClose == nil ? "chevron.left" : "camera")
                         }
                         .accessibilityLabel("Back to camera")
                     }
@@ -39,24 +51,163 @@ struct ScanScreen: View {
             LowConfidenceScanScreen(state: lowConfidence, actions: actions)
         } else if let noPlant = state as? ScanStateNoPlantFound {
             NoPlantScanScreen(state: noPlant, actions: actions)
-        } else if state is ScanStateQueuedOffline {
-            ScanMessageLayout(title: "You're offline", message: "Check your connection and try again.") {
-                ScanPrimaryButton(title: "Try again", action: actions.onRetry)
-                ScanSecondaryButton(title: "Retake photo", action: actions.onRetake)
-            }
+        } else if let kept = state as? ScanStateKept {
+            KeptScanScreen(state: kept, actions: actions)
         } else if let error = state as? ScanStateError {
             ScanErrorScreen(reason: error.reason, actions: actions)
-        } else if state is ScanStateUploading || state is ScanStateAnalysing {
-            VStack(spacing: Flora.Spacing.md) {
-                ProgressView()
-                    .controlSize(.large)
-                Text("Identifying your plant…")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let analysing = state as? ScanStateAnalysing {
+            AnalysingScanScreen(state: analysing, actions: actions)
         } else {
             Color.clear
+        }
+    }
+
+    private var showsBackToCamera: Bool {
+        !(state is ScanStateCapturing || state is ScanStateAnalysing || state is ScanStateKept)
+    }
+}
+
+private struct AnalysingScanScreen: View {
+    let state: ScanStateAnalysing
+    let actions: ScanActions
+
+    var body: some View {
+        ScanLayout {
+            ScanPhotoStack(photos: state.photos)
+            Text("Identifying your plant…")
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, Flora.Spacing.sm)
+            VStack(alignment: .leading, spacing: Flora.Spacing.md) {
+                StepRow(status: state.steps.upload, text: ScanText.uploadStep(state.steps.upload))
+                StepRow(status: state.steps.matches, text: ScanText.matchesStep(state.steps.matches))
+                StepRow(status: state.steps.care, text: ScanText.careStep(state.steps.care))
+            }
+            .padding(Flora.Spacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Flora.card, in: RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))
+            .padding(.top, Flora.Spacing.xs)
+            if state.slow {
+                SlowNote()
+                    .padding(.top, Flora.Spacing.sm)
+            }
+        } actions: {
+            if state.slow {
+                ScanPrimaryButton(title: "Try again", action: actions.onTryAgain)
+            }
+            ScanSecondaryButton(title: "Cancel", action: actions.onCancel)
+        }
+    }
+}
+
+private struct ScanPhotoStack: View {
+    let photos: [KotlinByteArray]
+
+    var body: some View {
+        if let first = photos.first {
+            UserPhotoView(photo: first)
+                .aspectRatio(1.3, contentMode: .fit)
+                .overlay(alignment: .bottomTrailing) {
+                    HStack(spacing: Flora.Spacing.xs) {
+                        ForEach(Array(photos.dropFirst().enumerated()), id: \.offset) { _, photo in
+                            UserPhotoView(photo: photo)
+                                .frame(width: 56, height: 56)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous)
+                                        .stroke(Flora.canvas, lineWidth: 2)
+                                }
+                        }
+                    }
+                    .padding(Flora.Spacing.sm)
+                }
+        }
+    }
+}
+
+private struct StepRow: View {
+    let status: StepStatus
+    let text: String
+
+    var body: some View {
+        HStack(spacing: Flora.Spacing.sm) {
+            icon
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(status == .active ? .body.weight(.semibold) : .body)
+                .foregroundStyle(status == .waiting ? .secondary : .primary)
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        switch status {
+        case .done:
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(Flora.leaf)
+        case .active:
+            ProgressView()
+        default:
+            Image(systemName: "circle")
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct SlowNote: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: Flora.Spacing.sm) {
+            Image(systemName: "clock")
+                .font(.title3)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Flora.Spacing.xxs) {
+                Text("Taking longer than usual")
+                    .font(.headline)
+                Text("Your photos are saved. Try again, or keep waiting.")
+                    .font(.subheadline)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Flora.onClayContainer)
+        .padding(Flora.Spacing.md)
+        .background(Flora.clayContainer, in: RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))
+    }
+}
+
+private struct KeptScanScreen: View {
+    let state: ScanStateKept
+    let actions: ScanActions
+
+    var body: some View {
+        ScanLayout {
+            UserPhotoView(photo: state.firstPhoto)
+                .aspectRatio(1.3, contentMode: .fit)
+            Text(ScanText.keptTitle(state.variant))
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, Flora.Spacing.sm)
+            Text(ScanText.keptMessage(state.variant))
+                .foregroundStyle(.secondary)
+            HStack(spacing: Flora.Spacing.sm) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.title3)
+                    .foregroundStyle(Flora.leaf)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Flora.Spacing.xxs) {
+                    Text("Waiting to identify")
+                        .font(.headline)
+                    Text(ScanText.savedPhotos(Int(state.photoCount)))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(Flora.Spacing.md)
+            .background(Flora.card, in: RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))
+            .padding(.top, Flora.Spacing.sm)
+        } actions: {
+            ScanPrimaryButton(title: "Back to home", action: actions.onHome)
         }
     }
 }
@@ -390,6 +541,44 @@ enum ScanText {
 
     static func typicalCaption(_ candidate: DomainScanCandidate) -> String {
         "Typical " + (candidate.commonName?.lowercased() ?? candidate.latinName)
+    }
+
+    static func uploadStep(_ status: StepStatus) -> String {
+        switch status {
+        case .active: "Uploading photos…"
+        case .done: "Photos uploaded"
+        default: "Uploading photos"
+        }
+    }
+
+    static func matchesStep(_ status: StepStatus) -> String {
+        switch status {
+        case .active: "Finding matches…"
+        case .done: "Matches found"
+        default: "Finding matches"
+        }
+    }
+
+    static func careStep(_ status: StepStatus) -> String {
+        switch status {
+        case .active: "Checking care…"
+        case .done: "Care checked"
+        default: "Checking care"
+        }
+    }
+
+    static func keptTitle(_ variant: KeptVariant) -> String {
+        variant == .unavailable ? "We can't identify plants right now" : "You're offline"
+    }
+
+    static func keptMessage(_ variant: KeptVariant) -> String {
+        variant == .unavailable
+            ? "We'll identify it as soon as we can and let you know."
+            : "We'll identify it when you're back and let you know."
+    }
+
+    static func savedPhotos(_ count: Int) -> String {
+        count == 1 ? "1 photo saved on your phone" : "\(count) photos saved on your phone"
     }
 
     static func errorTitle(_ reason: ScanError) -> String {

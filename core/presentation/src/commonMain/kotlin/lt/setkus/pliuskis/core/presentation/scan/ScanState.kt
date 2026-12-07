@@ -31,6 +31,30 @@ enum class ScanError {
     FAILED,
 }
 
+enum class KeptVariant {
+    OFFLINE,
+
+    UNAVAILABLE,
+}
+
+enum class StepStatus {
+    WAITING,
+
+    ACTIVE,
+
+    DONE,
+}
+
+data class ScanSteps(val upload: StepStatus, val matches: StepStatus, val care: StepStatus) {
+    internal companion object {
+        val UPLOADING = ScanSteps(StepStatus.ACTIVE, StepStatus.WAITING, StepStatus.WAITING)
+
+        val FINDING_MATCHES = ScanSteps(StepStatus.DONE, StepStatus.ACTIVE, StepStatus.WAITING)
+
+        val CHECKING_CARE = ScanSteps(StepStatus.DONE, StepStatus.DONE, StepStatus.ACTIVE)
+    }
+}
+
 data class ScanOption(val candidate: ScanCandidate, val band: ConfidenceBand)
 
 data class CareCardTarget(
@@ -43,9 +67,7 @@ data class CareCardTarget(
 sealed interface ScanState {
     data object Capturing : ScanState
 
-    class Uploading(val photos: List<ByteArray>) : ScanState
-
-    class Analysing(val photos: List<ByteArray>) : ScanState
+    class Analysing(val photos: List<ByteArray>, val steps: ScanSteps, val slow: Boolean) : ScanState
 
     class Identified(
         val photos: List<ByteArray>,
@@ -63,7 +85,7 @@ sealed interface ScanState {
 
     class NoPlantFound(val photos: List<ByteArray>, val userPhoto: ByteArray) : ScanState
 
-    class QueuedOffline(val photos: List<ByteArray>) : ScanState
+    class Kept(val variant: KeptVariant, val photoCount: Int, val firstPhoto: ByteArray) : ScanState
 
     class Error(val photos: List<ByteArray>, val reason: ScanError) : ScanState
 }

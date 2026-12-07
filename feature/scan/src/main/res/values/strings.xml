@@ -32,8 +32,26 @@
     <string name="scan_basic_care_only">Basic care only</string>
     <string name="scan_coming_soon">Coming soon</string>
     <string name="scan_identifying">Identifying your plant…</string>
+    <string name="scan_step_uploading">Uploading photos…</string>
+    <string name="scan_step_uploaded">Photos uploaded</string>
+    <string name="scan_step_matches_waiting">Finding matches</string>
+    <string name="scan_step_matches_active">Finding matches…</string>
+    <string name="scan_step_matches_done">Matches found</string>
+    <string name="scan_step_care_waiting">Checking care</string>
+    <string name="scan_step_care_active">Checking care…</string>
+    <string name="scan_cancel">Cancel</string>
+    <string name="scan_slow_title">Taking longer than usual</string>
+    <string name="scan_slow_message">Your photos are saved. Try again, or keep waiting.</string>
     <string name="scan_offline_title">You\'re offline</string>
-    <string name="scan_offline_message">Check your connection and try again.</string>
+    <string name="scan_kept_offline_message">We\'ll identify it when you\'re back and let you know.</string>
+    <string name="scan_unavailable_title">We can\'t identify plants right now</string>
+    <string name="scan_kept_unavailable_message">We\'ll identify it as soon as we can and let you know.</string>
+    <string name="scan_kept_waiting">Waiting to identify</string>
+    <plurals name="scan_kept_photos">
+        <item quantity="one">%d photo saved on your phone</item>
+        <item quantity="other">%d photos saved on your phone</item>
+    </plurals>
+    <string name="scan_back_to_home">Back to home</string>
     <string name="scan_try_again">Try again</string>
     <string name="scan_too_large_title">This photo is too large</string>
     <string name="scan_too_large_message">Try a smaller photo.</string>

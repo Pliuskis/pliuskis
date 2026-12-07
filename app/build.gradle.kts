@@ -42,7 +42,7 @@ android {
             "VERSION_NAME is missing in version.properties"
         }
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "lt.setkus.pliuskis.PliuskisTestRunner"
     }
 
     signingConfigs {
@@ -159,6 +159,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.runtime.livedata)
 
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.work.runtime.ktx)
+
     implementation(libs.androidx.appcompat)
     implementation(libs.android.material)
 
@@ -170,4 +173,5 @@ dependencies {
 
     androidTestImplementation(libs.junit.ext)
     androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.androidx.work.testing)
 }

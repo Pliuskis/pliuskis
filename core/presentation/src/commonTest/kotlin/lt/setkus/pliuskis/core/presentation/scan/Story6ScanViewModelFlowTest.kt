@@ -35,15 +35,20 @@ class Story6ScanViewModelFlowTest : FunSpec({
             viewModel.state.test {
                 awaitItem() shouldBe ScanState.Capturing
                 viewModel.scan(photos)
-                awaitItem().shouldBeInstanceOf<ScanState.Uploading>().photos.contents() shouldBe photos.contents()
+                val uploading = awaitItem().shouldBeInstanceOf<ScanState.Analysing>()
+                uploading.photos.contents() shouldBe photos.contents()
+                uploading.steps.upload shouldBe StepStatus.ACTIVE
 
-                testScheduler.advanceUntilIdle()
+                testScheduler.runCurrent()
                 expectNoEvents()
 
                 sent.complete(Unit)
-                awaitItem().shouldBeInstanceOf<ScanState.Analysing>().photos.contents() shouldBe photos.contents()
+                val analysing = awaitItem().shouldBeInstanceOf<ScanState.Analysing>()
+                analysing.photos.contents() shouldBe photos.contents()
+                analysing.steps.matches shouldBe StepStatus.ACTIVE
 
                 answer.complete(confidentFixture())
+                awaitItem().shouldBeInstanceOf<ScanState.Analysing>().steps.care shouldBe StepStatus.ACTIVE
                 awaitItem().shouldBeInstanceOf<ScanState.Identified>()
                 cancelAndIgnoreRemainingEvents()
             }
@@ -83,8 +88,9 @@ class Story6ScanViewModelFlowTest : FunSpec({
             testScheduler.advanceUntilIdle()
 
             repository.requests.size shouldBe 1
-            viewModel.state.value.shouldBeInstanceOf<ScanState.Uploading>().photos.contents() shouldBe
-                listOf(PHOTO_1).contents()
+            val uploading = viewModel.state.value.shouldBeInstanceOf<ScanState.Analysing>()
+            uploading.photos.contents() shouldBe listOf(PHOTO_1).contents()
+            uploading.steps.upload shouldBe StepStatus.ACTIVE
         }
     }
 
@@ -141,7 +147,7 @@ class Story6ScanViewModelFlowTest : FunSpec({
                 ScanState.LowConfidence::class,
                 ScanState.NoPlantFound::class,
                 ScanState.Error::class,
-                ScanState.QueuedOffline::class,
+                ScanState.Kept::class,
             )
 
             settled.forEach { viewModel ->

@@ -51,8 +51,16 @@ private val DestinationSaver = listSaver<ScanDestination, Any?>(
     }
 )
 
+@Suppress("LongParameterList")
 @Composable
-fun ScanFlow(viewModel: ScanViewModel, onRetake: () -> Unit, modifier: Modifier = Modifier) {
+fun ScanFlow(
+    viewModel: ScanViewModel,
+    onRetake: () -> Unit,
+    modifier: Modifier = Modifier,
+    onBackToHome: () -> Unit = {},
+    backGoesHome: () -> Boolean = { false },
+    keptScanEffects: @Composable () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var destination by rememberSaveable(stateSaver = DestinationSaver) {
         mutableStateOf<ScanDestination>(ScanDestination.Result)
@@ -72,20 +80,23 @@ fun ScanFlow(viewModel: ScanViewModel, onRetake: () -> Unit, modifier: Modifier 
         destination = ScanDestination.SearchByName
     }
 
-    BackHandler(enabled = destination != ScanDestination.Result || state != ScanState.Capturing) {
-        if (destination == ScanDestination.Result) retake() else destination = ScanDestination.Result
-    }
+    ScanBackHandler(
+        state = state,
+        onBackToResult = { destination = ScanDestination.Result }.takeIf { destination != ScanDestination.Result },
+        onBackToHome = onBackToHome,
+        backGoesHome = backGoesHome,
+        onRetake = retake,
+    )
 
     when (val shown = destination) {
         ScanDestination.Result -> ScanScreen(
             state = state,
-            actions = ScanScreenActions(
-                onRetake = retake,
-                onRetry = viewModel::retry,
-                onConfirm = { openCareCard(viewModel.confirm()) },
-                onChoose = { speciesId -> openCareCard(viewModel.choose(speciesId)) },
-                onNotMyPlant = { sheetShown = true },
-                onSearchByName = openSearchByName,
+            actions = viewModel.resultActions(
+                retake = retake,
+                openCareCard = openCareCard,
+                showSheet = { sheetShown = true },
+                openSearchByName = openSearchByName,
+                onBackToHome = onBackToHome,
             ),
             modifier = modifier
         )
@@ -100,11 +111,48 @@ fun ScanFlow(viewModel: ScanViewModel, onRetake: () -> Unit, modifier: Modifier 
         )
     }
 
+    if (state is ScanState.Kept) keptScanEffects()
+
     if (sheetShown && destination == ScanDestination.Result) {
         NotMyPlantSheet(
             onDismiss = { sheetShown = false },
             onRetake = retake,
             onSearchByName = openSearchByName
         )
+    }
+}
+
+private fun ScanViewModel.resultActions(
+    retake: () -> Unit,
+    openCareCard: (CareCardTarget?) -> Unit,
+    showSheet: () -> Unit,
+    openSearchByName: () -> Unit,
+    onBackToHome: () -> Unit,
+): ScanScreenActions = ScanScreenActions(
+    onRetake = retake,
+    onRetry = ::retry,
+    onConfirm = { openCareCard(confirm()) },
+    onChoose = { speciesId -> openCareCard(choose(speciesId)) },
+    onNotMyPlant = showSheet,
+    onSearchByName = openSearchByName,
+    onCancel = retake,
+    onTryAgain = ::tryAgain,
+    onBackToHome = onBackToHome,
+)
+
+@Composable
+private fun ScanBackHandler(
+    state: ScanState,
+    onBackToResult: (() -> Unit)?,
+    onBackToHome: () -> Unit,
+    backGoesHome: () -> Boolean,
+    onRetake: () -> Unit,
+) {
+    BackHandler(enabled = onBackToResult != null || state != ScanState.Capturing) {
+        when {
+            onBackToResult != null -> onBackToResult()
+            state is ScanState.Kept || backGoesHome() -> onBackToHome()
+            else -> onRetake()
+        }
     }
 }

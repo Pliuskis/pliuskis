@@ -19,9 +19,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisBackground
 import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
+import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
 import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
+import lt.setkus.pliuskis.core.scan.KeptScanStore
+import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.feature.scan.navigation.SCAN_ROUTE
 import lt.setkus.pliuskis.feature.scan.navigation.scanGraph
 import org.koin.android.ext.android.get
@@ -34,7 +37,15 @@ class ScanDebugActivity : ComponentActivity() {
 
     private val scanViewModel: ScanViewModel by viewModels {
         viewModelFactory {
-            initializer { newScanViewModel(identifyPlant()) }
+            initializer {
+                newScanViewModel(
+                    identifyPlant = identifyPlant(),
+                    scanAttempts = ScanAttempts(),
+                    keptScans = keptScans(),
+                    connectivity = connectivity(),
+                    clock = get(),
+                )
+            }
         }
     }
 
@@ -48,7 +59,11 @@ class ScanDebugActivity : ComponentActivity() {
             PliuskisTheme(darkTheme = isSystemInDarkTheme()) {
                 PliuskisBackground {
                     NavHost(navController = rememberNavController(), startDestination = SCAN_ROUTE) {
-                        scanGraph(onRetake = ::onRetake, scanViewModel = { scanViewModel })
+                        scanGraph(
+                            onRetake = ::onRetake,
+                            onBackToHome = ::finish,
+                            scanViewModel = { scanViewModel },
+                        )
                     }
                 }
             }
@@ -60,6 +75,10 @@ class ScanDebugActivity : ComponentActivity() {
     } else {
         IdentifyPlantUseCase(DebugScanRepository(scenario))
     }
+
+    private fun keptScans(): KeptScanStore = if (scenario == DebugScanScenario.LIVE) get() else DebugKeptScanStore()
+
+    private fun connectivity(): ScanConnectivity = if (scenario == DebugScanScenario.LIVE) get() else DebugOnline
 
     private fun startScan() {
         if (scenario == DebugScanScenario.LIVE) {

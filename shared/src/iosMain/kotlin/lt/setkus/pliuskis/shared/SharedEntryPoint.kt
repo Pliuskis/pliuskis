@@ -58,7 +58,15 @@ internal val sharedViewModelModule = module {
             deleteAccount = get(),
         )
     }
-    factory { newScanViewModel(identifyPlant = get()) }
+    factory {
+        newScanViewModel(
+            identifyPlant = get(),
+            scanAttempts = get(),
+            keptScans = get(),
+            connectivity = get(),
+            clock = get(),
+        )
+    }
 }
 
 fun initShared(settings: MqttSettings, transport: MqttTransport) {
@@ -91,6 +99,7 @@ private fun startShared(settings: MqttSettings, transport: MqttTransport, awsIot
                 sharedViewModelModule,
                 networkStatusLogModule,
                 sharedCameraModule,
+                sharedKeptScanModule,
             )
         }
     }

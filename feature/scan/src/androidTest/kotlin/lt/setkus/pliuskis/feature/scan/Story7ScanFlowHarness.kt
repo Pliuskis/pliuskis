@@ -18,12 +18,21 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
+import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
 import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
 import lt.setkus.pliuskis.core.scan.IdentificationProvider
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
+import lt.setkus.pliuskis.core.scan.KeptScan
+import lt.setkus.pliuskis.core.scan.KeptScanOutcome
+import lt.setkus.pliuskis.core.scan.KeptScanState
+import lt.setkus.pliuskis.core.scan.KeptScanStore
+import lt.setkus.pliuskis.core.scan.ScanClock
+import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanCandidate
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
@@ -133,6 +142,25 @@ internal class Story7FakeScanRepository(
     }
 }
 
+internal class Story7KeptScans : KeptScanStore {
+    private val entries = mutableListOf<KeptScan>()
+
+    override suspend fun add(photos: List<ByteArray>, keptAtMillis: Long): KeptScan =
+        KeptScan("story7-${entries.size + 1}", photos, keptAtMillis, KeptScanState.Waiting).also { entries += it }
+
+    override suspend fun all(): List<KeptScan> = entries.toList()
+
+    override suspend fun markReady(id: String, outcome: KeptScanOutcome) = Unit
+
+    override suspend fun delete(id: String) {
+        entries.removeAll { it.id == id }
+    }
+}
+
+internal object Story7Online : ScanConnectivity {
+    override val isOnline: Flow<Boolean> = flowOf(true)
+}
+
 internal class Story7ScanFlowHarness(private val rule: ScanComposeRule) {
     private val store = ViewModelStore()
 
@@ -151,7 +179,15 @@ internal class Story7ScanFlowHarness(private val rule: ScanComposeRule) {
         viewModel = ViewModelProvider.create(
             store,
             viewModelFactory {
-                addInitializer(ScanViewModel::class) { newScanViewModel(IdentifyPlantUseCase(scanRepository)) }
+                addInitializer(ScanViewModel::class) {
+                    newScanViewModel(
+                        identifyPlant = IdentifyPlantUseCase(scanRepository),
+                        scanAttempts = ScanAttempts(),
+                        keptScans = Story7KeptScans(),
+                        connectivity = Story7Online,
+                        clock = ScanClock { 0L },
+                    )
+                }
             },
         )[ScanViewModel::class]
         rule.runOnUiThread { viewModel.scan(listOf(Story7ScanAnswers.userPhoto)) }

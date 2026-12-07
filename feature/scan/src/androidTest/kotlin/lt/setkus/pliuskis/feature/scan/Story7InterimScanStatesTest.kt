@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
+import lt.setkus.pliuskis.core.presentation.scan.StepStatus
+import lt.setkus.pliuskis.core.scan.IdentificationUnavailableException
 import lt.setkus.pliuskis.core.scan.PhotoTooLargeException
 import lt.setkus.pliuskis.core.scan.ScanNetworkException
 import lt.setkus.pliuskis.core.scan.UnsupportedPhotoException
@@ -41,7 +43,7 @@ class Story7InterimScanStatesTest {
         composeTestRule.mainClock.autoAdvance = false
         harness.launch(Story7ScanAnswers.uploadingForever)
 
-        assertTrue(harness.viewModel.state.value is ScanState.Uploading)
+        assertTrue((harness.viewModel.state.value as? ScanState.Analysing)?.steps?.upload == StepStatus.ACTIVE)
         assertIdentifyingShown()
     }
 
@@ -55,33 +57,33 @@ class Story7InterimScanStatesTest {
     }
 
     @Test
-    fun testStory7_queuedOfflineShowsOfflineCopyAndActions() {
+    fun testStory7_keptOfflineShowsTheKeptScanCopyAndBackToHome() {
         harness.launch(Story7ScanAnswers.failing(ScanNetworkException()))
         harness.waitForText("You're offline")
 
-        harness.assertShown("You're offline", "Check your connection and try again.", "Try again", "Retake photo")
+        harness.assertShown(
+            "You're offline",
+            "We'll identify it when you're back and let you know.",
+            "Waiting to identify",
+            "1 photo saved on your phone",
+            "Back to home",
+        )
+        harness.assertNotShown("Check your connection and try again.", "Try again", "Retake photo")
     }
 
     @Test
-    fun testStory7_queuedOfflineTryAgainSendsThePhotosOnceMore() {
-        harness.launch(Story7ScanAnswers.failing(ScanNetworkException()))
-        harness.waitForText("You're offline")
+    fun testStory7_keptUnavailableShowsTheUnavailableCopyAndBackToHome() {
+        harness.launch(Story7ScanAnswers.failing(IdentificationUnavailableException()))
+        harness.waitForText("We can't identify plants right now")
 
-        harness.tap("Try again")
-        harness.waitForText("You're offline")
-
-        assertEquals(2, harness.repository.requests)
-        assertEquals(0, harness.retakes)
-    }
-
-    @Test
-    fun testStory7_queuedOfflineRetakePhotoRunsOnRetakeOnce() {
-        harness.launch(Story7ScanAnswers.failing(ScanNetworkException()))
-        harness.waitForText("You're offline")
-
-        harness.tap("Retake photo")
-
-        harness.assertRetakenOnce()
+        harness.assertShown(
+            "We can't identify plants right now",
+            "We'll identify it as soon as we can and let you know.",
+            "Waiting to identify",
+            "1 photo saved on your phone",
+            "Back to home",
+        )
+        harness.assertNotShown("Check your connection and try again.", "Try again", "Retake photo")
     }
 
     @Test

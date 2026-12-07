@@ -54,8 +54,8 @@ final class Story4CameraNavigationUITests: XCTestCase {
     }
 
     @MainActor
-    func testStory4_identifyOpensThePlaceholderAndBackKeepsThePhoto() {
-        let app = launchWelcome()
+    func testStory4_identifyOpensTheScanAndCancelKeepsThePhoto() {
+        let app = launchWelcome(scenario: "scanFlowOnline")
         openCamera(app)
         element(app, "camera.gallery").tap()
         XCTAssertTrue(waitForLabel(element(app, "camera.counter"), "1 of 3 photos"))
@@ -64,24 +64,24 @@ final class Story4CameraNavigationUITests: XCTestCase {
 
         identify.tap()
 
-        XCTAssertTrue(element(app, "identifyPlaceholder.screen").waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(hasText(app, "Coming soon"))
-        XCTAssertTrue(hasText(app, "Pliuškis will name your plant here."))
-        let back = element(app, "identifyPlaceholder.back")
-        XCTAssertEqual(back.label, "Back")
+        XCTAssertTrue(hasTextEventually(app, "Identifying your plant…"))
+        XCTAssertFalse(hasText(app, "Pliuškis will name your plant here."))
+        XCTAssertFalse(element(app, "identifyPlaceholder.screen").exists)
+        let cancel = app.buttons["Cancel"]
+        XCTAssertTrue(cancel.exists)
 
-        back.tap()
+        cancel.tap()
 
         XCTAssertTrue(element(app, "camera.screen").waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(waitForLabel(element(app, "camera.counter"), "1 of 3 photos"))
         XCTAssertEqual(element(app, "camera.identify").label, "Identify (1 photo)")
-        XCTAssertFalse(element(app, "identifyPlaceholder.screen").exists)
+        XCTAssertFalse(hasText(app, "Identifying your plant…"))
     }
 
     @MainActor
-    private func launchWelcome() -> XCUIApplication {
+    private func launchWelcome(scenario: String = "welcomeCameraGranted") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-uiTestScenario", "welcomeCameraGranted"]
+        app.launchArguments += ["-uiTestScenario", scenario]
         app.launch()
         XCTAssertTrue(element(app, "welcome.scan").waitForExistence(timeout: Self.timeout))
         return app
@@ -116,6 +116,12 @@ final class Story4CameraNavigationUITests: XCTestCase {
     @MainActor
     private func hasText(_ app: XCUIApplication, _ text: String) -> Bool {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch.exists
+    }
+
+    @MainActor
+    private func hasTextEventually(_ app: XCUIApplication, _ text: String) -> Bool {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
+            .waitForExistence(timeout: Self.timeout)
     }
 
     @MainActor

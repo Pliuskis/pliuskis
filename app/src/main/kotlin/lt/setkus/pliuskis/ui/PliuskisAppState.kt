@@ -13,9 +13,14 @@ import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import lt.setkus.pliuskis.core.presentation.session.SessionState
+import lt.setkus.pliuskis.core.scan.KeptScanState
+import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.devices.navigation.DEVICES_ROUTE_PATTERN
+import lt.setkus.pliuskis.feature.scan.navigation.ScanStart
+import lt.setkus.pliuskis.feature.scan.navigation.navigateToReadyScan
 import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
+import lt.setkus.pliuskis.notification.ReadyScanOpening
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
@@ -50,7 +55,15 @@ class PliuskisAppState(
             initialValue = false
         )
 
+    val scanStart = ScanStart()
+
     fun destinationFor(session: SessionState): String = startDestinationFor(session)
+
+    suspend fun openReadyScan(opening: ReadyScanOpening, keptScans: KeptScanStore) {
+        val scanId = (opening as? ReadyScanOpening.Scan)?.scanId
+        val ready = keptScans.all().any { it.state is KeptScanState.Ready && (scanId == null || it.id == scanId) }
+        if (ready) navController.navigateToReadyScan(scanStart, scanId)
+    }
 
     fun showScreenFor(session: SessionState) {
         val destination = destinationFor(session)

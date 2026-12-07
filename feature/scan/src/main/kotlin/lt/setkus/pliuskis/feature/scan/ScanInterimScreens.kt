@@ -1,38 +1,10 @@
 package lt.setkus.pliuskis.feature.scan
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 import lt.setkus.pliuskis.core.presentation.scan.ScanError
-
-@Composable
-internal fun IdentifyingScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    ScanMessageLayout(onBack = onBack, modifier = modifier) {
-        CircularProgressIndicator()
-        Spacer(modifier = Modifier.height(Spacing.sm))
-        ScanTitle(text = stringResource(R.string.scan_identifying), textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-internal fun OfflineScreen(actions: ScanScreenActions, modifier: Modifier = Modifier) {
-    ScanMessageLayout(
-        onBack = actions.onRetake,
-        modifier = modifier,
-        actions = {
-            PrimaryAction(text = stringResource(R.string.scan_try_again), onClick = actions.onRetry)
-            SecondaryAction(text = stringResource(R.string.scan_retake_photo), onClick = actions.onRetake)
-        }
-    ) {
-        ScanTitle(text = stringResource(R.string.scan_offline_title), textAlign = TextAlign.Center)
-        ScanMessage(text = stringResource(R.string.scan_offline_message), textAlign = TextAlign.Center)
-    }
-}
 
 @Composable
 internal fun ScanErrorScreen(reason: ScanError, actions: ScanScreenActions, modifier: Modifier = Modifier) {

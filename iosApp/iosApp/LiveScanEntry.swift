@@ -14,16 +14,12 @@ struct LiveScanEntry: View {
     @State private var photo: PhotosPickerItem?
 
     var body: some View {
-        let scan: ScanViewModel = owner.viewModel(key: "scan") {
-            SharedEntryPointKt.createScanViewModel()
-        }
         ScanFlow(
             state: state ?? scan.state.value,
-            onRetake: {
-                scan.retake()
-                pickerShown = true
-            },
+            onRetake: pickAgain,
             onRetry: { scan.retry() },
+            onTryAgain: { scan.tryAgain() },
+            onHome: pickAgain,
             confirm: { scan.confirm() },
             choose: { scan.choose(speciesId: $0) }
         )
@@ -39,6 +35,15 @@ struct LiveScanEntry: View {
                 scan.scan(photos: [ScanPhotos.kotlinBytes(jpeg)])
             }
         }
+    }
+
+    private var scan: ScanViewModel {
+        owner.viewModel(key: "scan") { SharedEntryPointKt.createScanViewModel() }
+    }
+
+    private func pickAgain() {
+        scan.retake()
+        pickerShown = true
     }
 }
 #endif
