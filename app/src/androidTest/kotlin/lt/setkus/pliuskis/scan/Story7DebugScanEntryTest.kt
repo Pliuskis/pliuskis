@@ -21,7 +21,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 
 private const val SCENARIO_EXTRA = "scenario"
-private const val GOOGLE_BUTTON = "Continue with Google"
+private const val GOOGLE_BUTTON = "Sign in with Google"
 private const val APPLE_BUTTON = "Sign in with Apple"
 private const val TIMEOUT_MILLIS = 5_000L
 

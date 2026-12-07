@@ -20,9 +20,10 @@ import lt.setkus.pliuskis.core.scan.ScanRequest
 import lt.setkus.pliuskis.core.scan.ScanResult
 import lt.setkus.pliuskis.core.scan.UnsupportedPhotoException
 import lt.setkus.pliuskis.data.aws.InMemoryTokenStore
+import lt.setkus.pliuskis.data.aws.tokensOf
 
 private suspend fun scanOnce(backend: FakeScanBackend): Either<Throwable, ScanResult> {
-    val repository = testScanRepository(backend, InMemoryTokenStore(initial = null), InMemoryGuestIdentityStore())
+    val repository = testScanRepository(backend, InMemoryTokenStore(tokensOf(SCAN_ID_TOKEN)))
     return IdentifyPlantUseCase(repository)(ScanRequest(photos = listOf(JPEG_PHOTO))).first()
 }
 

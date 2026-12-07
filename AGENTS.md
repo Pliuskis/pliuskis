@@ -144,8 +144,8 @@ Console. Like the iOS job it pins its actions to commit SHAs, uploads no artifac
   - For the Apple revoke of account deletion (the stack's `apple_revoke_api_url` and `apple_services_id` outputs):
     Android `APPLE_REVOKE_API_URL`, `APPLE_SERVICES_ID` and the same keys with `DEBUG_`; iOS
     `APPLE_REVOKE_API_URL`, `[config=Debug]` and `[config=Release]` (the native Apple sheet uses the App ID)
-  - For the plant scan (the stack's `scan_api_url` output, signed with the identity pool's credentials: a guest
-    identity, or the signed-in one): Android `SCAN_API_URL` (prod) and `DEBUG_SCAN_API_URL`, plus the dev stack's
+  - For the plant scan (the stack's `scan_api_url` output, signed with the identity pool's credentials of the
+    signed-in identity; a signed-out app can't scan): Android `SCAN_API_URL` (prod) and `DEBUG_SCAN_API_URL`, plus the dev stack's
     `DEBUG_COGNITO_IDENTITY_POOL_ID` and `DEBUG_AWS_REGION`; iOS `SCAN_API_URL`, `[config=Debug]` and
     `[config=Release]`, and `COGNITO_IDENTITY_POOL_ID`/`AWS_REGION` `[config=Debug]`. Debug builds use the dev identity
     pool for scanning only; their MQTT connection stays on the LAN broker
@@ -206,11 +206,12 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
                          (display text, date format, icons); no ViewModel classes
   devices/             — Device list screen and the list-detail layout (`DevicesListDetail`)
   control/             — Device control screen (`ControlPane`, the detail pane)
-  signin/              — Sign-in screen (`SignInScreen`), the account menu and the delete-account dialogs
+  signin/              — Landing screen (`LandingScreen`, the signed-out start), the account menu and the
+                         delete-account dialogs
   scan/                — Plant scan result screens (`ScanFlow`, `scanGraph`), the Not my plant sheet, the care card and
                          search placeholders (see docs/features/plant-identification.md); reached from the Debug-only
                          `ScanDebugActivity` in `app/src/debug` until the camera exists
-  welcome/             — First screens of a signed-out app: welcome, camera explainer, camera denied (PLIUS-93)
+  welcome/             — The signed-in home (welcome, "Scan a plant"), camera explainer, camera denied (PLIUS-93)
   camera/              — Guided plant camera (PLIUS-94): CameraX preview and capture, photo picker, thumbnails,
                          tips sheet over the shared `CameraViewModel`; `cameraScreen(onIdentify, onClose)`
 shared/                — iOS umbrella KMP module: builds the static framework `Shared` (iosArm64, iosSimulatorArm64)
@@ -252,7 +253,8 @@ types (see `docs/features/sign-in.md`). `core/domain` has the ports `Authenticat
 platform parts are the browser (Custom Tabs; `ASWebAuthenticationSession`) and the token storage (an Android
 Keystore-encrypted file; the Keychain), never SharedPreferences or UserDefaults. `app`'s `signInSettingsModule` picks
 the dev or prod `SignInSettings` from `BuildConfig`; iOS reads them from Info.plist in `initShared`. The app shows
-sign-in or the device list from the session state; the device list's account menu signs out or deletes the account.
+the landing screen (sign-in) or the signed-in home from the session state; nothing that scans is reachable signed out.
+The account menu of the home and the device list signs out or deletes the account.
 
 **Dependency Injection** — Koin; each module declares its own Koin module (e.g., `dataModule`, `devicesModule`), all loaded in `MyApplication`. A shared module splits its bindings into a common module and a platform module: `core/data` has `dataModule` (commonMain), `androidDataModule` (androidMain) and `iosDataModule` (iosMain); the app loads the first two, `initShared` the first and the last.
 

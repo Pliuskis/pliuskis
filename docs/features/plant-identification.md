@@ -1,6 +1,7 @@
 # Plant identification: scan a plant and confirm it
-**Last verified**: 2026-12-05 (see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168)
-**Scope**: the scan API contract, guest identities, the shared scan logic, the result screens (confident, low
+**Last verified**: 2026-12-05 (see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168); 2026-12-06
+(sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
+**Scope**: the scan API contract, the signed-in scan identity, the shared scan logic, the result screens (confident, low
 confidence, no plant found, garden plant), the Not my plant sheet, the care card and search placeholders, the interim
 states and the Debug entries, on Android and iOS.
 
@@ -9,8 +10,8 @@ A person sends 1 to 3 photos of a plant and sees what it is: the common name lar
 the app is in words ("Very likely", "Probably", "Not sure"), never as a percentage. When the first candidate scores
 0.70 or more, "Yes, that's it" opens its care card; below that the screen asks "Is it one of these?" with up to 3
 options. "Not my plant" (or "None of these") opens a sheet with "Retake photo" and "Search by name". A photo without a
-plant gets tips, and a garden plant gets a note and "Save with basic care". No sign-in is needed: a guest scans with a
-guest identity of the Cognito identity pool. Both apps show the same screens and words (Figma file
+plant gets tips, and a garden plant gets a note and "Save with basic care". A scan needs a signed-in session: it is
+signed with the signed-in user's identity of the Cognito identity pool, and the app never asks for a guest identity. Both apps show the same screens and words (Figma file
 `nOjjAlAbCtdCXmheQkupqc`: confident `10-10`, low confidence `10-11`, no plant `10-12`, garden `10-13`, sheet `10-14`,
 journey J1 `12-2`).
 
@@ -24,9 +25,11 @@ shrinking (PLIUS-96) are not built yet. The result screens are reached only thro
    `speciesId`, `latinName`, `commonName` or null, `otherCommonNames`, `score` 0..1, `gardenPlant`,
    `referencePhotos`) or `no_plant`. Errors: 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 503
    `identification_unavailable`. `GET /health` says whether the caller is a guest or signed in.
-2. **Guest identities.** `ScanCredentials` (`core/data`) gets temporary credentials from the identity pool: the
-   signed-in identity when a session exists, otherwise a guest identity created once and kept by `GuestIdentityStore`
-   (SharedPreferences; UserDefaults). A guest identity may call the scan API only, never AWS IoT.
+2. **Signed-in identity only.** `ScanCredentials` (`core/data`) gets temporary credentials from the identity pool for
+   the stored session's ID token (`GetId` and `GetCredentialsForIdentity` with the user pool login), keeps them while
+   they are valid for the same ID token, and refreshes a rejected session once through the `Authenticator`. Without a
+   stored session it calls nothing and the scan fails with `ScanSignInRequiredException`, which `ScanViewModel` shows
+   as `Error(FAILED)`. The app reaches the scan only when signed in (see [first-launch.md](first-launch.md)).
 3. **Repository and use case.** `ScanApiRepository` posts the photos, calls `onPhotosSent` when the body is sent, and
    maps answers to `ScanResult` and errors to `PhotoTooLargeException`, `UnsupportedPhotoException`,
    `IdentificationUnavailableException` (503) and `ScanNetworkException` (no connection, timeout).
@@ -63,14 +66,16 @@ smaller photo.", "We can't read this photo" / "Try a JPEG or PNG photo." (both w
 went wrong" / "Please try again." with "Try again" and "Retake photo".
 
 ### Debug entries
-- **Android:** `ScanDebugActivity` in `app/src/debug` (the Release build has none), with no session gate:
+- **Android:** `ScanDebugActivity` in `app/src/debug` (the Release build has none), with no session gate of its own;
+  the `live` scenario needs a signed-in session (sign in in the app first), the fixtures don't:
   `adb shell am start -n lt.setkus.pliuskis/lt.setkus.pliuskis.debug.ScanDebugActivity --es scenario <name>`, name
   `confident`, `lowConfidence`, `noPlant`, `gardenPlant`, `queuedOffline`, `error` (fixtures over a fake repository;
   retake closes the activity) or `live` (the system photo picker, the picked photo scaled to fit 1,048,576 bytes as a
   JPEG, a real scan against the Debug stack; retake opens the picker again).
 - **iOS:** `-uiTestScenario scanConfident|scanLowConfidence|scanNoPlant|scanGardenPlant|scanQueuedOffline|scanError`
   (`UITestScenario.swift`, fixed states with retake and retry counters) and `-scanLive YES` (`LiveScanEntry`,
-  `PhotosPicker` and `createScanViewModel()`), both inside `#if DEBUG`.
+  `PhotosPicker` and `createScanViewModel()`; it needs a session stored by an earlier sign-in), both inside
+  `#if DEBUG`.
 
 ### Owner steps
 The scan needs the backend deployed and the app values set: put the Plant.id and Pl@ntNet keys into their Secrets
@@ -82,8 +87,7 @@ With the dummy values both apps build and a live scan ends in an error or offlin
 
 ## Key files
 - `core/domain/.../core/scan/`: `ScanResult`, `ScanRepository`, `IdentifyPlantUseCase`, `ScanExceptions`
-- `core/data/.../data/scan/`: `ScanApiRepository`, `ScanApiJson`, `ScanCredentials`, `GuestIdentityStore`,
-  `ScanApiSettings`
+- `core/data/.../data/scan/`: `ScanApiRepository`, `ScanApiJson`, `ScanCredentials`, `ScanApiSettings`
 - `core/presentation/.../presentation/scan/`: `ScanViewModel`, `ScanState` (`ConfidenceBand`, `ScanError`,
   `CareCardTarget`)
 - `shared/.../ScanConfiguration.kt` and `createScanViewModel()` in `SharedEntryPoint.kt`
@@ -99,7 +103,11 @@ With the dummy values both apps build and a live scan ends in an error or offlin
   there is no URL or loading fails. Android skips loading in inspection mode, so Paparazzi goldens show the placeholder.
 - **The Not my plant sheet has no "Report wrong plant"** section: that is PLIUS-100.
 - **Paparazzi can't capture a modal sheet**, so the golden renders `NotMyPlantSheetContent` alone.
-- **The main app does not reach the scan yet.** `MainActivity`, `PliuskisNavHost`, `PliuskisApp.kt` and `RootView`'s
-  session flow are unchanged; PLIUS-94 adds `scanGraph` behind the camera.
+- **The main app does not reach the scan yet.** The camera's Identify opens a placeholder; PLIUS-98 connects
+  `scanGraph` behind the camera, which is reachable only when signed in.
+- **Guest identities are off in the app (PLIUS-185, decision D2).** An identity ID stored by an earlier version
+  (SharedPreferences `scan`, UserDefaults `lt.setkus.pliuskis.scan.guestIdentityId`) is no longer read. Turning guest
+  identities off in the identity pool, and refusing unauthenticated `/scan` callers, is PLIUS-188 in
+  `Pliuskis/pliuskis-backend`, released after this app change.
 - **On Android the care card target survives a configuration change** through a `listSaver`; the ViewModel keeps the
   scan state.

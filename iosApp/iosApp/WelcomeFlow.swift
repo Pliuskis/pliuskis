@@ -29,7 +29,6 @@ enum WelcomeRoute: Hashable {
     case cameraDenied
     case camera
     case identifyPlaceholder
-    case signIn
 }
 
 enum CameraAccessRule {
@@ -56,24 +55,41 @@ enum AppSettings {
     }
 }
 
-struct WelcomeFlow<SignIn: View>: View {
+struct WelcomeFlow: View {
     let cameraAccess: CameraAccess
-    var openSettings: (() -> Void)?
-    var makeCamera: () -> CameraSource = { SystemCamera() }
-    var gallery: CameraGallery = .system
-    @ViewBuilder let signIn: () -> SignIn
+    let account: AccountActions?
+    let openSettings: (() -> Void)?
+    let makeCamera: () -> CameraSource
+    let gallery: CameraGallery
 
     @Environment(\.openURL) private var openURL
-    @State private var path: [WelcomeRoute] = []
+    @State private var path: [WelcomeRoute]
     @State private var pickingPhoto = false
     @State private var photo: PhotosPickerItem?
     @State private var startingPhoto: PhotosPickerItem?
 
+    init(
+        cameraAccess: CameraAccess,
+        account: AccountActions? = nil,
+        startsScanning: Bool = false,
+        openSettings: (() -> Void)? = nil,
+        makeCamera: @escaping () -> CameraSource = { SystemCamera() },
+        gallery: CameraGallery = .system
+    ) {
+        self.cameraAccess = cameraAccess
+        self.account = account
+        self.openSettings = openSettings
+        self.makeCamera = makeCamera
+        self.gallery = gallery
+        let scanRoute = CameraAccessRule.routeForScan(cameraAccess.authorization())
+        _path = State(initialValue: startsScanning ? [scanRoute] : [])
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             WelcomeScreen(
-                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] },
-                onSignIn: { path = [.signIn] }
+                account: account,
+                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] }
             )
             .navigationDestination(for: WelcomeRoute.self, destination: destination)
         }
@@ -110,8 +126,6 @@ struct WelcomeFlow<SignIn: View>: View {
             )
         case .identifyPlaceholder:
             IdentifyPlaceholderScreen(onBack: { path.removeLast() })
-        case .signIn:
-            signIn()
         }
     }
 

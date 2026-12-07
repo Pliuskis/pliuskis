@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -37,7 +38,9 @@ import lt.setkus.pliuskis.core.presentation.session.SessionViewModel
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.signin.AccountDeletionDialog
 import lt.setkus.pliuskis.feature.signin.AccountMenu
+import lt.setkus.pliuskis.feature.welcome.hasCameraPermission
 import lt.setkus.pliuskis.navigation.PliuskisNavHost
+import lt.setkus.pliuskis.navigation.startScan
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -78,14 +81,15 @@ fun PliuskisApp(
                         },
                         modifier = if (isOffline) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
                         startDestination = startDestination,
-                        deviceListActions = {
+                        accountActions = { withMyDevices ->
                             AccountMenu(
                                 onSignOut = sessionViewModel::signOut,
-                                onDeleteAccount = sessionViewModel::requestAccountDeletion
+                                onDeleteAccount = sessionViewModel::requestAccountDeletion,
+                                onMyDevices = if (withMyDevices) appState::openMyDevices else null
                             )
                         }
                     )
-                    LaunchedEffect(session) { appState.showScreenFor(session) }
+                    ShowScreenForSession(appState = appState, session = session)
                 }
             }
             SnackbarHost(
@@ -100,5 +104,15 @@ fun PliuskisApp(
             onConfirm = sessionViewModel::confirmAccountDeletion,
             onCancel = sessionViewModel::cancelAccountDeletion
         )
+    }
+}
+
+@Composable
+private fun ShowScreenForSession(appState: PliuskisAppState, session: SessionState) {
+    val context = LocalContext.current
+    LaunchedEffect(session) {
+        appState.showScreenFor(session) {
+            appState.navController.startScan(cameraGranted = hasCameraPermission(context))
+        }
     }
 }

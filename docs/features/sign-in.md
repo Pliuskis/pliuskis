@@ -2,15 +2,20 @@
 **Last verified**: 2026-12-05 (kmp_cognito_login STORY-1 / PLIUS-34, app part; STORY-5 / PLIUS-42, the Apple
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
 signed-in identity; see_what_my_plant_is_and_confirm_it STORY-6 / PLIUS-92, the scan API keys); 2026-12-05
-(first_launch_scan / PLIUS-93: a signed-out app starts at the welcome screen)
-**Scope**: the sign-in screen, the session kept across launches, sign-out and "Delete account", on Android and iOS; the public privacy policy and account-deletion pages.
+(first_launch_scan / PLIUS-93); 2026-12-06 (sign_in_before_scanning STORY-1 / PLIUS-187: the landing screen,
+sign-in before scanning, the signed-in home)
+**Scope**: the landing screen (sign-in), the session kept across launches, sign-out and "Delete account", on Android
+and iOS; the public privacy policy and account-deletion pages.
 
 ## Summary
-A signed-out app opens on the welcome screen, never on sign-in: people scan a plant without an account (see
-[first-launch.md](first-launch.md)). Sign-in is one tap away, the welcome screen's "Sign in" button. The user signs in with Google or Apple through the Cognito
-user pool's managed login, in the system browser (a Custom Tab on Android, an `ASWebAuthenticationSession` on iOS).
-Debug builds sign in to the dev stack, Release builds to the prod stack. The tokens stay in secure storage, so the
-next launch skips sign-in. The device list has an account menu with "Sign out" and "Delete account".
+A signed-out app opens on the landing screen (Figma `nOjjAlAbCtdCXmheQkupqc`, nodes `62-2` and `62-31`): what the app
+does, "Sign in with Apple", "Sign in with Google" and the Terms and Privacy Policy. Nobody scans, picks a photo or
+opens the camera before signing in (see [first-launch.md](first-launch.md)). The user signs in with Google or Apple
+through the Cognito user pool's managed login, in the system browser (a Custom Tab on Android, an
+`ASWebAuthenticationSession` on iOS). Debug builds sign in to the dev stack, Release builds to the prod stack. The
+tokens stay in secure storage, so the next launch skips the landing screen. The signed-in home (the welcome screen
+with "Scan a plant") and the device list have an account menu with "Sign out" and "Delete account"; the home's menu
+also has "My devices".
 
 The flow is shared Kotlin. `core/domain` has the use cases over two ports: `Authenticator` (Cognito) and
 `TokenStore` (secure storage). `core/presentation` has `SignInViewModel` and `SessionViewModel`. `core/data` holds
@@ -31,32 +36,42 @@ sign in too but use the LAN broker.
    session is removed and the state is `SignedOut`. Any other failure, for example no network, keeps the session, so
    an offline launch stays signed in. After the check, `ObserveSessionUseCase` follows the stored session:
    `SignedIn` while tokens are stored.
-2. **Screens.** `Checking` shows progress. `SignedOut` shows the welcome screen, from which "Sign in" opens the
-   sign-in screen (pushed, so Back returns to welcome); `SignedIn` shows the device list. On Android,
-   `startDestinationFor` picks the route and `PliuskisAppState.showScreenFor` makes it the only entry of the back
-   stack. So Back from the device
-   list closes the app, and leaving the device list destroys its back stack entry, which clears the device list and
-   control ViewModels. On iOS, `LiveSession` swaps the welcome flow (`WelcomeFlow`, which pushes `LiveSignIn`) and
-   the device navigation; the released screens' `IosViewModelStoreOwner`s clear their ViewModels. Signing out shows
-   the welcome screen again.
-3. **Sign-in.** `SignInViewModel.signIn(provider)` moves to `SigningIn(provider)` and calls `SignInUseCase` once. A
+2. **Screens.** `Checking` shows progress only. `SignedOut` shows the landing screen; `SignedIn` shows the signed-in
+   home. On Android, `startDestinationFor` picks the route (`LANDING_ROUTE` or `WELCOME_ROUTE`) and
+   `PliuskisAppState.showScreenFor` makes it the only entry of the back stack. So Back on the landing screen closes
+   the app, and signing out from any screen (the camera too) leaves only the landing screen: the destroyed back stack
+   entries clear their ViewModels. On iOS, `LiveSession` swaps `LiveLanding` and the signed-in `WelcomeFlow`; the
+   released screens' `IosViewModelStoreOwner`s clear their ViewModels. "My devices" in the home's account menu opens
+   the device list (Android: pushed over the home; iOS: a full-screen cover with "Done").
+3. **First sign-in goes on to scanning.** When the session moves from `SignedOut` to `SignedIn` while the app runs,
+   the app shows the home and opens the scan start on top, with the camera rule of "Scan a plant": the camera with
+   camera access, otherwise the camera explainer. Back returns to the home. Android: `showScreenFor(session,
+   onSignedIn)` calls `startScan(cameraGranted)` (`PliuskisNavHost.kt`) after it reset the back stack. iOS:
+   `SessionStart.startsScanning` in `LiveSession` sees the change, and `WelcomeFlow(startsScanning:)` starts with the
+   scan route in its path. A launch with a stored session shows the home only.
+4. **Sign-in.** `SignInViewModel.signIn(provider)` moves to `SigningIn(provider)` and calls `SignInUseCase` once. A
    second choice while `SigningIn` is ignored, and both buttons are disabled. `CognitoAuthenticator.signIn` makes a
    PKCE pair and an OAuth `state`. It opens `https://<domain>/oauth2/authorize` with `identity_provider=Google` or
    `SignInWithApple`, and the scopes `openid email aws.cognito.signin.user.admin`. The browser returns the redirect
    URI with a code. The code is exchanged at `/oauth2/token` (with `code_verifier`) for ID, access and refresh
    tokens, which are stored. The stored session then moves `SessionViewModel` to `SignedIn`.
-   - A closed browser or Apple sheet is `SignInCancelledException`: back to `SignedOut`, no error.
+   - A closed browser or Apple sheet is `SignInCancelledException`: back to `SignedOut`, no message.
    - A request that can't reach Cognito is `AuthNetworkException`: `Error(NETWORK)`.
    - Anything else is `Error(FAILED)`.
-   - From `Error`, either button starts a new sign-in. The states hold meanings; each app maps them to its text.
-4. **Sign-out.** "Sign out" in the account menu calls `SessionViewModel.signOut()`. `SignOutUseCase` revokes the
+   - Both `Error` reasons show one banner in place of the "Free to start" line: "Couldn't sign in. Check your
+     connection and try again." Both buttons stay enabled, and either starts a new sign-in.
+5. **Terms and Privacy Policy.** The landing screen's last line, "By continuing you agree to the Terms and the Privacy
+   Policy.", links "Terms" to https://setkus.lt/pliuskis-terms/ and "Privacy Policy" to
+   https://setkus.lt/pliuskis-privacy-policy/, opened in the phone's browser. Android: `LinkAnnotation.Url` ranges,
+   opened through `LocalUriHandler`. iOS: links in an `AttributedString`, routed through `LandingLinks`.
+6. **Sign-out.** "Sign out" in the account menu calls `SessionViewModel.signOut()`. `SignOutUseCase` revokes the
    refresh token at `/oauth2/revoke` once, then removes the stored session, even when the revoke failed. The state
    becomes `SignedOut`.
-5. **Delete account.** "Delete account" shows a confirmation (`AccountDeletionState.Confirming`). Cancel calls
+7. **Delete account.** "Delete account" shows a confirmation (`AccountDeletionState.Confirming`). Cancel calls
    nothing. Delete calls `DeleteAccountUseCase`: Cognito `DeleteUser` on `cognito-idp.<region>.amazonaws.com` with
-   the stored access token, then the stored session is removed and the app shows sign-in. If `DeleteUser` fails, the
+   the stored access token, then the stored session is removed and the app shows the landing screen. If `DeleteUser` fails, the
    user stays signed in and the state is `DeleteFailed` ("Try again" or "Cancel").
-6. **Apple revoke (Apple users only).** App Store guideline 5.1.1(v) needs an Apple user's Apple tokens revoked too.
+8. **Apple revoke (Apple users only).** App Store guideline 5.1.1(v) needs an Apple user's Apple tokens revoked too.
    `DeleteAccountUseCase` reads the provider from the stored ID token's `identities` claim (`signInProvider()`,
    `providerName` `SignInWithApple`). For an Apple user it first asks the `AppleAuthorization` port for a fresh Apple
    authorization code (the user confirms with Apple again), then sends it to the `AppleTokenRevoker` port, and calls
@@ -96,11 +111,11 @@ for the iOS release, in the GitHub environment `release`:
 |---|---|---|---|---|
 | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_LOGIN_DOMAIN`, `COGNITO_REDIRECT_URI` | sign-in | `DEBUG_COGNITO_*` (dev stack) | `COGNITO_*` (prod stack) | `COGNITO_*[config=Debug]` (dev), `[config=Release]` (prod), into Info.plist `Cognito*` |
 | `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` | the Release MQTT connection over Cognito; the identity pool and region also sign the plant scan (both builds) | `DEBUG_COGNITO_IDENTITY_POOL_ID`, `DEBUG_AWS_REGION` (dev stack, scan only: Debug MQTT stays on the LAN broker) | `COGNITO_*`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` | `[config=Debug]` (dev; Debug MQTT reads them only with `-awsIotCheck YES`), `[config=Release]`, into Info.plist `CognitoIdentityPoolId`, `AwsRegion`, `AmazonIotEndpoint` |
-| `SCAN_API_URL` (the stack's `scan_api_url` output) | the plant scan API, signed with the identity pool's credentials (a guest identity, or the signed-in one) | `DEBUG_SCAN_API_URL` (dev stack) | `SCAN_API_URL` (prod stack) | `SCAN_API_URL[config=Debug]`, `[config=Release]` (`//` written `/$()/`), into Info.plist `ScanApiUrl` |
+| `SCAN_API_URL` (the stack's `scan_api_url` output) | the plant scan API, signed with the signed-in identity's credentials from the identity pool | `DEBUG_SCAN_API_URL` (dev stack) | `SCAN_API_URL` (prod stack) | `SCAN_API_URL[config=Debug]`, `[config=Release]` (`//` written `/$()/`), into Info.plist `ScanApiUrl` |
 | `APPLE_REVOKE_API_URL`, `APPLE_SERVICES_ID` (the stack's `apple_revoke_api_url`, `apple_services_id` outputs) | the Apple revoke of account deletion | `DEBUG_APPLE_*` (dev stack) | `APPLE_*` (prod stack) | `APPLE_REVOKE_API_URL[config=Debug]`, `[config=Release]`, into Info.plist `AppleRevokeApiUrl`; no Services ID |
 
 `default.secrets.properties` and `Secrets.template.xcconfig` list every key with dummy values. With dummy values the
-apps build and show the sign-in screen, but sign-in fails (the managed login domain doesn't exist), and a plant scan
+apps build and show the landing screen, but sign-in fails (the managed login domain doesn't exist), and a plant scan
 ends in an error state.
 
 ### Privacy policy and account-deletion pages
@@ -153,21 +168,24 @@ settings: the admin can't revoke the user's Apple tokens, which needs a fresh au
   `StoredSessionTokenStore.kt`)
 - Android: `core/data/src/androidMain/.../auth/` (`KeystoreSessionStorage`, `CustomTabsAuthorizationBrowser`,
   `SignInBrowserActivity`, `SignInRedirectActivity`; bound in `androidDataModule`),
-  `app/.../signin/SignInSettingsModule.kt`, `app/src/main/AndroidManifest.xml` (the two activities), `feature/signin` (`SignInScreen`, `AccountMenu`,
-  `AccountDeletionDialog`, `signInModule`, `SIGN_IN_ROUTE`), `app/.../ui/PliuskisApp.kt` and `PliuskisAppState.kt`
+  `app/.../signin/SignInSettingsModule.kt`, `app/src/main/AndroidManifest.xml` (the two activities), `feature/signin`
+  (`LandingScreen`, `AccountMenu`, `AccountDeletionDialog`, `signInModule`, `LANDING_ROUTE`; the words in
+  `res/values/strings.xml`), `app/.../ui/PliuskisApp.kt` and `PliuskisAppState.kt`,
+  `app/.../navigation/PliuskisNavHost.kt` (`startScan`)
 - iOS: `core/data/src/iosMain/.../auth/` (`KeychainSessionStorage`, `WebAuthenticationBrowser`; bound in
   `iosDataModule`), `shared/.../SignInConfiguration.kt` and the factories `createSignInViewModel()`,
-  `createSessionViewModel()` in `SharedEntryPoint.kt`, `iosApp/iosApp/` (`LiveSession.swift`, `LiveSignIn.swift`,
-  `SignInScreen.swift`; `AccountMenu` and the delete alerts in `LiveSession.swift`, shown in the toolbar of
-  `LiveDeviceList.swift`)
+  `createSessionViewModel()` in `SharedEntryPoint.kt`, `iosApp/iosApp/` (`LandingScreen.swift` with `LiveLanding`,
+  `LandingScreen`, `LandingLinks` and `AppleSignInButton`; `LiveSession.swift` with `SessionStart`, `AccountMenu` and
+  the delete alerts, shown on the home (`WelcomeScreens.swift`) and in the toolbar of `LiveDeviceList.swift`)
 - Apple revoke: `core/domain/.../core/auth/` (`AppleAuthorization`, `AppleTokenRevoker`, `SignInProvider.kt`),
   `core/data/.../data/auth/` (`LambdaAppleTokenRevoker`, `AppleRevokeSettings`, `AppleRevokeClient`,
   `AppleWebAuthorization`; iosMain `NativeAppleAuthorization`), the backend's `modules/apple-revoke/` and `lambda/apple-revoke/`
 - Public pages: on the owner's website (setkus.lt), not in this repository
 - Tests: `Story1SessionViewModelTest`, `Story1SignInViewModelTest`, `CognitoAuthenticatorTest`,
-  `Story1SignInScreenSnapshotTest`, `Story1SignInScreenTest`, `Story1SignInNavigationTest`,
-  `Story2FirstLaunchNavigationTest`, `Story1SignInUITests`, `Story3WelcomeUITests`,
-  `Story1SignInSharedApiTest`, `Story1SignInSwiftTests`, `Story5AppleAccountDeletionTest`
+  `Story1LandingScreenSnapshotTest`, `Story1LandingScreenTest` (`feature/signin`), `Story1LandingStartDestinationTest`,
+  `Story1LandingGateTest`, `Story1LandingGateCameraGrantedTest` (`app`), `Story1LandingLinksTests` (`iosAppTests`),
+  `Story1LandingUITests` (`iosAppUITests`), `Story1SignInSharedApiTest`, `Story1SignInSwiftTests`,
+  `Story5AppleAccountDeletionTest`
 
 ## Gotchas & decisions
 - **No token in plain storage or logs.** Android encrypts the session with an AES-GCM key in the Android Keystore and
@@ -178,7 +196,10 @@ settings: the admin can't revoke the user's Apple tokens, which needs a fresh au
 - **Managed login over plain HTTPS, not an SDK.** The app client is public (no secret) and uses PKCE and an OAuth
   `state` check. `DeleteUser` needs the `aws.cognito.signin.user.admin` scope, so the app client in pliuskis-backend
   must allow `openid`, `email` and that scope, and token revocation must stay on.
-- **Apple button.** iOS draws Apple's standard `ASAuthorizationAppleIDButton` as the label of a SwiftUI button, which
+- **Same words on both apps.** Android keeps the landing words in `feature/signin/src/main/res/values/strings.xml`,
+  iOS in `LandingScreen.swift`. Change both together. The landing illustration is still a placeholder in Figma; both
+  apps draw a plant icon on a soft card.
+- **Apple button.** Android draws the Figma button (a filled pill). iOS draws Apple's standard `ASAuthorizationAppleIDButton` as the label of a SwiftUI button, which
   is the accessibility element, so `disabled` reaches VoiceOver and the UI tests. Apple sign-in runs through the
   managed login (`identity_provider=SignInWithApple`), not the native Apple ID flow, so both providers give Cognito
   users. SwiftUI's `SignInWithAppleButton` would start the native flow, so it isn't used.
@@ -197,9 +218,11 @@ settings: the admin can't revoke the user's Apple tokens, which needs a fresh au
   (`<identity ID>-<install suffix>`); signing out closes its connection and no attempt is made until someone signs in
   again, then as that account's identity. The Debug build's LAN broker connection is not tied to the identity.
 - **Tests use a fake signed-in session.** Android UI tests override `Authenticator` and `TokenStore` in Koin
-  (`loadKoinModules`, as in `AppSignInFakes.kt`). iOS UI tests use `-uiTestScenario`: the `signIn*` scenarios show the
-  sign-in screen in a fixed state, `signedInLive` the live device list without sign-in, and the device and control
-  scenarios skip the session. `initShared` reads the sign-in settings from Info.plist, so a test process without them
+  (`loadKoinModules`, as in `AppSignInFakes.kt` and `LandingGateFakes.kt`). iOS UI tests use `-uiTestScenario`: the
+  `landing*` scenarios show the real landing screen and signed-in home over a fake sign-in (it succeeds, is cancelled
+  or fails; `uiTestScenario.signInAttempts` counts the taps, `uiTestScenario.signOut` signs out),
+  `signedInStartCameraGranted` starts signed in, `signedInLive` shows the live device list without sign-in, and the
+  device and control scenarios skip the session. `initShared` reads the sign-in settings from Info.plist, so a test process without them
   gets an incomplete `SignInSettings`, and sign-in fails with `Error(FAILED)`.
 - **XcodeGen and the team ID.** `xcodegen generate` copies `DEVELOPMENT_TEAM` of the local `Secrets.xcconfig` into
   `project.pbxproj`. Generate with the template's empty value (or without the file) so no team ID is committed.

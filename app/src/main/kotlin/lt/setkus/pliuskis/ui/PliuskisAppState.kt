@@ -15,12 +15,13 @@ import kotlinx.coroutines.flow.stateIn
 import lt.setkus.pliuskis.core.presentation.session.SessionState
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.devices.navigation.DEVICES_ROUTE_PATTERN
+import lt.setkus.pliuskis.feature.signin.navigation.LANDING_ROUTE
 import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 fun startDestinationFor(session: SessionState): String =
-    if (session == SessionState.SignedIn) DEVICES_ROUTE_PATTERN else WELCOME_ROUTE
+    if (session == SessionState.SignedIn) WELCOME_ROUTE else LANDING_ROUTE
 
 @Composable
 fun rememberPliuskisAppState(
@@ -52,7 +53,11 @@ class PliuskisAppState(
 
     fun destinationFor(session: SessionState): String = startDestinationFor(session)
 
-    fun showScreenFor(session: SessionState) {
+    fun openMyDevices() {
+        navController.navigate(DEVICES_ROUTE_PATTERN)
+    }
+
+    fun showScreenFor(session: SessionState, onSignedIn: () -> Unit = {}) {
         val destination = destinationFor(session)
         val current = navController.currentBackStackEntry?.destination?.route
         if (current != null && current != destination) {
@@ -60,6 +65,7 @@ class PliuskisAppState(
                 popUpTo(navController.graph.id) { inclusive = true }
                 launchSingleTop = true
             }
+            if (session == SessionState.SignedIn) onSignedIn()
         }
     }
 }

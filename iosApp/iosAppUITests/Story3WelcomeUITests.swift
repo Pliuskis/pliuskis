@@ -4,7 +4,6 @@ final class Story3WelcomeUITests: XCTestCase {
 
     private static let timeout: TimeInterval = 10
 
-    private static let welcomeTitle = "Find out what your plant needs"
     private static let explainerTexts = [
         "Allow the camera to scan your plant",
         "Next, your phone will ask for camera access. This is how we use it:",
@@ -19,32 +18,6 @@ final class Story3WelcomeUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-    }
-
-    @MainActor
-    func testStory3_signedOutLaunchShowsWelcome() {
-        let app = XCUIApplication()
-        app.launch()
-
-        XCTAssertTrue(element(app, "welcome.screen").waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.staticTexts[Self.welcomeTitle].exists)
-        XCTAssertTrue(app.staticTexts["No account needed."].exists)
-        XCTAssertEqual(element(app, "welcome.scan").label, "Scan a plant")
-        XCTAssertFalse(element(app, "signIn.google").exists)
-        XCTAssertFalse(element(app, "signIn.apple").exists)
-    }
-
-    @MainActor
-    func testStory3_signInFromWelcomeShowsSignIn() {
-        let app = XCUIApplication()
-        app.launch()
-        let signIn = element(app, "welcome.signIn")
-        XCTAssertTrue(signIn.waitForExistence(timeout: Self.timeout))
-        XCTAssertEqual(signIn.label, "Sign in")
-
-        signIn.tap()
-
-        XCTAssertTrue(element(app, "signIn.screen").waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor

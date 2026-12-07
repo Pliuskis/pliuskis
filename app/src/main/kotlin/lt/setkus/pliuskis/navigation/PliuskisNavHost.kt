@@ -9,11 +9,11 @@ import androidx.navigation.compose.NavHost
 import lt.setkus.feature.control.ControlPane
 import lt.setkus.pliuskis.feature.camera.navigation.cameraScreen
 import lt.setkus.pliuskis.feature.camera.navigation.navigateToCamera
-import lt.setkus.pliuskis.feature.devices.navigation.DEVICES_ROUTE_PATTERN
 import lt.setkus.pliuskis.feature.devices.navigation.devicesScreen
-import lt.setkus.pliuskis.feature.signin.navigation.SIGN_IN_ROUTE
-import lt.setkus.pliuskis.feature.signin.navigation.signInScreen
+import lt.setkus.pliuskis.feature.signin.navigation.LANDING_ROUTE
+import lt.setkus.pliuskis.feature.signin.navigation.landingScreen
 import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
+import lt.setkus.pliuskis.feature.welcome.navigation.navigateToCameraExplainer
 import lt.setkus.pliuskis.feature.welcome.navigation.welcomeScreens
 import lt.setkus.pliuskis.scan.IDENTIFY_PLACEHOLDER_ROUTE
 import lt.setkus.pliuskis.scan.identifyPlaceholderScreen
@@ -24,8 +24,8 @@ fun PliuskisNavHost(
     appState: PliuskisAppState,
     onShowSnackbar: suspend (String, String?) -> Boolean,
     modifier: Modifier = Modifier,
-    startDestination: String = DEVICES_ROUTE_PATTERN,
-    deviceListActions: @Composable RowScope.() -> Unit = {},
+    startDestination: String = LANDING_ROUTE,
+    accountActions: @Composable RowScope.(withMyDevices: Boolean) -> Unit = {},
 ) {
     val navController = appState.navController
     NavHost(
@@ -33,18 +33,18 @@ fun PliuskisNavHost(
         startDestination = startDestination,
         modifier = modifier,
     ) {
+        landingScreen()
         welcomeScreens(
             navController = navController,
-            onSignIn = { navController.navigate(SIGN_IN_ROUTE) },
             onOpenCamera = { navController.openCamera(startingPhoto = null) },
             onPhotoChosen = { photo -> navController.openCamera(startingPhoto = photo) },
+            homeActions = { accountActions(true) },
         )
         cameraScreen(
             onIdentify = { navController.navigate(IDENTIFY_PLACEHOLDER_ROUTE) },
             onClose = { navController.popBackStack() },
         )
         identifyPlaceholderScreen(onBack = { navController.popBackStack() })
-        signInScreen()
         devicesScreen(
             detailPane = { deviceId, deviceName, showBack, onBack ->
                 ControlPane(
@@ -54,9 +54,13 @@ fun PliuskisNavHost(
                     onBackClick = onBack
                 )
             },
-            topBarActions = deviceListActions
+            topBarActions = { accountActions(false) }
         )
     }
+}
+
+fun NavHostController.startScan(cameraGranted: Boolean) {
+    if (cameraGranted) openCamera(startingPhoto = null) else navigateToCameraExplainer()
 }
 
 private fun NavHostController.openCamera(startingPhoto: Uri?) {

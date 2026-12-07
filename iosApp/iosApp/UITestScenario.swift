@@ -16,9 +16,12 @@ enum UITestScenario: String {
     case controlLoading
     case controlError
     case controlStateSequence
-    case signInSignedOut
-    case signInSigningIn
-    case signInError
+    case landingSignedOut
+    case landingSignInSucceeds
+    case landingSignInSucceedsCameraGranted
+    case landingSignInCancelled
+    case landingSignInFails
+    case signedInStartCameraGranted
     case welcomeCameraNotDetermined
     case welcomeCameraRefused
     case welcomeCameraGranted
@@ -61,7 +64,8 @@ enum UITestScenario: String {
                 Self.device("basil", "b1", online: true),
                 Self.device("sage", "s1", online: true),
             ])
-        case .signInSignedOut, .signInSigningIn, .signInError, .signedInLive, .welcomeCameraNotDetermined,
+        case .landingSignedOut, .landingSignInSucceeds, .landingSignInSucceedsCameraGranted, .landingSignInCancelled,
+             .landingSignInFails, .signedInStartCameraGranted, .signedInLive, .welcomeCameraNotDetermined,
              .welcomeCameraRefused, .welcomeCameraGranted, .cameraEmpty, .cameraLeaf, .cameraTwoPhotos,
              .cameraThreePhotos, .cameraFlashOn, .cameraTips, .cameraUnavailableOnePhoto, .cameraGalleryCancelled,
              .scanConfident, .scanLowConfidence, .scanNoPlant, .scanGardenPlant, .scanQueuedOffline, .scanError:
@@ -126,12 +130,26 @@ enum UITestScenario: String {
         }
     }
 
-    var signInState: SignInState? {
+    var signInOutcome: UITestSignInOutcome? {
         switch self {
-        case .signInSignedOut: SignInStateSignedOut.shared
-        case .signInSigningIn: SignInStateSigningIn(provider: .google)
-        case .signInError: SignInStateError(reason: .failed)
+        case .landingSignedOut, .landingSignInSucceeds, .landingSignInSucceedsCameraGranted: .succeeds
+        case .landingSignInCancelled: .cancelled
+        case .landingSignInFails: .fails
+        case .signedInStartCameraGranted: .succeeds
         default: nil
+        }
+    }
+
+    var startsSignedIn: Bool {
+        self == .signedInStartCameraGranted
+    }
+
+    var landingCameraAccess: CameraAccess {
+        switch self {
+        case .landingSignInSucceedsCameraGranted, .signedInStartCameraGranted:
+            FakeCameraAccess(status: .authorized, grants: true)
+        default:
+            FakeCameraAccess(status: .notDetermined, grants: true)
         }
     }
 
@@ -204,9 +222,13 @@ final class UITestScenarioRecorder {
     var waterCount = 0
     var controlClearedCount = 0
     var controlStep = 0
-    var googleCount = 0
-    var appleCount = 0
     var settingsCount = 0
+}
+
+enum UITestSignInOutcome {
+    case succeeds
+    case cancelled
+    case fails
 }
 
 struct FakeCameraAccess: CameraAccess {
@@ -283,8 +305,8 @@ struct UITestScenarioView: View {
     let scenario: UITestScenario
 
     var body: some View {
-        if let signInState = scenario.signInState {
-            UITestSignInScenarioView(state: signInState)
+        if let outcome = scenario.signInOutcome {
+            UITestSessionScenarioView(scenario: scenario, outcome: outcome)
         } else if scenario.isCamera {
             UITestCameraScenarioView(scenario: scenario)
         } else if let cameraAccess = scenario.cameraAccess {
@@ -299,29 +321,67 @@ struct UITestScenarioView: View {
     }
 }
 
-private struct UITestSignInScenarioView: View {
-    let state: SignInState
+private struct UITestSessionScenarioView: View {
+    let scenario: UITestScenario
+    let outcome: UITestSignInOutcome
 
-    @State private var recorder = UITestScenarioRecorder()
+    @State private var signedIn: Bool
+    @State private var startsScanning = false
+    @State private var signInState: SignInState = SignInStateSignedOut.shared
+    @State private var attempts = 0
+
+    init(scenario: UITestScenario, outcome: UITestSignInOutcome) {
+        self.scenario = scenario
+        self.outcome = outcome
+        _signedIn = State(initialValue: scenario.startsSignedIn)
+    }
 
     var body: some View {
-        SignInScreen(
-            state: state,
-            onGoogle: { recorder.googleCount += 1 },
-            onApple: { recorder.appleCount += 1 }
-        )
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                Text("\(recorder.googleCount)")
-                    .accessibilityIdentifier("uiTestScenario.googleCount")
-                Text("\(recorder.appleCount)")
-                    .accessibilityIdentifier("uiTestScenario.appleCount")
-                Spacer()
+        content
+            .safeAreaInset(edge: .bottom) {
+                HStack {
+                    Text("\(attempts)")
+                        .accessibilityIdentifier("uiTestScenario.signInAttempts")
+                    Spacer()
+                    Button("Test sign-out", action: signOut)
+                        .accessibilityIdentifier("uiTestScenario.signOut")
+                }
+                .font(.caption)
+                .padding(.horizontal)
+                .background(.bar)
             }
-            .font(.caption)
-            .padding(.horizontal)
-            .background(.bar)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if signedIn {
+            WelcomeFlow(
+                cameraAccess: scenario.landingCameraAccess,
+                account: AccountActions(onSignOut: signOut, onDeleteAccount: {}),
+                startsScanning: startsScanning
+            )
+        } else {
+            LandingScreen(state: signInState, onGoogle: signIn, onApple: signIn, links: LandingLinks { _ in })
         }
+    }
+
+    private func signIn() {
+        attempts += 1
+        switch outcome {
+        case .succeeds:
+            startsScanning = true
+            signedIn = true
+        case .cancelled:
+            signInState = SignInStateSignedOut.shared
+        case .fails:
+            signInState = SignInStateError(reason: .failed)
+        }
+    }
+
+    private func signOut() {
+        signedIn = false
+        startsScanning = false
+        signInState = SignInStateSignedOut.shared
     }
 }
 
@@ -376,10 +436,7 @@ private struct UITestWelcomeScenarioView: View {
             cameraAccess: cameraAccess,
             openSettings: { recorder.settingsCount += 1 },
             gallery: gallery.gallery
-        ) {
-            Text("Sign-in stand-in")
-                .accessibilityIdentifier("uiTestScenario.signIn")
-        }
+        )
         .safeAreaInset(edge: .bottom) {
             HStack {
                 Text("\(recorder.settingsCount)")

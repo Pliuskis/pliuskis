@@ -31,9 +31,7 @@ import lt.setkus.pliuskis.data.mqttclient.HiveMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.TlsMode
 import lt.setkus.pliuskis.data.mqttclient.createMqttClient
-import lt.setkus.pliuskis.data.scan.GuestIdentityStore
 import lt.setkus.pliuskis.data.scan.ScanApiRepository
-import lt.setkus.pliuskis.data.scan.SharedPreferencesGuestIdentityStore
 import lt.setkus.pliuskis.data.scan.scanHttpClient
 import lt.setkus.pliuskis.data.util.AndroidConnectivityManager
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
@@ -81,13 +79,11 @@ val androidDataModule = module {
         LambdaAppleTokenRevoker(get(), AppleRevokeClient.SERVICES_ID, cognitoHttpClient(Android))
     }
 
-    single<GuestIdentityStore> { SharedPreferencesGuestIdentityStore(androidContext()) }
     single<ScanRepository> {
         ScanApiRepository(
             settings = get(),
             http = scanHttpClient(Android),
             tokenStore = get(),
-            guestIdentityStore = get(),
             authenticator = get(),
         )
     }

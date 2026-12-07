@@ -23,12 +23,12 @@ class Story1WelcomeScreensSnapshotTest {
 
     @Test
     fun testStory1_welcomeLight() {
-        snapshot(darkTheme = false) { WelcomeScreen(onScanPlant = {}, onSignIn = {}) }
+        snapshot(darkTheme = false) { WelcomeScreen(onScanPlant = {}) }
     }
 
     @Test
     fun testStory1_welcomeDark() {
-        snapshot(darkTheme = true) { WelcomeScreen(onScanPlant = {}, onSignIn = {}) }
+        snapshot(darkTheme = true) { WelcomeScreen(onScanPlant = {}) }
     }
 
     @Test

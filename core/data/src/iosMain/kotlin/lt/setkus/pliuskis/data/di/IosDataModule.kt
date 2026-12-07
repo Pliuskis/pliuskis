@@ -26,9 +26,7 @@ import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
 import lt.setkus.pliuskis.data.mqttclient.IosMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.MqttTransport
-import lt.setkus.pliuskis.data.scan.GuestIdentityStore
 import lt.setkus.pliuskis.data.scan.ScanApiRepository
-import lt.setkus.pliuskis.data.scan.UserDefaultsGuestIdentityStore
 import lt.setkus.pliuskis.data.scan.scanHttpClient
 import lt.setkus.pliuskis.data.util.IosNetworkConnectivity
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
@@ -71,13 +69,11 @@ fun iosDataModule(
     single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
     single<AppleAuthorization> { NativeAppleAuthorization() }
     single<AppleTokenRevoker> { LambdaAppleTokenRevoker(get(), AppleRevokeClient.APP_ID, cognitoHttpClient(Darwin)) }
-    single<GuestIdentityStore> { UserDefaultsGuestIdentityStore() }
     single<ScanRepository> {
         ScanApiRepository(
             settings = get(),
             http = scanHttpClient(Darwin),
             tokenStore = get(),
-            guestIdentityStore = get(),
             authenticator = get(),
         )
     }
