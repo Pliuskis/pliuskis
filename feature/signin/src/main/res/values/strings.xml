@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sign_in_title">Welcome to Pliuškis</string>
-    <string name="sign_in_message">Sign in to see how your plants are doing and water them from anywhere.</string>
-    <string name="sign_in_google">Continue with Google</string>
-    <string name="sign_in_apple">Sign in with Apple</string>
+    <string name="landing_brand">Pliuškis</string>
+    <string name="landing_illustration">A phone held over a houseplant</string>
+    <string name="landing_title">Find out what your plant needs</string>
+    <string name="landing_message">Take a photo of any houseplant. We\'ll name it and show you simple care steps.</string>
+    <string name="landing_free_to_start">Free to start. Sign in to scan your first plant.</string>
+    <string name="landing_sign_in_apple">Sign in with Apple</string>
+    <string name="landing_sign_in_google">Sign in with Google</string>
+    <string name="landing_sign_in_failed">Couldn\'t sign in. Check your connection and try again.</string>
+    <string name="landing_legal">By continuing you agree to the %1$s and the %2$s.</string>
+    <string name="landing_terms">Terms</string>
+    <string name="landing_privacy_policy">Privacy Policy</string>
     <string name="sign_in_progress">Signing you in…</string>
-    <string name="sign_in_error_network">You\'re offline. Check your internet connection and try again.</string>
-    <string name="sign_in_error_failed">Couldn\'t sign you in. Please try again.</string>
     <string name="account_menu">Account</string>
+    <string name="account_my_devices">My devices</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_delete">Delete account</string>
     <string name="account_delete_title">Delete your account?</string>

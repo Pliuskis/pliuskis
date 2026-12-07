@@ -4,6 +4,7 @@ import SwiftUI
 struct AccountActions {
     let onSignOut: () -> Void
     let onDeleteAccount: () -> Void
+    var onMyDevices: (() -> Void)?
 }
 
 struct LiveSession: View {
@@ -13,6 +14,8 @@ struct LiveSession: View {
     @StateObject private var readyScans = ReadyScanCoordinator(scans: KeptScanEntryPointKt.readyScans())
     @State private var state: SessionState?
     @State private var deletion: AccountDeletionState?
+    @State private var startsScanning = false
+    @State private var showingDevices = false
 
     var body: some View {
         let session: SessionViewModel = owner.viewModel(key: Self.sessionViewModelKey) {
@@ -30,15 +33,17 @@ struct LiveSession: View {
                     readyRoot: scan,
                     onLeave: leave,
                     onScanKept: KeptScanApp.scanKept
-                ) {
-                    LiveSignIn()
-                }
+                )
             }
             .task {
                 readyScans.openOldest()
             }
             .task {
                 for await latest in session.state {
+                    startsScanning = SessionStart.startsScanning(previous: state, next: latest, current: startsScanning)
+                    if latest is SessionStateSignedOut {
+                        showingDevices = false
+                    }
                     state = latest
                 }
             }
@@ -58,26 +63,45 @@ struct LiveSession: View {
                 .background(Flora.canvas)
                 .accessibilityIdentifier("session.checking")
         case .signedOut:
-            WelcomeFlow(cameraAccess: SystemCameraAccess(), onScanKept: KeptScanApp.scanKept) {
-                LiveSignIn()
-            }
+            LiveLanding()
         case .signedIn:
-            LiveDevices(
+            WelcomeFlow(
+                cameraAccess: SystemCameraAccess(),
                 account: AccountActions(
                     onSignOut: { session.signOut() },
-                    onDeleteAccount: { session.requestAccountDeletion() }
-                )
+                    onDeleteAccount: { session.requestAccountDeletion() },
+                    onMyDevices: { showingDevices = true }
+                ),
+                startsScanning: startsScanning,
+                onScanKept: KeptScanApp.scanKept
             )
+            .fullScreenCover(isPresented: $showingDevices) {
+                LiveDevices(
+                    account: AccountActions(
+                        onSignOut: { session.signOut() },
+                        onDeleteAccount: { session.requestAccountDeletion() }
+                    ),
+                    onClose: { showingDevices = false }
+                )
+            }
         }
+    }
+}
+
+enum SessionStart {
+    static func startsScanning(previous: SessionState?, next: SessionState, current: Bool) -> Bool {
+        let firstSignIn = previous is SessionStateSignedOut && next is SessionStateSignedIn
+        return next is SessionStateSignedIn && (current || firstSignIn)
     }
 }
 
 struct LiveDevices: View {
     let account: AccountActions?
+    var onClose: (() -> Void)?
 
     var body: some View {
         DevicesNavigation { selection in
-            LiveDeviceList(selection: selection, account: account)
+            LiveDeviceList(selection: selection, account: account, onClose: onClose)
         } control: { route in
             LiveControlScreen(deviceId: route.deviceId, deviceName: route.deviceName)
         }
@@ -89,6 +113,10 @@ struct AccountMenu: View {
 
     var body: some View {
         Menu {
+            if let onMyDevices = actions.onMyDevices {
+                Button("My devices", systemImage: "sensor", action: onMyDevices)
+                    .accessibilityIdentifier("account.myDevices")
+            }
             Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", action: actions.onSignOut)
                 .accessibilityIdentifier("account.signOut")
             Button("Delete account", systemImage: "trash", role: .destructive, action: actions.onDeleteAccount)

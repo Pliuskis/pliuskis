@@ -57,6 +57,8 @@ targets:
         NSLocalNetworkUsageDescription: Pliuskis connects to the MQTT broker on your local network to find your plant devices, show their status and water them.
         NSCameraUsageDescription: Pliuškis uses the camera only while you scan a plant, to find out what it is.
         ITSAppUsesNonExemptEncryption: false
+        UIAppFonts:
+          - GoogleSans-Medium.ttf
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false

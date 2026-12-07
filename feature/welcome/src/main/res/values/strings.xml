@@ -4,9 +4,7 @@
     <string name="welcome_illustration">A phone held over a houseplant</string>
     <string name="welcome_title">Find out what your plant needs</string>
     <string name="welcome_message">Take a photo of any houseplant. We\'ll name it and show you simple care steps.</string>
-    <string name="welcome_no_account">No account needed.</string>
     <string name="welcome_scan">Scan a plant</string>
-    <string name="welcome_sign_in">Sign in</string>
     <string name="welcome_back">Back</string>
     <string name="camera_explainer_title">Allow the camera to scan your plant</string>
     <string name="camera_explainer_message">Next, your phone will ask for camera access. This is how we use it:</string>

@@ -60,7 +60,7 @@ class Story1WelcomeScreensTest {
     }
 
     private fun renderWelcome() = render {
-        WelcomeScreen(onScanPlant = { calls += "scan" }, onSignIn = { calls += "signIn" })
+        WelcomeScreen(onScanPlant = { calls += "scan" })
     }
 
     private fun renderExplainer() = render {
@@ -83,7 +83,9 @@ class Story1WelcomeScreensTest {
     fun testStory1_welcomeShowsWhatTheAppDoes() {
         renderWelcome()
 
-        assertShown(TITLE, MESSAGE, NO_ACCOUNT, SCAN, SIGN_IN)
+        assertShown(TITLE, MESSAGE, SCAN)
+        composeTestRule.onNodeWithText(NO_ACCOUNT).assertDoesNotExist()
+        composeTestRule.onNodeWithText(SIGN_IN).assertDoesNotExist()
     }
 
     @Test
@@ -93,15 +95,6 @@ class Story1WelcomeScreensTest {
         tap(SCAN)
 
         assertEquals(listOf("scan"), calls)
-    }
-
-    @Test
-    fun testStory1_signInCallsOnSignInOnce() {
-        renderWelcome()
-
-        tap(SIGN_IN)
-
-        assertEquals(listOf("signIn"), calls)
     }
 
     @Test

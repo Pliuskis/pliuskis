@@ -41,14 +41,12 @@ internal class ScanApiRepository(
     private val settings: ScanApiSettings,
     private val http: HttpClient,
     tokenStore: TokenStore,
-    guestIdentityStore: GuestIdentityStore,
     private val now: () -> Long = ::epochSecondsNow,
     authenticator: Authenticator? = null,
 ) : ScanRepository {
     private val credentials = ScanCredentials(
         identity = CognitoIdentityClient(settings.identityPoolId, settings.region, settings.userPoolId, http),
         tokenStore = tokenStore,
-        guestIdentityStore = guestIdentityStore,
         signedInAllowed = settings.userPoolId.isNotBlank(),
         now = now,
         authenticator = authenticator,

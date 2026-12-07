@@ -54,9 +54,9 @@ class Story3CameraNavigationTest {
 
     private val registry = AppPhotoPickerRegistry()
 
-    private fun launchSignedOut(cameraGranted: Boolean) {
+    private fun launchSignedIn(cameraGranted: Boolean) {
         val authenticator = AppFakeAuthenticator()
-        val tokenStore = AppInMemoryTokenStore(initial = null)
+        val tokenStore = AppInMemoryTokenStore(initial = APP_TEST_TOKENS)
         val camera = AppFakeCameraCapture()
         loadKoinModules(
             listOf(
@@ -128,7 +128,7 @@ class Story3CameraNavigationTest {
 
     @Test
     fun testStory3_scanWithCameraAccessOpensTheCameraNotTheScanEntryScreen() {
-        launchSignedOut(cameraGranted = true)
+        launchSignedIn(cameraGranted = true)
 
         openCamera()
 
@@ -139,7 +139,7 @@ class Story3CameraNavigationTest {
 
     @Test
     fun testStory3_photoChosenOnTheExplainerOpensTheCameraWithIt() {
-        launchSignedOut(cameraGranted = false)
+        launchSignedIn(cameraGranted = false)
         registry.answer = appFixtureUri()
         tapScan()
         waitForText(EXPLAINER_TITLE)
@@ -153,7 +153,7 @@ class Story3CameraNavigationTest {
 
     @Test
     fun testStory3_closeCameraReturnsToWelcome() {
-        launchSignedOut(cameraGranted = true)
+        launchSignedIn(cameraGranted = true)
         openCamera()
 
         tapLabel(CLOSE_CAMERA)
@@ -163,7 +163,7 @@ class Story3CameraNavigationTest {
 
     @Test
     fun testStory3_systemBackFromCameraReturnsToWelcome() {
-        launchSignedOut(cameraGranted = true)
+        launchSignedIn(cameraGranted = true)
         openCamera()
 
         composeTestRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -174,7 +174,7 @@ class Story3CameraNavigationTest {
 
     @Test
     fun testStory3_identifyOpensTheScanAndCancelKeepsThePhoto() {
-        launchSignedOut(cameraGranted = true)
+        launchSignedIn(cameraGranted = true)
         openCamera()
         tapLabel(TAKE_PHOTO)
         waitForText(ONE_PHOTO)

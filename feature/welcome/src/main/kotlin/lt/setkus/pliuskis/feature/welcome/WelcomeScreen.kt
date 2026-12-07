@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +41,8 @@ private val BrandIconSize = 22.dp
 @Composable
 internal fun WelcomeScreen(
     onScanPlant: () -> Unit,
-    onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     Box(
         modifier = modifier
@@ -57,7 +57,10 @@ internal fun WelcomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.screenMargin, vertical = Spacing.lg)
         ) {
-            Brand()
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Brand(modifier = Modifier.weight(1f))
+                actions()
+            }
             Spacer(modifier = Modifier.height(Spacing.lg))
             Illustration(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.height(Spacing.lg))
@@ -73,34 +76,23 @@ internal fun WelcomeScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(Spacing.xs))
-            Text(
-                text = stringResource(R.string.welcome_no_account),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
             Spacer(modifier = Modifier.height(Spacing.lg))
             PrimaryAction(
                 text = stringResource(R.string.welcome_scan),
                 onClick = onScanPlant,
                 icon = PliuskisIcons.Camera
             )
-            Spacer(modifier = Modifier.height(Spacing.xs))
-            TextButton(
-                onClick = onSignIn,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = Spacing.minTouchTarget)
-            ) {
-                Text(text = stringResource(R.string.welcome_sign_in), style = MaterialTheme.typography.labelLarge)
-            }
         }
     }
 }
 
 @Composable
-private fun Brand() {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+private fun Brand(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
         Icon(
             imageVector = PliuskisIcons.Plant,
             contentDescription = null,

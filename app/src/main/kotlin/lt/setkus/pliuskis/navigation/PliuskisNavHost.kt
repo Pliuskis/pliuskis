@@ -12,14 +12,14 @@ import lt.setkus.feature.control.ControlPane
 import lt.setkus.pliuskis.feature.camera.navigation.CAMERA_ROUTE
 import lt.setkus.pliuskis.feature.camera.navigation.cameraScreen
 import lt.setkus.pliuskis.feature.camera.navigation.navigateToCamera
-import lt.setkus.pliuskis.feature.devices.navigation.DEVICES_ROUTE_PATTERN
 import lt.setkus.pliuskis.feature.devices.navigation.devicesScreen
 import lt.setkus.pliuskis.feature.scan.navigation.SCAN_ROUTE
 import lt.setkus.pliuskis.feature.scan.navigation.navigateToScan
 import lt.setkus.pliuskis.feature.scan.navigation.scanGraph
-import lt.setkus.pliuskis.feature.signin.navigation.SIGN_IN_ROUTE
-import lt.setkus.pliuskis.feature.signin.navigation.signInScreen
+import lt.setkus.pliuskis.feature.signin.navigation.LANDING_ROUTE
+import lt.setkus.pliuskis.feature.signin.navigation.landingScreen
 import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
+import lt.setkus.pliuskis.feature.welcome.navigation.navigateToCameraExplainer
 import lt.setkus.pliuskis.feature.welcome.navigation.welcomeScreens
 import lt.setkus.pliuskis.scan.KeptScanEffects
 import lt.setkus.pliuskis.ui.PliuskisAppState
@@ -29,8 +29,8 @@ fun PliuskisNavHost(
     appState: PliuskisAppState,
     onShowSnackbar: suspend (String, String?) -> Boolean,
     modifier: Modifier = Modifier,
-    startDestination: String = DEVICES_ROUTE_PATTERN,
-    deviceListActions: @Composable RowScope.() -> Unit = {},
+    startDestination: String = LANDING_ROUTE,
+    accountActions: @Composable RowScope.(withMyDevices: Boolean) -> Unit = {},
 ) {
     val navController = appState.navController
     val scanStart = appState.scanStart
@@ -39,11 +39,12 @@ fun PliuskisNavHost(
         startDestination = startDestination,
         modifier = modifier,
     ) {
+        landingScreen()
         welcomeScreens(
             navController = navController,
-            onSignIn = { navController.navigate(SIGN_IN_ROUTE) },
             onOpenCamera = { navController.openCamera(startingPhoto = null) },
             onPhotoChosen = { photo -> navController.openCamera(startingPhoto = photo) },
+            homeActions = { accountActions(true) },
         )
         cameraScreen(
             onIdentify = { photos -> navController.navigateToScan(scanStart, photos) },
@@ -56,7 +57,6 @@ fun PliuskisNavHost(
             backGoesHome = { !navController.cameFromCamera() },
             keptScanEffects = { KeptScanEffects() },
         )
-        signInScreen()
         devicesScreen(
             detailPane = { deviceId, deviceName, showBack, onBack ->
                 ControlPane(
@@ -66,9 +66,13 @@ fun PliuskisNavHost(
                     onBackClick = onBack
                 )
             },
-            topBarActions = deviceListActions
+            topBarActions = { accountActions(false) }
         )
     }
+}
+
+fun NavHostController.startScan(cameraGranted: Boolean) {
+    if (cameraGranted) openCamera(startingPhoto = null) else navigateToCameraExplainer()
 }
 
 private fun NavHostController.openCamera(startingPhoto: Uri?) {

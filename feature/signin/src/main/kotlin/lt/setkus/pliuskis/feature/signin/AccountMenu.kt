@@ -16,15 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 
-/**
- * The "Account" icon button of the device list's top bar and its menu: "Sign out" and "Delete account". Deleting asks
- * for confirmation first ([AccountDeletionDialog]); this menu only starts it.
- */
 @Composable
 fun AccountMenu(
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier,
+    onMyDevices: (() -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box(modifier = modifier) {
@@ -32,6 +29,15 @@ fun AccountMenu(
             Icon(imageVector = PliuskisIcons.Account, contentDescription = stringResource(id = R.string.account_menu))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onMyDevices != null) {
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(id = R.string.account_my_devices)) },
+                    onClick = {
+                        expanded = false
+                        onMyDevices()
+                    }
+                )
+            }
             DropdownMenuItem(
                 text = { Text(text = stringResource(id = R.string.account_sign_out)) },
                 onClick = {

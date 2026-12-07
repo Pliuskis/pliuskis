@@ -33,7 +33,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val SCAN = "Scan a plant"
-private const val SIGN_IN = "Sign in"
 private const val EXPLAINER_TITLE = "Allow the camera to scan your plant"
 private const val ALLOW_CAMERA = "Allow camera"
 private const val CHOOSE_FROM_GALLERY = "Choose from gallery"
@@ -43,10 +42,8 @@ private const val BACK = "Back"
 
 private const val CAMERA_ENTRY = "test camera entry"
 private const val PHOTO_ENTRY = "test photo entry"
-private const val SIGN_IN_SCREEN = "test sign-in screen"
 private const val CAMERA_ROUTE = "test_camera"
 private const val PHOTO_ROUTE = "test_photo"
-private const val SIGN_IN_ROUTE = "test_sign_in"
 
 private val PICKED_PHOTO: Uri = Uri.parse("content://media/picker/0/test/1")
 
@@ -97,7 +94,6 @@ class Story2WelcomeFlowTest {
                     NavHost(navController = navController, startDestination = WELCOME_ROUTE) {
                         welcomeScreens(
                             navController = navController,
-                            onSignIn = { navController.navigate(SIGN_IN_ROUTE) },
                             onOpenCamera = { navController.navigate(CAMERA_ROUTE) },
                             onPhotoChosen = { uri ->
                                 chosenPhotos += uri
@@ -108,7 +104,6 @@ class Story2WelcomeFlowTest {
                         )
                         composable(CAMERA_ROUTE) { Text(CAMERA_ENTRY) }
                         composable(PHOTO_ROUTE) { Text(PHOTO_ENTRY) }
-                        composable(SIGN_IN_ROUTE) { Text(SIGN_IN_SCREEN) }
                     }
                 }
             }
@@ -189,7 +184,6 @@ class Story2WelcomeFlowTest {
         tapBack()
 
         assertShown(SCAN)
-        assertShown(SIGN_IN)
     }
 
     @Test
@@ -200,7 +194,6 @@ class Story2WelcomeFlowTest {
         tapBack()
 
         assertShown(SCAN)
-        assertShown(SIGN_IN)
     }
 
     @Test

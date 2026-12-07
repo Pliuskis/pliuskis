@@ -7,6 +7,7 @@ import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
@@ -25,19 +26,19 @@ internal const val CAMERA_DENIED_ROUTE = "camera_denied_route"
 @Suppress("LongParameterList")
 fun NavGraphBuilder.welcomeScreens(
     navController: NavController,
-    onSignIn: () -> Unit,
     onOpenCamera: () -> Unit,
     onPhotoChosen: (Uri) -> Unit,
     isCameraGranted: (Context) -> Boolean = ::hasCameraPermission,
     openSettings: (Context) -> Unit = ::openAppSettings,
+    homeActions: @Composable RowScope.() -> Unit = {},
 ) {
     composable(route = WELCOME_ROUTE) {
         val context = LocalContext.current
         WelcomeScreen(
             onScanPlant = {
-                if (isCameraGranted(context)) onOpenCamera() else navController.navigate(CAMERA_EXPLAINER_ROUTE)
+                if (isCameraGranted(context)) onOpenCamera() else navController.navigateToCameraExplainer()
             },
-            onSignIn = onSignIn
+            actions = homeActions
         )
     }
     composable(route = CAMERA_EXPLAINER_ROUTE) {
@@ -66,6 +67,10 @@ fun NavGraphBuilder.welcomeScreens(
             onBack = { navController.popBackStack() }
         )
     }
+}
+
+fun NavController.navigateToCameraExplainer() {
+    navigate(CAMERA_EXPLAINER_ROUTE)
 }
 
 @Composable

@@ -13,6 +13,7 @@ import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.scan.ScanRequest
 import lt.setkus.pliuskis.data.aws.FakeClock
 import lt.setkus.pliuskis.data.aws.InMemoryTokenStore
+import lt.setkus.pliuskis.data.aws.tokensOf
 
 private const val AC40_ACCESS_KEY_ID = "AKIDEXAMPLE"
 private const val AC40_SESSION_TOKEN = "SESSIONTOKEN"
@@ -22,7 +23,7 @@ private suspend fun sendAc40Scan(): RecordedScanRequest {
         clock = FakeClock(DEC_05_10_00_UTC),
         fixedCredentials = FakeCredentials(AC40_ACCESS_KEY_ID, TEST_SCAN_SECRET_KEY, AC40_SESSION_TOKEN),
     )
-    val repository = testScanRepository(backend, InMemoryTokenStore(initial = null), InMemoryGuestIdentityStore())
+    val repository = testScanRepository(backend, InMemoryTokenStore(tokensOf(SCAN_ID_TOKEN)))
     IdentifyPlantUseCase(repository)(ScanRequest(photos = listOf(JPEG_PHOTO))).first()
     backend.scanRequests.size shouldBe 1
     return backend.scanRequests.single()

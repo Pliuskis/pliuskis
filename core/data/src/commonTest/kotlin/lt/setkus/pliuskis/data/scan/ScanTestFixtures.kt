@@ -207,17 +207,6 @@ class FakeScanBackend(
     }
 }
 
-class InMemoryGuestIdentityStore(initial: String? = null) : GuestIdentityStore {
-    var stored: String? = initial
-        private set
-
-    override fun read(): String? = stored
-
-    override fun write(identityId: String) {
-        stored = identityId
-    }
-}
-
 fun testScanApiSettings(): ScanApiSettings = ScanApiSettings(
     apiUrl = SCAN_API_URL,
     region = SCAN_REGION,
@@ -228,13 +217,11 @@ fun testScanApiSettings(): ScanApiSettings = ScanApiSettings(
 fun testScanRepository(
     backend: FakeScanBackend,
     tokenStore: TokenStore,
-    guestStore: GuestIdentityStore,
     settings: ScanApiSettings = testScanApiSettings(),
 ): ScanRepository = ScanApiRepository(
     settings = settings,
     http = HttpClient(backend.engine),
     tokenStore = tokenStore,
-    guestIdentityStore = guestStore,
     now = backend.clock::now,
 )
 

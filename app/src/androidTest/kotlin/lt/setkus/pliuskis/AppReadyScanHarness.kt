@@ -30,7 +30,7 @@ internal class AppReadyScanHarness(private val rule: ComposeTestRule) {
 
     init {
         val authenticator = AppFakeAuthenticator()
-        val tokenStore = AppInMemoryTokenStore(initial = null)
+        val tokenStore = AppInMemoryTokenStore(initial = APP_TEST_TOKENS)
         val camera = AppSequencedCameraCapture()
         loadKoinModules(
             listOf(

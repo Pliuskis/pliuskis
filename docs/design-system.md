@@ -1,5 +1,5 @@
 # Pliuškis Flora design system
-**Last verified**: 2026-12-05
+**Last verified**: 2026-12-07
 **Scope**: the visual language of both apps: colors, type, shape, spacing, icons, layout and components. On Android it
 lives in `core/designsystem` (Material 3, Compose material3 1.3, adaptive 1.1). On iOS it lives in
 `iosApp/iosApp/Flora.swift` and the asset catalog's color sets (SwiftUI, Liquid Glass on iOS 26). The section after
@@ -86,6 +86,12 @@ The same 4/8 scale on both platforms: `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24
   and `lock`, and draw camera-off as `camera` with a slash (SF Symbols has no crossed-out camera).
   The scan result screens use `checkmark`, `sun.max`, `arrow.up.left.and.arrow.down.right`, `leaf`, `camera`,
   `magnifyingglass` and `chevron.left`/`chevron.right`.
+- **Brand:** the brand mark is Android's `PliuskisIcons.Plant` (Material Rounded "Eco"). iOS draws the same path from
+  the `PlantIcon` image set (SVG, template) in the brand row (22) and the illustration (96) of the landing screen and
+  the signed-in home; elsewhere iOS keeps the SF Symbols above. The app icon is the same on both: Android's adaptive
+  icon (`ic_launcher_background`, a `#3A8050` to `#1F4D2D` gradient; `ic_launcher_foreground`, a soft circle and the
+  `#F3FBF0` leaf; `ic_launcher_monochrome` for themed icons) and on iOS `AppIcon.png` (1024, opaque), the same layers
+  cut to the adaptive icon's visible 72 dp. Change both together.
 - On both, an icon is decorative (no label) when text next to it says the same thing.
 
 ## Liquid Glass (iOS 26)

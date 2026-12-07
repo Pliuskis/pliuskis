@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -41,7 +42,9 @@ import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.signin.AccountDeletionDialog
 import lt.setkus.pliuskis.feature.signin.AccountMenu
+import lt.setkus.pliuskis.feature.welcome.hasCameraPermission
 import lt.setkus.pliuskis.navigation.PliuskisNavHost
+import lt.setkus.pliuskis.navigation.startScan
 import lt.setkus.pliuskis.notification.ReadyScanOpening
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -85,10 +88,11 @@ fun PliuskisApp(
                         },
                         modifier = if (isOffline) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
                         startDestination = startDestination,
-                        deviceListActions = {
+                        accountActions = { withMyDevices ->
                             AccountMenu(
                                 onSignOut = sessionViewModel::signOut,
-                                onDeleteAccount = sessionViewModel::requestAccountDeletion
+                                onDeleteAccount = sessionViewModel::requestAccountDeletion,
+                                onMyDevices = if (withMyDevices) appState::openMyDevices else null
                             )
                         }
                     )
@@ -113,11 +117,14 @@ fun PliuskisApp(
 
 @Composable
 private fun ScreenForSession(appState: PliuskisAppState, session: SessionState) {
+    val context = LocalContext.current
     var shownDestination by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(session) {
         val destination = appState.destinationFor(session)
         if (shownDestination != destination) {
-            appState.showScreenFor(session)
+            appState.showScreenFor(session) {
+                appState.navController.startScan(cameraGranted = hasCameraPermission(context))
+            }
             shownDestination = destination
         }
     }

@@ -1,5 +1,5 @@
 # Kept scans: keep a scan on the phone and send it when online
-**Last verified**: 2026-12-07 (scan_progress_offline_queue / PLIUS-167, shared kept scans, iOS and Android)
+**Last verified**: 2026-12-07 (scan_progress_offline_queue / PLIUS-167, shared kept scans, iOS and Android; sign_in_before_scanning / PLIUS-187, the start screens)
 **Scope**: when a scan is kept, the kept-scan store on Android and iOS, the shared sending (order, waits, ready
 results), the "result ready" announcement and opening a ready result; on each platform the background sending, the
 notification permission, the notification and its tap, and the cold start.
@@ -84,7 +84,7 @@ the file store, the connectivity and the clock. The UI state holds meanings only
    (and in the list) in the foreground too.
 5. **The tap**: the delegate hands the scan ID to `KeptScanApp.taps` (`ReadyScanTaps`); `LiveSession`'s
    `ReadyScanCoordinator` opens it with `ReadyScans.open(scanId)` and shows it in a full-screen cover over the start
-   screen (welcome or the device list): a `WelcomeFlow` with the ready result as its root (`readyRoot`). "Close"
+   screen (the landing screen or the signed-in home): a `WelcomeFlow` with the ready result as its root (`readyRoot`). "Close"
    (leading) leaves it; "Back to camera" (trailing, a camera icon) and "Retake photo" open an empty camera in the
    cover; closing that camera, or "Back to home" of a kept scan, leaves the cover. A tap for a result already shown
    finds nothing and the start screen stays.

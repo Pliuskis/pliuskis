@@ -31,7 +31,6 @@ enum WelcomeRoute: Hashable {
     case camera
     case scan
     case scanStep(ScanRoute)
-    case signIn
 }
 
 enum CameraAccessRule {
@@ -58,23 +57,48 @@ enum AppSettings {
     }
 }
 
-struct WelcomeFlow<SignIn: View>: View {
+struct WelcomeFlow: View {
     let cameraAccess: CameraAccess
-    var openSettings: (() -> Void)?
-    var makeCamera: () -> CameraSource = { SystemCamera() }
-    var gallery: CameraGallery = .system
-    var makeScan: () -> ScanViewModel = { SharedEntryPointKt.createScanViewModel() }
-    var readyRoot: ScanViewModel?
-    var onLeave: () -> Void = {}
-    var onScanKept: () -> Void = {}
-    @ViewBuilder let signIn: () -> SignIn
+    let account: AccountActions?
+    let openSettings: (() -> Void)?
+    let makeCamera: () -> CameraSource
+    let gallery: CameraGallery
+    let makeScan: () -> ScanViewModel
+    let readyRoot: ScanViewModel?
+    let onLeave: () -> Void
+    let onScanKept: () -> Void
 
     @Environment(\.openURL) private var openURL
     @StateObject private var owner = IosViewModelStoreOwner()
-    @State private var path: [WelcomeRoute] = []
+    @State private var path: [WelcomeRoute]
     @State private var pickingPhoto = false
     @State private var photo: PhotosPickerItem?
     @State private var startingPhoto: PhotosPickerItem?
+
+    init(
+        cameraAccess: CameraAccess,
+        account: AccountActions? = nil,
+        startsScanning: Bool = false,
+        openSettings: (() -> Void)? = nil,
+        makeCamera: @escaping () -> CameraSource = { SystemCamera() },
+        gallery: CameraGallery = .system,
+        makeScan: @escaping () -> ScanViewModel = { SharedEntryPointKt.createScanViewModel() },
+        readyRoot: ScanViewModel? = nil,
+        onLeave: @escaping () -> Void = {},
+        onScanKept: @escaping () -> Void = {}
+    ) {
+        self.cameraAccess = cameraAccess
+        self.account = account
+        self.openSettings = openSettings
+        self.makeCamera = makeCamera
+        self.gallery = gallery
+        self.makeScan = makeScan
+        self.readyRoot = readyRoot
+        self.onLeave = onLeave
+        self.onScanKept = onScanKept
+        let scanRoute = CameraAccessRule.routeForScan(cameraAccess.authorization())
+        _path = State(initialValue: startsScanning ? [scanRoute] : [])
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -116,8 +140,8 @@ struct WelcomeFlow<SignIn: View>: View {
             )
         } else {
             WelcomeScreen(
-                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] },
-                onSignIn: { path = [.signIn] }
+                account: account,
+                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] }
             )
         }
     }
@@ -151,8 +175,6 @@ struct WelcomeFlow<SignIn: View>: View {
             )
         case .scanStep(let step):
             ScanRouteScreen(route: step)
-        case .signIn:
-            signIn()
         }
     }
 

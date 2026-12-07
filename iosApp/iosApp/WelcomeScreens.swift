@@ -1,15 +1,30 @@
 import SwiftUI
 
 struct WelcomeScreen: View {
+    let account: AccountActions?
     let onScanPlant: () -> Void
-    let onSignIn: () -> Void
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Flora.Spacing.lg) {
-                Label("Pliuškis", systemImage: "leaf")
-                    .font(.headline)
+                HStack {
+                    HStack(spacing: Flora.Spacing.xs) {
+                        Image("PlantIcon")
+                            .resizable()
+                            .frame(width: 22, height: 22)
+                            .accessibilityHidden(true)
+                        Text("Pliuškis")
+                            .font(.headline)
+                    }
                     .foregroundStyle(Flora.leaf)
+                    Spacer()
+                    if let account {
+                        AccountMenu(actions: account)
+                            .labelStyle(.iconOnly)
+                            .font(.title2)
+                            .tint(Flora.leaf)
+                    }
+                }
                 illustration
                 VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
                     Text("Find out what your plant needs")
@@ -18,16 +33,9 @@ struct WelcomeScreen: View {
                     Text("Take a photo of any houseplant. We'll name it and show you simple care steps.")
                         .font(.body)
                         .foregroundStyle(.secondary)
-                    Text("No account needed.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
                 }
-                VStack(spacing: Flora.Spacing.xs) {
-                    PrimaryActionButton(title: "Scan a plant", systemImage: "camera", action: onScanPlant)
-                        .accessibilityIdentifier("welcome.scan")
-                    SecondaryActionButton(title: "Sign in", action: onSignIn)
-                        .accessibilityIdentifier("welcome.signIn")
-                }
+                PrimaryActionButton(title: "Scan a plant", systemImage: "camera", action: onScanPlant)
+                    .accessibilityIdentifier("welcome.scan")
             }
             .padding(.horizontal, Flora.Spacing.md)
             .padding(.vertical, Flora.Spacing.lg)
@@ -46,8 +54,9 @@ struct WelcomeScreen: View {
             .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 80))
+                Image("PlantIcon")
+                    .resizable()
+                    .frame(width: 96, height: 96)
                     .foregroundStyle(Flora.leaf)
             }
             .accessibilityElement()

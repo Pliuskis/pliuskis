@@ -1,7 +1,8 @@
 # Guided plant camera
-**Last verified**: 2026-12-06 (guided_plant_camera / PLIUS-94, shared camera logic; PLIUS-96, photo processing; PLIUS-95, iOS camera; PLIUS-164, Android camera; scan_progress_offline_queue / PLIUS-97, outcomes recorded by the scan; PLIUS-167, kept scans; PLIUS-97, iOS scan connected; PLIUS-97, Android scan connected)
+**Last verified**: 2026-12-06 (guided_plant_camera / PLIUS-94, shared camera logic; PLIUS-96, photo processing; PLIUS-95, iOS camera; PLIUS-164, Android camera; scan_progress_offline_queue / PLIUS-97, outcomes recorded by the scan; PLIUS-167, kept scans; PLIUS-97, iOS scan connected; PLIUS-97, Android scan connected; sign_in_before_scanning STORY-1 / PLIUS-187: the camera is reachable only when signed in)
 **Scope**: the guided camera's shared state (guide, up to 3 photos, flash, Identify, failed-scan tips) for Android and
-iOS, and its two seams with identification (PLIUS-98).
+iOS, and its two seams with identification (PLIUS-98). The camera is reachable only when signed in (see
+[first-launch.md](first-launch.md)).
 
 ## Summary
 A plant owner frames a plant with a guide ("Whole plant" or "Leaf"), takes or chooses up to 3 photos of it, turns the
@@ -114,14 +115,14 @@ is off", "You can still choose photos from your gallery.", no shutter and no fla
    picker filtered to images. A cancelled pick changes nothing.
 6. **Navigation.** `cameraScreen(onIdentify, onClose)` and `navigateToCamera(startingPhoto)`
    (`navigation/CameraNavigation.kt`) register `CAMERA_ROUTE` with an optional `photo` argument (the chosen photo's
-   `Uri`), loaded once as photo 1. `PliuskisNavHost` opens it from welcome's "Scan a plant" and "Allow camera", and
-   from a photo chosen on the explainer or the denied screen, over welcome (`popUpTo(WELCOME_ROUTE)`), so "Close
-   camera" and the system Back return to welcome. `onIdentify` is connected: `PliuskisNavHost` hands the photos, in
-   thumbnail order, to the scan (`navigateToScan`, `scanGraph`, see [plant-identification.md](plant-identification.md),
-   Android scan screens), which shows the Analysing screen, or the kept-scan screen when offline. The identify
-   placeholder (`IDENTIFY_PLACEHOLDER_ROUTE`, "Coming soon") is gone. "Cancel" and the system Back on Analysing return
-   to the camera with its photos kept; a result's outcome clears them; "Back to home" on the kept scan returns to
-   welcome.
+   `Uri`), loaded once as photo 1. `PliuskisNavHost` opens it from the signed-in home's "Scan a plant", "Allow
+   camera", a photo chosen on the explainer or the denied screen, and right after a first sign-in with camera access
+   (`startScan`), always over the home (`popUpTo(WELCOME_ROUTE)`), so "Close camera" and the system Back return to the
+   home. The landing screen has no way to it, and signing out while it is open leaves only the landing screen.
+   `onIdentify` is connected: `PliuskisNavHost` hands the photos, in thumbnail order, to the scan (`navigateToScan`,
+   `scanGraph`, see [plant-identification.md](plant-identification.md), Android scan screens), which shows the
+   Analysing screen, or the kept-scan screen when offline. "Cancel" and the system Back on Analysing return to the
+   camera with its photos kept; a result's outcome clears them; "Back to home" on the kept scan returns to the home.
 
 ## iOS camera
 `CameraScreen` (`iosApp/iosApp/CameraScreen.swift`, SwiftUI) draws the shared state with the same words as Android:
@@ -146,12 +147,14 @@ photos from your gallery.", no shutter and no flash button).
 4. **Gallery.** `CameraGallery.system` presents `photosPicker(matching: .images)` (one photo per pick, no photo
    library usage description and no library access); a cancelled pick changes nothing. UI tests pass a
    `CameraGallery(pick:)` that answers without the system picker.
-5. **Navigation.** `WelcomeFlow` shows the camera for `WelcomeRoute.camera` (it replaced `.scanEntry`). A photo
-   chosen on the explainer or the denied screen is passed as `startingPhoto` and loaded once as photo 1. "Close
-   camera" and the back swipe return to welcome and drop the photos. `onIdentify` is connected: it starts a scan of
-   the photos in thumbnail order and pushes `WelcomeRoute.scan` (the Analysing screen, or the kept-scan screen when
-   offline; see [plant-identification.md](plant-identification.md), iOS scan screens). The identify placeholder is
-   gone. Cancel and the back swipe return to the camera with its photos kept; a result's outcome clears them.
+5. **Navigation.** The signed-in `WelcomeFlow` shows the camera for `WelcomeRoute.camera` (it replaced `.scanEntry`),
+   from "Scan a plant", "Allow camera", or at once after a first sign-in with camera access (`startsScanning`). A
+   photo chosen on the explainer or the denied screen is passed as `startingPhoto` and loaded once as photo 1. "Close
+   camera" and the back swipe return to the home and drop the photos. Signed out, `LiveSession` shows only the
+   landing screen. `onIdentify` is connected: it starts a scan of the photos in thumbnail order and pushes
+   `WelcomeRoute.scan` (the Analysing screen, or the kept-scan screen when offline; see
+   [plant-identification.md](plant-identification.md), iOS scan screens). Cancel and the back swipe return to the
+   camera with its photos kept; a result's outcome clears them.
 6. **Tips.** The sheet follows `tipsVisible` while the camera is the visible screen, so it opens when the camera
    comes back after the second failed scan; "Try again", or swiping it down, calls `dismissTips()`.
 
