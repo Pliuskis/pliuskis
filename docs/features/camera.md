@@ -1,5 +1,5 @@
 # Guided plant camera
-**Last verified**: 2026-12-06 (guided_plant_camera / PLIUS-94, shared camera logic; PLIUS-96, photo processing; PLIUS-95, iOS camera; PLIUS-164, Android camera); 2026-12-06 (sign_in_before_scanning STORY-1 / PLIUS-187: the camera is reachable only when signed in)
+**Last verified**: 2026-12-06 (guided_plant_camera / PLIUS-94, shared camera logic; PLIUS-96, photo processing; PLIUS-95, iOS camera; PLIUS-164, Android camera; scan_progress_offline_queue / PLIUS-97, outcomes recorded by the scan; PLIUS-167, kept scans; PLIUS-97, iOS scan connected; PLIUS-97, Android scan connected; sign_in_before_scanning STORY-1 / PLIUS-187: the camera is reachable only when signed in)
 **Scope**: the guided camera's shared state (guide, up to 3 photos, flash, Identify, failed-scan tips) for Android and
 iOS, and its two seams with identification (PLIUS-98). The camera is reachable only when signed in (see
 [first-launch.md](first-launch.md)).
@@ -29,7 +29,10 @@ first), so the camera hands them over as they are.
    is what PLIUS-98's `ScanViewModel.scan(photos)` accepts.
 4. **Outcome input, `ScanAttempts.record(ScanAttemptOutcome)`.** One `ScanAttempts` for the app run (Koin `single`)
    counts failed scans in a row and says whether tips are waiting. Every open `CameraViewModel` combines its own
-   contents with it. `dismissTips()` ("Try again") hides the tips without changing the count.
+   contents with it. `dismissTips()` ("Try again") hides the tips without changing the count. The outcomes are
+   recorded by the scan: `ScanViewModel` gets the same `ScanAttempts` and records one outcome for every scan that
+   ends, with the table below; a cancelled scan records nothing (see
+   [plant-identification.md](plant-identification.md)).
 5. **Swift.** `shared` (iosMain, `CameraEntryPoint.kt`) gives `createCameraViewModel()`,
    `createCameraViewModel(startingPhoto:)`, `scanAttempts()` (the app's one `ScanAttempts`), `toByteArray(data:)`
    (a Swift `Data` to a Kotlin `ByteArray`), `toData(bytes:)` (back) and `processPhoto(data:)` (the photo processing
@@ -40,7 +43,7 @@ first), so the camera hands them over as they are.
 | `IDENTIFIED` | `Identified`, `LowConfidence` | reset to 0, tips hidden | cleared |
 | `NO_PLANT_FOUND` | `NoPlantFound` | +1 | cleared |
 | `FAILED` | `Error` (any reason) | +1 | cleared |
-| `OFFLINE` | `QueuedOffline` | unchanged | kept |
+| `OFFLINE` | `Kept` (offline or unavailable, see [scan-queue.md](scan-queue.md)) | unchanged | kept |
 
 Tips appear whenever `NO_PLANT_FOUND` or `FAILED` brings the count to 2 or more.
 
@@ -115,9 +118,11 @@ is off", "You can still choose photos from your gallery.", no shutter and no fla
    `Uri`), loaded once as photo 1. `PliuskisNavHost` opens it from the signed-in home's "Scan a plant", "Allow
    camera", a photo chosen on the explainer or the denied screen, and right after a first sign-in with camera access
    (`startScan`), always over the home (`popUpTo(WELCOME_ROUTE)`), so "Close camera" and the system Back return to the
-   home. The landing screen has no way to it, and signing out while it is open leaves only the landing screen. Until PLIUS-98 connects `onIdentify`, the app wires it to
-   `IDENTIFY_PLACEHOLDER_ROUTE` (`app/.../scan/IdentifyPlaceholderScreen.kt`: "Coming soon", "Pliuškis will name your
-   plant here.", "Back"), whose Back returns to the camera with its photos kept.
+   home. The landing screen has no way to it, and signing out while it is open leaves only the landing screen.
+   `onIdentify` is connected: `PliuskisNavHost` hands the photos, in thumbnail order, to the scan (`navigateToScan`,
+   `scanGraph`, see [plant-identification.md](plant-identification.md), Android scan screens), which shows the
+   Analysing screen, or the kept-scan screen when offline. "Cancel" and the system Back on Analysing return to the
+   camera with its photos kept; a result's outcome clears them; "Back to home" on the kept scan returns to the home.
 
 ## iOS camera
 `CameraScreen` (`iosApp/iosApp/CameraScreen.swift`, SwiftUI) draws the shared state with the same words as Android:
@@ -146,10 +151,12 @@ photos from your gallery.", no shutter and no flash button).
    from "Scan a plant", "Allow camera", or at once after a first sign-in with camera access (`startsScanning`). A
    photo chosen on the explainer or the denied screen is passed as `startingPhoto` and loaded once as photo 1. "Close
    camera" and the back swipe return to the home and drop the photos. Signed out, `LiveSession` shows only the
-   landing screen. `onIdentify` pushes
-   `WelcomeRoute.identifyPlaceholder` (`IdentifyPlaceholderScreen`: "Coming soon", "Pliuškis will name your plant
-   here.", "Back"), whose Back returns to the camera with its photos kept, until PLIUS-98 connects `onIdentify`.
-6. **Tips.** The sheet follows `tipsVisible`; "Try again", or swiping it down, calls `dismissTips()`.
+   landing screen. `onIdentify` is connected: it starts a scan of the photos in thumbnail order and pushes
+   `WelcomeRoute.scan` (the Analysing screen, or the kept-scan screen when offline; see
+   [plant-identification.md](plant-identification.md), iOS scan screens). Cancel and the back swipe return to the
+   camera with its photos kept; a result's outcome clears them.
+6. **Tips.** The sheet follows `tipsVisible` while the camera is the visible screen, so it opens when the camera
+   comes back after the second failed scan; "Try again", or swiping it down, calls `dismissTips()`.
 
 ## Key files
 - `core/presentation/src/commonMain/.../camera/CameraViewModel.kt`, `CameraUiState.kt` (`GuideMode`, `FlashMode`,
@@ -164,17 +171,16 @@ photos from your gallery.", no shutter and no flash button).
 - Android: `feature/camera/src/main/kotlin/.../feature/camera/`: `CameraScreen.kt` (`CameraScreen`, the control
   panel), `Viewfinder.kt`, `GuideFrame.kt`, `PhotoStrip.kt`, `TipsSheet.kt`, `CameraIcons.kt`, `CameraRoute.kt`,
   `PhotoIntake.kt`, `CameraCapture.kt`, `CameraXCapture.kt`, `CameraModule.kt` (`cameraModule`, loaded in
-  `MyApplication`), `navigation/CameraNavigation.kt`; `app/.../navigation/PliuskisNavHost.kt`,
-  `app/.../scan/IdentifyPlaceholderScreen.kt`; CameraX versions under `androidxCamera` in `gradle/libs.versions.toml`
+  `MyApplication`), `navigation/CameraNavigation.kt`; `app/.../navigation/PliuskisNavHost.kt`; CameraX versions under `androidxCamera` in `gradle/libs.versions.toml`
 - Android tests: `Story3CameraScreenSnapshotTest` (`feature/camera` test, Paparazzi, 7 goldens),
   `Story3CameraScreenTest` and `Story3CameraRotationTest` (`feature/camera` androidTest, with `CameraTestFakes.kt`:
   `FakeCameraCapture` returns fixture JPEGs and records the flash of each shot, `FakePhotoPickerRegistry` answers the
   picker with a `file://` fixture or a cancel), `Story3CameraNavigationTest` and `Story3CameraAppPermissionsTest`
   (`app` androidTest, with `AppCameraFakes.kt`: the app's `CameraCapture` is replaced through Koin, the camera
   permission through a `ContextWrapper` in `LocalContext`)
-- iOS: `iosApp/iosApp/CameraScreen.swift` (`CameraScreen`, `CameraTipsSheet`, `IdentifyPlaceholderScreen`),
+- iOS: `iosApp/iosApp/CameraScreen.swift` (`CameraScreen`, `CameraTipsSheet`),
   `CameraModel.swift` (`CameraSource`, `CameraGallery`, `CameraModel`), `SystemCamera.swift` (`SystemCamera`,
-  `CameraPreview`), `BackSwipe.swift`, `WelcomeFlow.swift` (`WelcomeRoute.camera`, `.identifyPlaceholder`);
+  `CameraPreview`), `BackSwipe.swift`, `WelcomeFlow.swift` (`WelcomeRoute.camera`, `.scan`);
   `processPhoto(data:)` and `toData(bytes:)` in `shared/src/iosMain/.../shared/CameraEntryPoint.kt`
 - iOS tests: `Story4CameraHandoffTests` (`iosAppTests`), `Story4CameraScreenUITests` and
   `Story4CameraNavigationUITests` (`iosAppUITests`), with the `UITestScenario` cases `cameraEmpty`, `cameraLeaf`,
@@ -193,9 +199,8 @@ photos from your gallery.", no shutter and no flash button).
   starts from an empty list. So a camera never misses a clear, whenever it starts collecting.
 - **"Try again" then `OFFLINE` shows nothing.** `OFFLINE` changes neither the count nor the tips; the next failed
   outcome shows them again because the count is still 2 or more.
-- **Names are binding.** `onIdentify` and `ScanAttempts.record(ScanAttemptOutcome)` are the seams PLIUS-98 connects
-  to. This feature never creates or changes `ScanViewModel`, `ScanState` or `feature/scan`; whichever of the two lands
-  second maps each terminal `ScanState` to one outcome with the table above.
+- **Names are binding.** `onIdentify` and `ScanAttempts.record(ScanAttemptOutcome)` are the seams the scan connects
+  to. `ScanViewModel` maps each terminal `ScanState` to one outcome with the table above and records it.
 - **Flash per photo.** The flash state is read by the platform's capture at the moment of each shot; gallery photos
   are not affected.
 - **Android: the `CAMERA` permission is declared once, in `feature/welcome`.** `feature/camera` declares no
@@ -205,6 +210,6 @@ photos from your gallery.", no shutter and no flash button).
   compileSdk, which Paparazzi 1.x can't use (see [testing.md](../testing.md)).
 - **Android emulator: no flash unit.** The API 29 emulator's cameras (back `virtualscene`, front `emulated`) report no
   flash unit, so the live camera there shows no flash button; the flash toggle is covered with the fake camera.
-- **iOS back swipe on a camera without a navigation bar.** The camera and the identify placeholder hide the
-  navigation bar, which turns off the system back swipe. `keepsBackSwipe()` (`BackSwipe.swift`) takes over the pop
+- **iOS back swipe on a camera without a navigation bar.** The camera and the scan screens hide the
+  navigation bar's back button, which turns off the system back swipe. `keepsBackSwipe()` (`BackSwipe.swift`) takes over the pop
   gesture's delegate only while such a screen is shown and gives it back when it goes.

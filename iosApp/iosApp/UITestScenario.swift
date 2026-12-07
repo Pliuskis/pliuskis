@@ -39,7 +39,12 @@ enum UITestScenario: String {
     case scanNoPlant
     case scanGardenPlant
     case scanQueuedOffline
+    case scanKeptUnavailable
     case scanError
+    case scanFlowOnline
+    case scanFlowOffline
+    case readyScanNotification
+    case readyScanColdStart
 
     static func fromLaunchArguments(_ defaults: UserDefaults = .standard) -> UITestScenario? {
         defaults.string(forKey: "uiTestScenario").flatMap(UITestScenario.init(rawValue:))
@@ -68,7 +73,9 @@ enum UITestScenario: String {
              .landingSignInFails, .signedInStartCameraGranted, .signedInLive, .welcomeCameraNotDetermined,
              .welcomeCameraRefused, .welcomeCameraGranted, .cameraEmpty, .cameraLeaf, .cameraTwoPhotos,
              .cameraThreePhotos, .cameraFlashOn, .cameraTips, .cameraUnavailableOnePhoto, .cameraGalleryCancelled,
-             .scanConfident, .scanLowConfidence, .scanNoPlant, .scanGardenPlant, .scanQueuedOffline, .scanError:
+             .scanConfident, .scanLowConfidence, .scanNoPlant, .scanGardenPlant, .scanQueuedOffline,
+             .scanKeptUnavailable, .scanError, .scanFlowOnline, .scanFlowOffline, .readyScanNotification,
+             .readyScanColdStart:
             DevicesListScreenStateLoading.shared
         }
     }
@@ -159,8 +166,26 @@ enum UITestScenario: String {
         case .scanLowConfidence: ScanFixtures.lowConfidence
         case .scanNoPlant: ScanFixtures.noPlant
         case .scanGardenPlant: ScanFixtures.gardenPlant
-        case .scanQueuedOffline: ScanStateQueuedOffline(photos: [ScanFixtures.photo])
+        case .scanQueuedOffline: ScanStateKept(variant: .offline, photoCount: 1, firstPhoto: ScanFixtures.photo)
+        case .scanKeptUnavailable:
+            ScanStateKept(variant: .unavailable, photoCount: 1, firstPhoto: ScanFixtures.photo)
         case .scanError: ScanStateError(photos: [ScanFixtures.photo], reason: .failed)
+        default: nil
+        }
+    }
+
+    var scanFlowOnline: Bool? {
+        switch self {
+        case .scanFlowOnline: true
+        case .scanFlowOffline: false
+        default: nil
+        }
+    }
+
+    var readyScanColdStart: Bool? {
+        switch self {
+        case .readyScanNotification: false
+        case .readyScanColdStart: true
         default: nil
         }
     }
@@ -219,6 +244,8 @@ enum UITestScenario: String {
 final class UITestScenarioRecorder {
     var retryCount = 0
     var retakeCount = 0
+    var homeCount = 0
+    var requestPhotos: [Int] = []
     var waterCount = 0
     var controlClearedCount = 0
     var controlStep = 0
@@ -311,6 +338,10 @@ struct UITestScenarioView: View {
             UITestCameraScenarioView(scenario: scenario)
         } else if let cameraAccess = scenario.cameraAccess {
             UITestWelcomeScenarioView(cameraAccess: cameraAccess)
+        } else if let online = scenario.scanFlowOnline {
+            UITestScanFlowScenarioView(online: online)
+        } else if let coldStart = scenario.readyScanColdStart {
+            UITestReadyScanScenarioView(coldStart: coldStart)
         } else if let scanState = scenario.scanState {
             UITestScanScenarioView(fixture: scanState)
         } else if scenario == .signedInLive {
@@ -466,6 +497,7 @@ private struct UITestScanScenarioView: View {
                 state = ScanStateCapturing.shared
             },
             onRetry: { recorder.retryCount += 1 },
+            onHome: { recorder.homeCount += 1 },
             confirm: { ScanFixtures.confirm(state) },
             choose: { ScanFixtures.choose(state, speciesId: $0) }
         )
@@ -475,11 +507,143 @@ private struct UITestScanScenarioView: View {
                     .accessibilityIdentifier("uiTestScenario.retakeCount")
                 Text("\(recorder.retryCount)")
                     .accessibilityIdentifier("uiTestScenario.retryCount")
+                Text("\(recorder.homeCount)")
+                    .accessibilityIdentifier("uiTestScenario.homeCount")
                 Spacer()
             }
             .font(.caption)
             .padding(.horizontal)
             .background(.bar)
+        }
+    }
+}
+
+private struct UITestScanFlowScenarioView: View {
+    @State private var recorder: UITestScenarioRecorder
+    @State private var camera = UITestFakeCamera(isAvailable: true)
+    @State private var gallery = UITestFakeGallery(cancels: false)
+    @State private var scan: ScriptedScan
+
+    init(online: Bool) {
+        let recorder = UITestScenarioRecorder()
+        _recorder = State(initialValue: recorder)
+        _scan = State(initialValue: ScriptedScan(online: online) { photoCount in
+            recorder.requestPhotos.append(Int(truncating: photoCount))
+        })
+    }
+
+    var body: some View {
+        let fakeCamera = camera
+        let scriptedScan = scan
+        WelcomeFlow(
+            cameraAccess: FakeCameraAccess(status: .authorized, grants: true),
+            makeCamera: { fakeCamera },
+            gallery: gallery.gallery,
+            makeScan: { scriptedScan.createViewModel() }
+        )
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Text("\(recorder.requestPhotos.count)")
+                    .accessibilityIdentifier("uiTestScenario.requestCount")
+                Text(recorder.requestPhotos.map(String.init).joined(separator: ","))
+                    .accessibilityIdentifier("uiTestScenario.requestPhotos")
+                Spacer()
+                Button("Sent") { scan.photosSent() }
+                    .accessibilityIdentifier("uiTestScenario.photosSent")
+                Button("Plant") { scan.answerIdentified(candidates: [ScanFixtures.sureMonstera]) }
+                    .accessibilityIdentifier("uiTestScenario.answerIdentified")
+                Button("No plant") { scan.answerNoPlant() }
+                    .accessibilityIdentifier("uiTestScenario.answerNoPlant")
+                Button("503") { scan.answerUnavailable() }
+                    .accessibilityIdentifier("uiTestScenario.answerUnavailable")
+            }
+            .font(.caption)
+            .padding(.horizontal)
+            .background(.bar)
+        }
+    }
+}
+
+private struct UITestReadyScanScenarioView: View {
+    let coldStart: Bool
+
+    @StateObject private var coordinator: ReadyScanCoordinator
+    @StateObject private var taps = ReadyScanTaps()
+    @State private var scripted: ScriptedReadyScans
+    @State private var camera = UITestFakeCamera(isAvailable: true)
+    @State private var gallery = UITestFakeGallery(cancels: false)
+    @State private var seededScanId: String?
+    @State private var started = false
+
+    init(coldStart: Bool) {
+        self.coldStart = coldStart
+        let scripted = coldStart
+            ? ScriptedReadyScans.companion.inFolder(name: "ui-test-ready-scans")
+            : ScriptedReadyScans.companion.inMemory()
+        _scripted = State(initialValue: scripted)
+        _coordinator = StateObject(wrappedValue: ReadyScanCoordinator(scans: scripted.readyScans))
+    }
+
+    var body: some View {
+        ZStack {
+            if started {
+                welcome(readyRoot: nil, onLeave: {})
+                    .safeAreaInset(edge: .bottom) {
+                        HStack {
+                            Spacer()
+                            if let seededScanId {
+                                Button("Tap notification") {
+                                    KeptScanNotificationDelegate(taps: taps)
+                                        .handleTap(userInfo: [KeptScanNotifications.scanIdKey: seededScanId])
+                                }
+                                .accessibilityIdentifier("uiTestScenario.deliverNotificationTap")
+                            }
+                        }
+                        .font(.caption)
+                        .padding(.horizontal)
+                        .background(.bar)
+                    }
+            }
+        }
+        .readyScanCover(coordinator, taps: taps) { scan, leave in
+            welcome(readyRoot: scan, onLeave: leave)
+        }
+        .task {
+            await start()
+        }
+    }
+
+    private func welcome(readyRoot: ScanViewModel?, onLeave: @escaping () -> Void) -> some View {
+        let fakeCamera = camera
+        return WelcomeFlow(
+            cameraAccess: FakeCameraAccess(status: .authorized, grants: true),
+            makeCamera: { fakeCamera },
+            gallery: gallery.gallery,
+            readyRoot: readyRoot,
+            onLeave: onLeave
+        )
+    }
+
+    private func start() async {
+        if coldStart {
+            await startColdStart()
+        } else {
+            seededScanId = try? await scripted.seedIdentified(
+                photo: ScanFixtures.photo,
+                candidates: [ScanFixtures.sureMonstera]
+            )
+        }
+        started = true
+    }
+
+    private func startColdStart() async {
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: "uiTestResetKeptScans") {
+            try? await scripted.reset()
+        }
+        await coordinator.openOldest().value
+        if defaults.string(forKey: "uiTestSeedReadyScan") == "noPlant" {
+            _ = try? await scripted.seedNoPlant(photo: ScanFixtures.photo)
         }
     }
 }
@@ -499,6 +663,16 @@ enum ScanFixtures {
         commonName: "Monstera",
         otherCommonNames: ["Swiss cheese plant"],
         score: 0.92,
+        gardenPlant: false,
+        referencePhotos: ["https://example.invalid/m1.jpg"]
+    )
+
+    static let sureMonstera = DomainScanCandidate(
+        speciesId: "monstera-deliciosa",
+        latinName: "Monstera deliciosa",
+        commonName: "Monstera",
+        otherCommonNames: ["Swiss cheese plant"],
+        score: 0.90,
         gardenPlant: false,
         referencePhotos: ["https://example.invalid/m1.jpg"]
     )

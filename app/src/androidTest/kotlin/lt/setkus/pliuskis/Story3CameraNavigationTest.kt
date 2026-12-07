@@ -8,9 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -44,9 +41,9 @@ private const val CLOSE_CAMERA = "Close camera"
 private const val NO_PHOTOS = "0 of 3 photos"
 private const val ONE_PHOTO = "1 of 3 photos"
 private const val IDENTIFY_ONE = "Identify (1 photo)"
-private const val COMING_SOON = "Coming soon"
+private const val IDENTIFYING = "Identifying your plant…"
 private const val PLACEHOLDER_TEXT = "Pliuškis will name your plant here."
-private const val BACK = "Back"
+private const val CANCEL = "Cancel"
 private const val TIMEOUT_MILLIS = 10_000L
 
 @RunWith(AndroidJUnit4::class)
@@ -62,11 +59,18 @@ class Story3CameraNavigationTest {
         val tokenStore = AppInMemoryTokenStore(initial = APP_TEST_TOKENS)
         val camera = AppFakeCameraCapture()
         loadKoinModules(
-            module {
-                single<Authenticator> { authenticator }
-                single<TokenStore> { tokenStore }
-                single<CameraCapture> { camera }
-            }
+            listOf(
+                module {
+                    single<Authenticator> { authenticator }
+                    single<TokenStore> { tokenStore }
+                    single<CameraCapture> { camera }
+                },
+                appScanFakesModule(
+                    repository = AppFakeScanRepository(),
+                    connectivity = AppFakeScanConnectivity(online = true),
+                    keptScans = AppInMemoryKeptScans(),
+                ),
+            )
         )
         val owner = object : ActivityResultRegistryOwner {
             override val activityResultRegistry: ActivityResultRegistry = registry
@@ -169,22 +173,22 @@ class Story3CameraNavigationTest {
     }
 
     @Test
-    fun testStory3_identifyOpensThePlaceholderAndBackKeepsThePhoto() {
+    fun testStory3_identifyOpensTheScanAndCancelKeepsThePhoto() {
         launchSignedIn(cameraGranted = true)
         openCamera()
         tapLabel(TAKE_PHOTO)
         waitForText(ONE_PHOTO)
 
         composeTestRule.onNodeWithText(IDENTIFY_ONE).performClick()
-        waitForText(COMING_SOON)
+        waitForText(IDENTIFYING)
 
-        composeTestRule.onNodeWithText(COMING_SOON).assertIsDisplayed()
-        composeTestRule.onNodeWithText(PLACEHOLDER_TEXT).assertIsDisplayed()
+        composeTestRule.onNodeWithText(IDENTIFYING).assertIsDisplayed()
+        composeTestRule.onNodeWithText(PLACEHOLDER_TEXT).assertDoesNotExist()
 
-        composeTestRule.onNode((hasContentDescription(BACK) or hasText(BACK)) and hasClickAction()).performClick()
+        composeTestRule.onNodeWithText(CANCEL).performClick()
         waitForText(ONE_PHOTO)
 
         composeTestRule.onNodeWithText(ONE_PHOTO).assertIsDisplayed()
-        composeTestRule.onNodeWithText(COMING_SOON).assertDoesNotExist()
+        composeTestRule.onNodeWithText(IDENTIFYING).assertDoesNotExist()
     }
 }

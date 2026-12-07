@@ -2,9 +2,12 @@ package lt.setkus.pliuskis.feature.scan
 
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ConfidenceBand
+import lt.setkus.pliuskis.core.presentation.scan.KeptVariant
 import lt.setkus.pliuskis.core.presentation.scan.ScanError
 import lt.setkus.pliuskis.core.presentation.scan.ScanOption
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
+import lt.setkus.pliuskis.core.presentation.scan.ScanSteps
+import lt.setkus.pliuskis.core.presentation.scan.StepStatus
 import lt.setkus.pliuskis.core.scan.ScanCandidate
 import java.util.Base64
 
@@ -88,9 +91,13 @@ internal object Story7ScanFixtures {
 
     fun noPlant(): ScanState = ScanState.NoPlantFound(photos = photos, userPhoto = userPhoto)
 
-    fun identifying(): ScanState = ScanState.Uploading(photos = photos)
+    fun identifying(): ScanState = ScanState.Analysing(
+        photos = photos,
+        steps = ScanSteps(StepStatus.ACTIVE, StepStatus.WAITING, StepStatus.WAITING),
+        slow = false,
+    )
 
-    fun queuedOffline(): ScanState = ScanState.QueuedOffline(photos = photos)
+    fun queuedOffline(): ScanState = ScanState.Kept(KeptVariant.OFFLINE, photos.size, userPhoto)
 
     fun error(reason: ScanError): ScanState = ScanState.Error(photos = photos, reason = reason)
 

@@ -5,5 +5,13 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val scanModule = module {
-    viewModel { newScanViewModel(identifyPlant = get()) }
+    viewModel {
+        newScanViewModel(
+            identifyPlant = get(),
+            scanAttempts = get(),
+            keptScans = get(),
+            connectivity = get(),
+            clock = get(),
+        )
+    }
 }

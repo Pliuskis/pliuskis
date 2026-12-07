@@ -11,6 +11,7 @@ struct LiveSession: View {
     static let sessionViewModelKey = "session"
 
     @StateObject private var owner = IosViewModelStoreOwner()
+    @StateObject private var readyScans = ReadyScanCoordinator(scans: KeptScanEntryPointKt.readyScans())
     @State private var state: SessionState?
     @State private var deletion: AccountDeletionState?
     @State private var startsScanning = false
@@ -26,6 +27,17 @@ struct LiveSession: View {
                 onConfirm: { session.confirmAccountDeletion() },
                 onCancel: { session.cancelAccountDeletion() }
             )
+            .readyScanCover(readyScans, taps: KeptScanApp.taps) { scan, leave in
+                WelcomeFlow(
+                    cameraAccess: SystemCameraAccess(),
+                    readyRoot: scan,
+                    onLeave: leave,
+                    onScanKept: KeptScanApp.scanKept
+                )
+            }
+            .task {
+                readyScans.openOldest()
+            }
             .task {
                 for await latest in session.state {
                     startsScanning = SessionStart.startsScanning(previous: state, next: latest, current: startsScanning)
@@ -60,7 +72,8 @@ struct LiveSession: View {
                     onDeleteAccount: { session.requestAccountDeletion() },
                     onMyDevices: { showingDevices = true }
                 ),
-                startsScanning: startsScanning
+                startsScanning: startsScanning,
+                onScanKept: KeptScanApp.scanKept
             )
             .fullScreenCover(isPresented: $showingDevices) {
                 LiveDevices(

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -30,4 +31,6 @@ object PliuskisIcons {
     val Search: ImageVector = Icons.Outlined.Search
     val Sun: ImageVector = OutlinedWbSunny
     val Expand: ImageVector = OutlinedOpenInFull
+    val Clock: ImageVector = OutlinedSchedule
+    val Refresh: ImageVector = Icons.Rounded.Refresh
 }

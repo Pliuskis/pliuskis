@@ -37,6 +37,10 @@ private const val SUN_PATH =
 
 private const val OPEN_IN_FULL_PATH = "M21,11V3h-8l3.29,3.29 -10,10L3,13v8h8l-3.29,-3.29 10,-10z"
 
+private const val SCHEDULE_PATH =
+    "M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2zM12,20c-4.42,0 -8,-3.58 " +
+        "-8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8zM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z"
+
 private fun outlinedIcon(name: String, pathData: String, slashed: Boolean = false): ImageVector =
     ImageVector.Builder(
         name = name,
@@ -67,3 +71,5 @@ internal val OutlinedLock: ImageVector by lazy { outlinedIcon("Outlined.Lock", L
 internal val OutlinedWbSunny: ImageVector by lazy { outlinedIcon("Outlined.WbSunny", SUN_PATH) }
 
 internal val OutlinedOpenInFull: ImageVector by lazy { outlinedIcon("Outlined.OpenInFull", OPEN_IN_FULL_PATH) }
+
+internal val OutlinedSchedule: ImageVector by lazy { outlinedIcon("Outlined.Schedule", SCHEDULE_PATH) }

@@ -8,6 +8,10 @@
 	<string>$(APPLE_REVOKE_API_URL)</string>
 	<key>AwsRegion</key>
 	<string>$(AWS_REGION)</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>lt.setkus.pliuskis.keptScans</string>
+	</array>
 	<key>BrokerHost</key>
 	<string>$(BROKER_HOST)</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -57,6 +61,10 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>processing</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>
