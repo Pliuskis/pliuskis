@@ -28,6 +28,15 @@ team:
       - name: "Tester"
         file: "agents/tester.md"
 
+models:
+  ProductOwner: "opus"
+  TestCreator: "sonnet"
+  Developer: "sonnet"
+  Tester: "haiku"
+  EpicVerifier: "opus"
+  retry:
+    Developer: "opus"
+
 paths:
   output_dir: "_output"
   # sage_dir defaults to <absolute_root_dir>/.sage if omitted
