@@ -139,7 +139,7 @@ went wrong" / "Please try again." with "Try again" and "Retake photo".
 
 ### Debug entries
 - **Android:** `ScanDebugActivity` in `app/src/debug` (the Release build has none), with no session gate:
-  `adb shell am start -n lt.setkus.pliuskis/lt.setkus.pliuskis.debug.ScanDebugActivity --es scenario <name>`, name
+  `adb shell am start -n lt.setkus.pliuskis.debug/lt.setkus.pliuskis.debug.ScanDebugActivity --es scenario <name>`, name
   `confident`, `lowConfidence`, `noPlant`, `gardenPlant`, `queuedOffline`, `error` (fixtures over a fake repository,
   an always-online connectivity and an in-memory kept-scan store, `DebugKeptScans.kt`; retake and "Back to home"
   close the activity) or `live` (the system photo picker, the picked photo scaled to fit 1,048,576 bytes as a

@@ -58,6 +58,7 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".debug"
             manifestPlaceholders["signInRedirectScheme"] = redirectScheme("DEBUG_COGNITO_REDIRECT_URI")
         }
         release {
