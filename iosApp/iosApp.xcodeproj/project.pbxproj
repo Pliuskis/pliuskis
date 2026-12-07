@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		05FFDE565EFA029267657C61 /* Story4CocoaMqttWebSocketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24A1B7347F6F64CAD6B55FB /* Story4CocoaMqttWebSocketTests.swift */; };
+		0E88563EDFD6EB8BE5649164 /* GoogleSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 52C46611B8F355CEF328CB13 /* GoogleSans-Medium.ttf */; };
 		10661B8C2867FAA544AD449E /* DevicesNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBC65CD98B167DDC0ED35FFF /* DevicesNavigation.swift */; };
 		131A53D42BE331AE640C8F93 /* AwsIotWebSocketUrlProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DEED888A7417E02D584500D /* AwsIotWebSocketUrlProvider.swift */; };
 		1C81D6F669B7BB6D2FFCCEB3 /* CocoaMQTT in Frameworks */ = {isa = PBXBuildFile; productRef = D17C22BF72F91EB0B4A2BDFA /* CocoaMQTT */; };
@@ -95,6 +96,7 @@
 		405D2C5E4F8E6530E1D35169 /* MqttWebSocketUrlProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MqttWebSocketUrlProvider.swift; sourceTree = "<group>"; };
 		41CBE1197848E24D7BEE233E /* Flora.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flora.swift; sourceTree = "<group>"; };
 		4714CF8F148207FF8AA9B987 /* CocoaMqttTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoaMqttTransport.swift; sourceTree = "<group>"; };
+		52C46611B8F355CEF328CB13 /* GoogleSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GoogleSans-Medium.ttf"; sourceTree = "<group>"; };
 		54761DF4742351425757C370 /* Story3BrokerSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story3BrokerSettingsTests.swift; sourceTree = "<group>"; };
 		56583BC252B5F01ED9DEA19D /* iosAppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = iosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6BC2A17876140E99F2222B43 /* Story4DeviceListUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story4DeviceListUITests.swift; sourceTree = "<group>"; };
@@ -181,6 +183,7 @@
 				BEDEBB5DE675662C92015474 /* UITestScenario.swift */,
 				C90F75DBA829770AC5D83C28 /* WelcomeFlow.swift */,
 				392A29138A02946D72942CAB /* WelcomeScreens.swift */,
+				B3EE582A4C033615D3BAD068 /* Fonts */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -232,6 +235,14 @@
 				323906AFB18147ABEDEBDB38 /* iosAppUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		B3EE582A4C033615D3BAD068 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				52C46611B8F355CEF328CB13 /* GoogleSans-Medium.ttf */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 		FC16215C5E8EEAF655CB992F /* iosAppUITests */ = {
@@ -363,6 +374,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */,
+				0E88563EDFD6EB8BE5649164 /* GoogleSans-Medium.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -470,7 +482,7 @@
 		};
 		586731ED97E400C1B162A39B /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			productRef = "TEMP_2D76C8CC-0AEF-469F-A667-251BCE77BF48" /* CocoaMQTT */;
+			productRef = "TEMP_D04431B3-EC75-46FC-81AE-A80C52F66844" /* CocoaMQTT */;
 		};
 		D6369A31B29DDC1641D6E6F0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -774,7 +786,7 @@
 			package = 6A7B48AA29D950F5023A1223 /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
 			productName = CocoaMQTT;
 		};
-		"TEMP_2D76C8CC-0AEF-469F-A667-251BCE77BF48" /* CocoaMQTT */ = {
+		"TEMP_D04431B3-EC75-46FC-81AE-A80C52F66844" /* CocoaMQTT */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 6A7B48AA29D950F5023A1223 /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
 			productName = CocoaMQTT;

@@ -3,7 +3,7 @@
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
 signed-in identity; see_what_my_plant_is_and_confirm_it STORY-6 / PLIUS-92, the scan API keys); 2026-12-05
 (first_launch_scan / PLIUS-93); 2026-12-06 (sign_in_before_scanning STORY-1 / PLIUS-187: the landing screen,
-sign-in before scanning, the signed-in home)
+sign-in before scanning, the signed-in home); 2026-12-07 (the Google button follows Google's branding guidelines)
 **Scope**: the landing screen (sign-in), the session kept across launches, sign-out and "Delete account", on Android
 and iOS; the public privacy policy and account-deletion pages.
 
@@ -175,7 +175,7 @@ settings: the admin can't revoke the user's Apple tokens, which needs a fresh au
 - iOS: `core/data/src/iosMain/.../auth/` (`KeychainSessionStorage`, `WebAuthenticationBrowser`; bound in
   `iosDataModule`), `shared/.../SignInConfiguration.kt` and the factories `createSignInViewModel()`,
   `createSessionViewModel()` in `SharedEntryPoint.kt`, `iosApp/iosApp/` (`LandingScreen.swift` with `LiveLanding`,
-  `LandingScreen`, `LandingLinks` and `AppleSignInButton`; `LiveSession.swift` with `SessionStart`, `AccountMenu` and
+  `LandingScreen`, `LandingLinks`, `AppleSignInButton` and `GoogleSignInButton`; `LiveSession.swift` with `SessionStart`, `AccountMenu` and
   the delete alerts, shown on the home (`WelcomeScreens.swift`) and in the toolbar of `LiveDeviceList.swift`)
 - Apple revoke: `core/domain/.../core/auth/` (`AppleAuthorization`, `AppleTokenRevoker`, `SignInProvider.kt`),
   `core/data/.../data/auth/` (`LambdaAppleTokenRevoker`, `AppleRevokeSettings`, `AppleRevokeClient`,
@@ -203,6 +203,17 @@ settings: the admin can't revoke the user's Apple tokens, which needs a fresh au
   is the accessibility element, so `disabled` reaches VoiceOver and the UI tests. Apple sign-in runs through the
   managed login (`identity_provider=SignInWithApple`), not the native Apple ID flow, so both providers give Cognito
   users. SwiftUI's `SignInWithAppleButton` would start the native flow, so it isn't used.
+- **Google button.** Both apps follow Google's [Sign in with Google branding
+  guidelines](https://developers.google.com/identity/branding-guidelines): the official multi-colour "G" (cut from
+  Google's `signin-assets.zip`, never redrawn or recoloured), Google Sans Medium, and the light theme (fill `#FFFFFF`,
+  1 px stroke `#747775`, text `#1F1F1F`) or the dark theme (fill `#131314`, stroke `#8E918F`, text `#E3E3E3`) with the
+  app's theme. The button is a pill as tall as the Apple button, so both have the same size and weight, as the
+  guidelines ask; Google's 40 dp (Android) and 44 pt (iOS) metrics are scaled to 52: on Android a 26 dp "G", 13 dp gap,
+  16 dp side padding and 18 sp text, on iOS a 24 pt "G", 14 pt gap, 19 pt side padding and 17 pt text. Android:
+  `GoogleSignInButton.kt`, `res/drawable-nodpi/google_g_logo.png`, `res/font/google_sans_medium.ttf`; iOS:
+  `GoogleSignInButton` in `LandingScreen.swift`, the `GoogleG` image set, `Fonts/GoogleSans-Medium.ttf` (listed in
+  `UIAppFonts`). The font is a Medium, Latin-only cut of the OFL-licensed Google Sans; its licence is in the font's
+  name table. Keep the label one of Google's approved texts ("Sign in with Google").
 - **Redirect URI.** Android's `SignInRedirectActivity` gets its intent filter scheme from the build type's redirect
   URI (`signInRedirectScheme` manifest placeholder, read in `app/build.gradle.kts` from the secrets files).
   `ASWebAuthenticationSession` takes the scheme from the redirect URI at run time, so iOS registers no URL type. An

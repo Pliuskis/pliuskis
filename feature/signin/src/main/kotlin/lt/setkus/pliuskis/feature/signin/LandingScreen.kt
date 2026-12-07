@@ -23,12 +23,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -58,7 +58,7 @@ private val ContentMaxWidth = 480.dp
 private val IllustrationMinHeight = 200.dp
 private val IllustrationIconSize = 96.dp
 private val BrandIconSize = 22.dp
-private val ButtonHeight = 52.dp
+internal val ButtonHeight = 52.dp
 private val ButtonProgressSize = 18.dp
 private val ButtonProgressStroke = 2.dp
 
@@ -127,7 +127,11 @@ internal fun LandingScreen(
             Spacer(modifier = Modifier.height(Spacing.lg))
             AppleButton(enabled = !busy, inProgress = signingInWith == AuthProvider.APPLE, onClick = onAppleClick)
             Spacer(modifier = Modifier.height(Spacing.sm))
-            GoogleButton(enabled = !busy, inProgress = signingInWith == AuthProvider.GOOGLE, onClick = onGoogleClick)
+            GoogleSignInButton(
+                enabled = !busy,
+                inProgress = signingInWith == AuthProvider.GOOGLE,
+                onClick = onGoogleClick
+            )
             Spacer(modifier = Modifier.height(Spacing.md))
             LegalLine()
         }
@@ -204,33 +208,24 @@ private fun AppleButton(enabled: Boolean, inProgress: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun GoogleButton(enabled: Boolean, inProgress: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ButtonHeight)
-    ) {
-        ButtonContent(label = stringResource(R.string.landing_sign_in_google), inProgress = inProgress)
-    }
-}
-
-@Composable
 private fun ButtonContent(label: String, inProgress: Boolean) {
     if (inProgress) {
-        val progressDescription = stringResource(R.string.sign_in_progress)
-        CircularProgressIndicator(
-            strokeWidth = ButtonProgressStroke,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .size(ButtonProgressSize)
-                .semantics { contentDescription = progressDescription }
-        )
+        ButtonProgress(color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.size(Spacing.xs))
     }
     Text(text = label, style = MaterialTheme.typography.titleMedium)
+}
+
+@Composable
+internal fun ButtonProgress(color: Color) {
+    val progressDescription = stringResource(R.string.sign_in_progress)
+    CircularProgressIndicator(
+        strokeWidth = ButtonProgressStroke,
+        color = color,
+        modifier = Modifier
+            .size(ButtonProgressSize)
+            .semantics { contentDescription = progressDescription }
+    )
 }
 
 @Composable

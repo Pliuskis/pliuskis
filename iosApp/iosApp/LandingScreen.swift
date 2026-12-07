@@ -94,19 +94,7 @@ struct LandingScreen: View {
                 VStack(spacing: Flora.Spacing.sm) {
                     AppleSignInButton(isEnabled: !busy, dark: colorScheme == .dark, action: onApple)
                         .frame(height: 52)
-                    Button(action: onGoogle) {
-                        Text("Sign in with Google")
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(Flora.card, in: Capsule())
-                            .overlay(Capsule().strokeBorder(.secondary, lineWidth: 1))
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .opacity(busy ? 0.4 : 1)
-                    .disabled(busy)
-                    .accessibilityIdentifier("landing.google")
+                    GoogleSignInButton(isEnabled: !busy, dark: colorScheme == .dark, action: onGoogle)
                     if busy {
                         ProgressView("Signing you in…")
                             .accessibilityIdentifier("landing.progress")
@@ -168,6 +156,44 @@ struct LandingScreen: View {
             text[range].link = URL(string: address)
             text[range].underlineStyle = .single
         }
+    }
+}
+
+struct GoogleSignInButton: View {
+    let isEnabled: Bool
+    let dark: Bool
+    let action: () -> Void
+
+    private static let lightFill = Color(red: 1, green: 1, blue: 1)
+    private static let lightStroke = Color(red: 0x74 / 255, green: 0x77 / 255, blue: 0x75 / 255)
+    private static let lightText = Color(red: 0x1F / 255, green: 0x1F / 255, blue: 0x1F / 255)
+    private static let darkFill = Color(red: 0x13 / 255, green: 0x13 / 255, blue: 0x14 / 255)
+    private static let darkStroke = Color(red: 0x8E / 255, green: 0x91 / 255, blue: 0x8F / 255)
+    private static let darkText = Color(red: 0xE3 / 255, green: 0xE3 / 255, blue: 0xE3 / 255)
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image("GoogleG")
+                    .resizable()
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
+                Text("Sign in with Google")
+                    .font(.custom("GoogleSans-Medium", fixedSize: 17))
+                    .foregroundStyle(dark ? Self.darkText : Self.lightText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 19)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(dark ? Self.darkFill : Self.lightFill, in: Capsule())
+            .overlay(Capsule().strokeBorder(dark ? Self.darkStroke : Self.lightStroke, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.4)
+        .disabled(!isEnabled)
+        .accessibilityIdentifier("landing.google")
     }
 }
 
