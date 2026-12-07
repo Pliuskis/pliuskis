@@ -104,6 +104,8 @@ AGENT_SLUGS = {
 # skill or the orchestrator.
 RENDERED_DIRNAME = ".rendered"
 
+AGENT_MODELS = ("opus", "sonnet", "haiku", "fable")
+
 
 def find_sage_dir(config):
     """Locate the project's .sage/ directory.
@@ -267,6 +269,32 @@ def validate_mode(mode):
     return True, None
 
 
+def role_models(config, agent_names):
+    models = config.get("models") or {}
+    retry = models.get("retry") or {}
+    base = {name: models[name] for name in agent_names if models.get(name)}
+    again = {name: retry[name] for name in agent_names if retry.get(name)}
+    return base, again
+
+
+def validate_models(config):
+    models = config.get("models")
+    problems = []
+    if models is not None and not isinstance(models, dict):
+        problems.append("models must be a mapping of agent name to model")
+    else:
+        retry = (models or {}).get("retry") or {}
+        entries = [(k, v) for k, v in (models or {}).items() if k != "retry"]
+        entries += [(f"retry.{k}", v) for k, v in retry.items()]
+        for key, value in entries:
+            if key.split(".")[-1] not in AGENT_SLUGS:
+                problems.append(f"models.{key}: unknown agent (one of {', '.join(AGENT_SLUGS)})")
+            elif value not in AGENT_MODELS:
+                problems.append(f"models.{key}: '{value}' is not one of {', '.join(AGENT_MODELS)}")
+    if problems:
+        raise ValueError("; ".join(problems))
+
+
 def validate_config(config):
     for section in ("project", "team"):
         if section not in config:
@@ -284,6 +312,7 @@ def validate_config(config):
         raise ValueError("team.name is required")
     if not team.get("agents"):
         raise ValueError("team.agents is required")
+    validate_models(config)
 
 
 # ---------------------------------------------------------------------------
@@ -332,6 +361,7 @@ def load_agents_for_mode(mode):
 
         team = config["team"]
         team_name = team.get("dev_test_team_name") if mode == "dev-test-only" else team.get("name")
+        models, retry_models = role_models(config, [s["name"] for s in agent_specs])
 
         result = {
             "success": True,
@@ -339,6 +369,8 @@ def load_agents_for_mode(mode):
             "team_name": team_name,
             "agents": agents_dict,
             "agent_names": [s["name"] for s in agent_specs],
+            "models": models,
+            "retry_models": retry_models,
             "sage_dir": str(sage_dir) if sage_dir else None,
             "rendered_dir": None,
             "config_summary": {

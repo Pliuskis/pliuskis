@@ -98,6 +98,14 @@ Expected JSON: `success: true`, `agents` containing rendered prompts for `Produc
 
 You will reuse the rendered `TestCreator`, `Developer`, and `Tester` prompts as the prompt for every per-story worker of that role. The ProductOwner prompt is used once for Phase 1.
 
+Keep `models` and `retry_models` from the same JSON (both map agent name -> `opus` | `sonnet` | `haiku` | `fable`, from `models:` in `sage-config.yaml`). They choose the model of every worker you spawn:
+
+- **First spawn** of a role for a story or epic: `model = models.get(role)`.
+- **Re-spawn** after a failure (the worker name gets a `-cN` suffix: `cycle_count[STORY-N] >= 1`, or `verify_cycle_count[EPIC-N] >= 1` for EpicVerifier): `model = retry_models.get(role) or models.get(role)`.
+- **No entry** for the role: leave `model` out of the `Agent(...)` call, so the worker runs on this session's model.
+
+Say the chosen model in the line where you announce each spawn (e.g. "Spawning Developer-STORY-3-c1 on opus").
+
 ---
 
 ## Step 3: Preflight
@@ -144,7 +152,8 @@ Agent(
   name="ProductOwner",
   prompt=agents["ProductOwner"],
   team_name=team_name,
-  subagent_type="general-purpose"
+  subagent_type="general-purpose",
+  model=models.get("ProductOwner")   # leave out when None
 )
 ```
 
@@ -288,14 +297,15 @@ Agent(
   name=worker_name,
   prompt=agents[role],         # rendered prompt for the role; same for every worker of that role
   team_name=team_name,
-  subagent_type="general-purpose"
+  subagent_type="general-purpose",
+  model=worker_model           # Step 2 rule: retry_models on a -cN re-spawn, else models; leave out when None
 )
 spawned_workers.add(worker_name)
 # wait ~2s
 SendMessage(to=worker_name, summary="...", message=<task message>)
 ```
 
-Track `in_flight[STORY-N] = {role, agent_name: worker_name, started_at: now(), cycle_n: cycle_count[STORY-N]}`.
+Track `in_flight[STORY-N] = {role, agent_name: worker_name, model: worker_model, started_at: now(), cycle_n: cycle_count[STORY-N]}`.
 
 ### 6d. Per-role task message templates
 

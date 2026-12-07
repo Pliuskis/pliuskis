@@ -59,12 +59,16 @@ Expected JSON:
     "Developer": "<fully rendered prompt>",
     "Tester":    "<fully rendered prompt>"
   },
+  "models": { "Developer": "sonnet", "Tester": "haiku" },
+  "retry_models": { "Developer": "opus" },
   "sage_dir": "<path to .sage/ directory>",
   "config_summary": { "project_name": "...", "absolute_root_dir": "..." }
 }
 ```
 
 Validate: `success == true`, `agent_names == ["Developer", "Tester"]`, both in `agents`. If `sage_dir` is null, the agents will get a "no project instructions configured" placeholder -- warn and continue.
+
+`models` (from `models:` in `sage-config.yaml`) sets each agent's model. A role without an entry runs on this session's model: leave `model` out of its `Agent(...)` call. The two agents live for the whole run, so `retry_models` does not apply here.
 
 ---
 
@@ -73,9 +77,9 @@ Validate: `success == true`, `agent_names == ["Developer", "Tester"]`, both in `
 ```python
 TeamCreate(team_name=team_name, description="Sage dev/test cycle team")
 
-Agent(name="Developer", prompt=agents["Developer"], team_name=team_name, subagent_type="general-purpose")
+Agent(name="Developer", prompt=agents["Developer"], team_name=team_name, subagent_type="general-purpose", model=models.get("Developer"))
 # wait 2-3s
-Agent(name="Tester",    prompt=agents["Tester"],    team_name=team_name, subagent_type="general-purpose")
+Agent(name="Tester",    prompt=agents["Tester"],    team_name=team_name, subagent_type="general-purpose", model=models.get("Tester"))
 ```
 
 Both agents idle until you send a SendMessage task -- `_BASE.md` enforces the Task-Waiting Rule.
