@@ -24,6 +24,7 @@ import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 
 internal class ProgressRequest(
     val photos: List<ByteArray>,
@@ -98,6 +99,7 @@ internal class ProgressHarness(
                     keptScans = InMemoryKeptScanStore(),
                     connectivity = SwitchableConnectivity(online = true),
                     clock = ScanClock { KEPT_AT_MILLIS },
+                    sendWrongPlantReport = SendWrongPlantReportUseCase(NoopReportSender),
                 )
             }
         },

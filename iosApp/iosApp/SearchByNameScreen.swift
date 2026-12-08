@@ -15,6 +15,7 @@ extension EnvironmentValues {
 struct SearchByNameScreen: View {
     let open: (ScanRoute) -> Void
     let onRetake: () -> Void
+    var onChosen: (CareCardTarget) -> ScanRoute = { .careCard($0) }
 
     @Environment(\.plantSearchFactory) private var factory
     @StateObject private var owner = IosViewModelStoreOwner()
@@ -78,7 +79,7 @@ struct SearchByNameScreen: View {
 
     private func choose(_ speciesId: String) {
         if let target = viewModel.choose(speciesId: speciesId) {
-            open(.careCard(target))
+            open(onChosen(target))
         }
     }
 }

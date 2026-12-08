@@ -1,5 +1,6 @@
 package lt.setkus.pliuskis.core.presentation.scan
 
+import lt.setkus.pliuskis.core.scan.IdentificationProvider
 import lt.setkus.pliuskis.core.scan.ScanCandidate
 
 private const val VERY_LIKELY_SCORE = 0.70
@@ -64,23 +65,44 @@ data class CareCardTarget(
     val basicCareOnly: Boolean,
 )
 
+enum class ReportStatus {
+    IDLE,
+
+    SENDING,
+
+    SENT,
+
+    FAILED,
+}
+
+data class WrongPlantReportState(
+    val keepPhotos: Boolean = false,
+    val report: ReportStatus = ReportStatus.IDLE,
+    val correction: ReportStatus = ReportStatus.IDLE,
+)
+
 sealed interface ScanState {
     data object Capturing : ScanState
 
     class Analysing(val photos: List<ByteArray>, val steps: ScanSteps, val slow: Boolean) : ScanState
 
+    @Suppress("LongParameterList")
     class Identified(
         val photos: List<ByteArray>,
         val userPhoto: ByteArray,
         val candidate: ScanCandidate,
         val band: ConfidenceBand,
         val gardenPlant: Boolean,
+        val scanId: String,
+        val provider: IdentificationProvider,
     ) : ScanState
 
     class LowConfidence(
         val photos: List<ByteArray>,
         val userPhoto: ByteArray,
         val options: List<ScanOption>,
+        val scanId: String,
+        val provider: IdentificationProvider,
     ) : ScanState
 
     class NoPlantFound(val photos: List<ByteArray>, val userPhoto: ByteArray) : ScanState

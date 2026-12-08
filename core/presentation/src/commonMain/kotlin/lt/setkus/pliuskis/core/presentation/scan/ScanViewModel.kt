@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttemptOutcome
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
@@ -21,6 +23,9 @@ import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRequest
 import lt.setkus.pliuskis.core.scan.ScanResult
 import lt.setkus.pliuskis.core.scan.UnsupportedPhotoException
+import lt.setkus.pliuskis.core.wrongplant.ReportedPlant
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
+import lt.setkus.pliuskis.core.wrongplant.WrongPlantReport
 import kotlin.experimental.ExperimentalObjCRefinement
 import kotlin.native.HiddenFromObjC
 
@@ -29,15 +34,29 @@ private const val MAX_OPTIONS = 3
 private const val SLOW_AFTER_MILLIS = 10_000L
 private const val CHECKING_CARE_MILLIS = 1_000L
 
+@Suppress("LongParameterList", "TooManyFunctions")
 class ScanViewModel internal constructor(
     identifyPlant: IdentifyPlantUseCase,
     private val scanAttempts: ScanAttempts,
     private val keptScans: KeptScanStore,
     private val connectivity: ScanConnectivity,
     private val clock: ScanClock,
+    sendWrongPlantReport: SendWrongPlantReportUseCase,
     private val checkingCareMillis: Long = CHECKING_CARE_MILLIS,
 ) : ViewModel() {
     private val identifyPlantUseCase = identifyPlant
+
+    private val sendReportUseCase = sendWrongPlantReport
+
+    private val _wrongPlantReport = MutableStateFlow(WrongPlantReportState())
+
+    val wrongPlantReport: StateFlow<WrongPlantReportState> = _wrongPlantReport.asStateFlow()
+
+    private val reportQueue = Mutex()
+
+    private var reportEpoch = 0
+
+    private var correctionSequence = 0
 
     private val _state = MutableStateFlow<ScanState>(ScanState.Capturing)
 
@@ -56,7 +75,50 @@ class ScanViewModel internal constructor(
         (_state.value as? ScanState.Analysing)?.takeIf { it.slow }?.let { start(it.photos) }
     }
 
+    fun setKeepPhotos(keepPhotos: Boolean) {
+        _wrongPlantReport.update { if (it.report == ReportStatus.SENDING) it else it.copy(keepPhotos = keepPhotos) }
+    }
+
+    fun sendWrongPlantReport() {
+        val report = buildReport(correction = null).takeIf { _wrongPlantReport.value.report != ReportStatus.SENDING }
+        if (report != null) {
+            val epoch = reportEpoch
+            _wrongPlantReport.update { it.copy(report = ReportStatus.SENDING) }
+            viewModelScope.launch {
+                val sent = deliver(report)
+                if (epoch == reportEpoch) {
+                    _wrongPlantReport.update { it.copy(report = if (sent) ReportStatus.SENT else ReportStatus.FAILED) }
+                }
+            }
+        }
+    }
+
+    fun reportCorrection(target: CareCardTarget) {
+        val correction = ReportedPlant(target.speciesId, target.latinName)
+        val built = buildReport(correction)
+        val report = built?.takeIf { it.suggestions.none { suggestion -> suggestion == correction } }
+        if (built != null && report == null) {
+            correctionSequence += 1
+            _wrongPlantReport.update { it.copy(correction = ReportStatus.IDLE) }
+        }
+        if (report != null) {
+            val epoch = reportEpoch
+            correctionSequence += 1
+            val sequence = correctionSequence
+            _wrongPlantReport.update { it.copy(correction = ReportStatus.SENDING) }
+            viewModelScope.launch {
+                val sent = deliver(report)
+                if (epoch == reportEpoch && sequence == correctionSequence) {
+                    _wrongPlantReport.update {
+                        it.copy(correction = if (sent) ReportStatus.SENT else ReportStatus.FAILED)
+                    }
+                }
+            }
+        }
+    }
+
     fun cancel() {
+        resetReport()
         scanJob?.cancel()
         scanJob = null
         attempt = null
@@ -72,11 +134,11 @@ class ScanViewModel internal constructor(
     }
 
     fun openReady(scanId: String) {
-        viewModelScope.launch { keptScans.takeReady { it.id == scanId }?.let { _state.value = it } }
+        viewModelScope.launch { keptScans.takeReady { it.id == scanId }?.let { show(it) } }
     }
 
     fun openOldestReady() {
-        viewModelScope.launch { keptScans.takeReady { true }?.let { _state.value = it } }
+        viewModelScope.launch { keptScans.takeReady { true }?.let { show(it) } }
     }
 
     fun confirm(): CareCardTarget? = (_state.value as? ScanState.Identified)?.let { identified ->
@@ -89,7 +151,44 @@ class ScanViewModel internal constructor(
         ?.candidate
         ?.toCareCardTarget(basicCareOnly = false)
 
+    private fun show(state: ScanState) {
+        resetReport()
+        _state.value = state
+    }
+
+    private fun resetReport() {
+        reportEpoch += 1
+        _wrongPlantReport.value = WrongPlantReportState()
+    }
+
+    private fun buildReport(correction: ReportedPlant?): WrongPlantReport? {
+        val keepPhotos = _wrongPlantReport.value.keepPhotos
+        return when (val current = _state.value) {
+            is ScanState.Identified -> WrongPlantReport(
+                scanId = current.scanId,
+                provider = current.provider,
+                suggestions = listOf(current.candidate.toReportedPlant()),
+                correction = correction,
+                keepPhotos = keepPhotos,
+                photos = current.photos,
+            )
+            is ScanState.LowConfidence -> WrongPlantReport(
+                scanId = current.scanId,
+                provider = current.provider,
+                suggestions = current.options.map { it.candidate.toReportedPlant() },
+                correction = correction,
+                keepPhotos = keepPhotos,
+                photos = current.photos,
+            )
+            else -> null
+        }
+    }
+
+    private suspend fun deliver(report: WrongPlantReport): Boolean =
+        reportQueue.withLock { sendReportUseCase(report).first().isRight() }
+
     private fun start(photos: List<ByteArray>) {
+        resetReport()
         scanJob?.cancel()
         val token = Any()
         attempt = token
@@ -120,7 +219,7 @@ class ScanViewModel internal constructor(
                 _state.value = ScanState.Analysing(photos, ScanSteps.CHECKING_CARE, slow = false)
                 delay(checkingCareMillis)
             }
-            _state.value = ended
+            show(ended)
             scanAttempts.record(ended.outcome())
         }
     }
@@ -135,8 +234,17 @@ fun newScanViewModel(
     keptScans: KeptScanStore,
     connectivity: ScanConnectivity,
     clock: ScanClock,
+    sendWrongPlantReport: SendWrongPlantReportUseCase,
     checkingCareMillis: Long = CHECKING_CARE_MILLIS,
-): ScanViewModel = ScanViewModel(identifyPlant, scanAttempts, keptScans, connectivity, clock, checkingCareMillis)
+): ScanViewModel = ScanViewModel(
+    identifyPlant,
+    scanAttempts,
+    keptScans,
+    connectivity,
+    clock,
+    sendWrongPlantReport,
+    checkingCareMillis,
+)
 
 private fun ScanState.afterPhotosSent(): ScanState = (this as? ScanState.Analysing)
     ?.takeIf { it.steps == ScanSteps.UPLOADING }
@@ -164,11 +272,15 @@ internal fun resultState(photos: List<ByteArray>, result: ScanResult): ScanState
             candidate = first,
             band = ConfidenceBand.VERY_LIKELY,
             gardenPlant = first.gardenPlant,
+            scanId = result.scanId,
+            provider = result.provider,
         )
         else -> ScanState.LowConfidence(
             photos = photos,
             userPhoto = photos.first(),
             options = candidates.take(MAX_OPTIONS).map { ScanOption(it, ConfidenceBand.of(it.score)) },
+            scanId = result.scanId,
+            provider = result.provider,
         )
     }
 }
@@ -185,3 +297,5 @@ private fun ScanCandidate.toCareCardTarget(basicCareOnly: Boolean): CareCardTarg
     latinName = latinName,
     basicCareOnly = basicCareOnly,
 )
+
+private fun ScanCandidate.toReportedPlant(): ReportedPlant = ReportedPlant(speciesId, latinName)

@@ -35,4 +35,5 @@ object PliuskisIcons {
     val Expand: ImageVector = OutlinedOpenInFull
     val Clock: ImageVector = OutlinedSchedule
     val Refresh: ImageVector = Icons.Rounded.Refresh
+    val Flag: ImageVector = OutlinedFlag
 }

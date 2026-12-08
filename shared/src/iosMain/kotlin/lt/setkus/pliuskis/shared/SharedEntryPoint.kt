@@ -70,6 +70,7 @@ internal val sharedViewModelModule = module {
             keptScans = get(),
             connectivity = get(),
             clock = get(),
+            sendWrongPlantReport = get(),
         )
     }
     factory { newPlantSearchViewModel(search = get<SearchPlantsByNameUseCase>()) }

@@ -1,14 +1,15 @@
 # Plant identification: scan a plant and confirm it
-**Last verified**: 2026-12-08 (find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
+**Last verified**: 2026-12-08 (tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
 **Scope**: the scan API contract, the signed-in scan identity, the shared scan logic, the result screens (confident, low
-confidence, no plant found, garden plant), the Not my plant sheet, the care card placeholder, search by name, the interim
-states and the Debug entries, on Android and iOS.
+confidence, no plant found, garden plant), the Not my plant sheet and its wrong-plant report, the care card placeholder,
+search by name, the interim states and the Debug entries, on Android and iOS.
 
 ## Summary
 A person sends 1 to 3 photos of a plant and sees what it is: the common name large, the Latin name small, and how sure
 the app is in words ("Very likely", "Probably", "Not sure"), never as a percentage. When the first candidate scores
 0.70 or more, "Yes, that's it" opens its care card; below that the screen asks "Is it one of these?" with up to 3
-options. "Not my plant" (or "None of these") opens a sheet with "Retake photo" and "Search by name". A photo without a
+options. "Not my plant" (or "None of these") opens a sheet with "Retake photo", "Search by name" and "Report wrong
+plant" (see Wrong-plant report). A photo without a
 plant gets tips, and a garden plant gets a note and "Save with basic care". A scan needs a signed-in session: it is
 signed with the signed-in user's identity of the Cognito identity pool, and the app never asks for a guest identity. Both apps show the same screens and words (Figma file
 `nOjjAlAbCtdCXmheQkupqc`: confident `10-10`, low confidence `10-11`, no plant `10-12`, garden `10-13`, sheet `10-14`,
@@ -23,7 +24,8 @@ entries.
 ### How it works
 1. **Scan API** (`rsetkus/pliuskis-backend`, Terraform output `scan_api_url`): `POST /scan` with
    `{"photos":[{"data":"<base64 JPEG or PNG>"}]}`, 1 to 3 photos of at most 1,048,576 bytes each, signed with SigV4
-   (service `execute-api`). It answers `outcome` `identified` (1 to 5 `candidates` in display order, each with
+   (service `execute-api`). Every answer has a `scanId` and a `provider` (`plant_id` or `plantnet`), which a
+   wrong-plant report sends back. It answers `outcome` `identified` (1 to 5 `candidates` in display order, each with
    `speciesId`, `latinName`, `commonName` or null, `otherCommonNames`, `score` 0..1, `gardenPlant`,
    `referencePhotos`) or `no_plant`. Errors: 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 503
    `identification_unavailable`. `GET /health` says whether the caller is a guest or signed in.
@@ -37,9 +39,10 @@ entries.
    `IdentificationUnavailableException` (503) and `ScanNetworkException` (no connection, timeout).
    `IdentifyPlantUseCase` wraps it in `Flow<Either<Throwable, ScanResult>>`.
 4. **ScanViewModel** (`core/presentation`, `ScanViewModel(identifyPlant, scanAttempts, keptScans, connectivity,
-   clock)`) owns `ScanState`: `Capturing` -> `scan(photos)` -> `Analysing` (the steps and the slow flag, see Scan
-   progress) -> `Identified` (first candidate >= 0.70; `gardenPlant` from that candidate), `LowConfidence` (first 3
-   candidates, each with its own band), `NoPlantFound`, `Kept` (no connection at `scan`, a network failure or
+   clock, sendWrongPlantReport)`) owns `ScanState`: `Capturing` -> `scan(photos)` -> `Analysing` (the steps and the
+   slow flag, see Scan progress) -> `Identified` (first candidate >= 0.70; `gardenPlant` from that candidate),
+   `LowConfidence` (first 3 candidates, each with its own band; both with the answer's `scanId` and `provider`),
+   `NoPlantFound`, `Kept` (no connection at `scan`, a network failure or
    timeout, or 503; see [scan-queue.md](scan-queue.md)) or `Error` (`PHOTO_TOO_LARGE`, `UNSUPPORTED_PHOTO`,
    `FAILED`). `openReady(scanId)` and `openOldestReady()` show a kept scan's ready result. `retry()` sends the same
    photos again from `Error FAILED` (a kept scan is sent by itself);
@@ -121,6 +124,62 @@ One implementation in shared Kotlin serves both apps, so Android and iOS show th
   text only (`mapLatest`) and exposes `PlantSearchState` `Empty` (below 2 letters or digits), `Suggestions(rows)` or
   `NoMatch`; `choose(speciesId)` returns the `CareCardTarget` (`basicCareOnly = false`).
 
+### Wrong-plant report (shared)
+The report part of the Not my plant sheet (PLIUS-100) is one shared implementation; each app only draws it (see the
+Android and iOS wrong-plant report entries below). A person sends a report without a correction from the sheet, or with
+a correction by choosing a plant in a search opened from the sheet. The photos go with it only when they ticked "Also
+keep my photo to improve plant matching", which is unticked for every new result.
+
+- **Report API** (`rsetkus/pliuskis-backend`, the same scan API and base URL `scan_api_url`, so no extra app
+  setting): `POST <scan_api_url>/wrong-plant-reports`, `Content-Type: application/json`, signed with SigV4 (service
+  `execute-api`) with the signed-in user's identity, exactly like `/scan`. Body:
+  ```json
+  {
+    "scanId": "6f1c2d1e-4b7a-4c55-9d8e-0a1b2c3d4e5f",
+    "provider": "plant_id",
+    "suggestions": [{"speciesId": "monstera-deliciosa", "latinName": "Monstera deliciosa"}],
+    "correction": {"speciesId": "epipremnum-aureum", "latinName": "Epipremnum aureum"},
+    "keepPhotos": true,
+    "photos": [{"data": "<base64 of a JPEG or PNG>"}]
+  }
+  ```
+  `scanId` and `provider` (`plant_id` or `plantnet`) come from the scan's answer, also for a kept scan's result.
+  `suggestions` are the plants the result showed, in order: the confident or garden result's plant, or the
+  low-confidence list's 1 to 3 options. `correction` is the chosen plant or `null`. `photos` are the scan's 1 to 3
+  photos (the bytes sent to `/scan`, in the same order) when `keepPhotos` is true, and `[]` when it is false. The
+  backend answers 200 `{"status":"received"}` and keeps one report per identity and scan (a later report replaces the
+  earlier one); errors are 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 403 `sign_in_required`
+  (a guest identity) and 503 `report_unavailable`. The route, the body and the error codes are a contract with the
+  backend: a change needs the same change there.
+- **Domain** (`core/domain`, `lt.setkus.pliuskis.core.wrongplant`): `WrongPlantReport(scanId, provider, suggestions,
+  correction, keepPhotos, photos)` with `ReportedPlant(speciesId, latinName)`, the port `WrongPlantReportSender` and
+  `SendWrongPlantReportUseCase` (`Flow<Either<Throwable, Unit>>`, a `factory` in `coreModule`). The use case drops the
+  photos (an empty list) unless `keepPhotos` is true, whatever the caller passes.
+- **Sender** (`core/data`, `lt.setkus.pliuskis.data.wrongplant`): `WrongPlantReportApiSender` (`internal`) is the
+  `WrongPlantReportSender` `single` in `androidDataModule` and `iosDataModule`, built from the scan's
+  `ScanApiSettings`, a `scanHttpClient`, the `TokenStore` and the `Authenticator`. It writes the body with
+  `WrongPlantReportJson` (`correction` sent as `null` when there is none), signs it with its own `ScanCredentials`
+  (the signed-in identity only, a rejected session refreshed once, as for `/scan`) and posts it. An answer outside 2xx
+  throws `WrongPlantReportRejectedException`, no connection or a timeout throws `ScanNetworkException`, and settings
+  that are not complete throw before anything is sent; the ViewModel treats every throw as not sent.
+- **ScanViewModel report state**: `wrongPlantReport: StateFlow<WrongPlantReportState>` holds `keepPhotos` (false at
+  the start), `report` (the sheet's status) and `correction` (the care card's status), each a `ReportStatus` `IDLE`,
+  `SENDING`, `SENT` or `FAILED`. The report is built from the current `Identified` or `LowConfidence`; on any other
+  state the functions send nothing.
+  - `setKeepPhotos(Boolean)` changes the box, except while `report` is `SENDING`.
+  - `sendWrongPlantReport()` sends a report without a correction: `report` goes `SENDING`, then `SENT` or `FAILED`.
+    A second call while `SENDING` does nothing, so a double tap sends one report.
+  - `reportCorrection(CareCardTarget)` sends a report with the target as its correction: `correction` goes
+    `SENDING`, then `SENT` or `FAILED`; when several are sent, only the latest sets the status. A plant that is one of
+    the report's suggestions is not a correction: it sends nothing and sets `correction` back to `IDLE`, so the care
+    card shows no message.
+  - Sends go one at a time, in the order they were made (a `Mutex`), so a correction made while the sheet's report is
+    sending goes after it. A failed send is not kept to send later.
+  - A new scan, `cancel()`, `retake()` or an opened kept result (`openReady`, `openOldestReady`) resets the state to
+    `WrongPlantReportState()`; the answer of a send made before the reset changes nothing.
+  - Android binds the use case into the `ScanViewModel` of `scanModule`; iOS gets the state and the functions through
+    `createScanViewModel()` (the `ScanViewModel` factory in `SharedEntryPoint.kt`), with no factory of its own.
+
 ### Interim states
 `Analysing` and `Kept(variant, photoCount, firstPhoto)`: the Analysing and kept-scan screens (see Android and iOS
 scan screens); the PLIUS-98 offline screen ("Check your connection and try again.") is gone. `Error`: "This photo is too large" / "Try a
@@ -158,6 +217,35 @@ went wrong" / "Please try again." with "Try again" and "Retake photo".
   text and rows. With no match it shows "No match", "Try the Latin name or retake the photo." and "Retake photo",
   which calls the host's retake (`ScanRouteScreen.onRetake`). Back from a search opened in the Not my plant sheet
   shows the sheet again (`ScanPane.reopenSheetOnReturn`); from No plant found it shows that screen again.
+- **Android wrong-plant report (PLIUS-100)**: `NotMyPlantSheet` (`feature/scan`, `NotMyPlantSheet.kt`) gets the
+  `WrongPlantReportState` that `ScanFlow` collects from `ScanViewModel.wrongPlantReport`, and
+  `NotMyPlantSheetContent` shows `ReportSection` below "Search by name": the flag icon (`PliuskisIcons.Flag`),
+  "Report wrong plant", the checkbox row (one `toggleable` node, `Role.Checkbox`, unticked at start, disabled while
+  sending) and the outlined "Send report", which become "Sending…", then "Thanks, report sent" in place of the row and
+  button, or the failure sentence above the row and the button. `onKeepPhotosChange` and `onSendReport` are
+  `setKeepPhotos` and `sendWrongPlantReport`; the state lives in the ViewModel, so closing the sheet or rotating keeps
+  it. `ScanFlowNavigation.searchOpenedFromSheet` decides the correction: only a choice in a search opened from the
+  sheet calls `reportCorrection`, then `CareCardPlaceholderScreen(correction = ...)` opens at once and shows a
+  `SnackbarHost` ("Thanks, report sent" or "Couldn't send the report.", `SnackbarDuration.Short`); the status reaches
+  it only when the care card was opened from the search. `reportCorrection` with a plant the result suggested sends
+  nothing and sets the correction status back to `IDLE`, so a banner of an earlier correction never shows on that
+  plain care card. The Debug `ScanDebugActivity` sends through the real sender in its `live` scenario and through `DebugReportSender`
+  (always succeeds) in the fixture scenarios. Tests:
+  `Story3WrongPlantSnapshotTest` (five sheet goldens), `Story3WrongPlantSheetTest` and
+  `Story3WrongPlantCorrectionTest` (`feature/scan/src/androidTest`, over a recording fake `WrongPlantReportSender`),
+  `Story3WrongPlantSuggestedChoiceTest` (`core/presentation`).
+- **iOS wrong-plant report (PLIUS-100)**: `NotMyPlantSheet` (`ScanScreens.swift`, large detent, scrollable) gets the
+  `ScanViewModel` and shows `WrongPlantReportSection` below "Search by name": "Report wrong plant", the toggle row
+  `scan.sheet.keepPhotos` (a button with the toggle trait, value "0"/"1", unticked at start) and the outlined
+  `scan.sheet.sendReport`, from `wrongPlantReport` (Not sent, "Sending…", "Thanks, report sent" in place of the row
+  and button, the failure sentence). Routes: `ScanRoute.searchByName(reportsCorrection:)` is `true` only when the
+  search was opened from the sheet; `ScanRouteScreen` then calls `reportCorrection(target:)` on a choice and opens
+  `.correctedCareCard`, which overlays `CorrectionBanner` ("Thanks, report sent" or "Couldn't send the report.",
+  hidden after 4 seconds). A search from No plant found, or a suggested plant, opens `.careCard` and sends nothing.
+  Debug scenarios `scanConfident|scanLowConfidence|scanGardenPlant|scanNoPlant` run a real `ScanViewModel` over
+  `ScriptedResultScan` (shared iosMain, two photos) with the recording `ScriptedReportSender`; `-wrongPlantReport fail`
+  makes it fail; the Debug elements `uiTestScenario.reportCount`, `lastReportKeepPhotos`, `lastReportPhotoCount` and
+  `lastReportCorrection` show what it recorded (`Story4WrongPlantReportUITests`).
   `-uiTestScenario scanConfident|scanLowConfidence|scanNoPlant|...` set `plantSearchFactory` to
   `createPlantSearchViewModel(plants:)` (`shared/.../SearchablePlant.kt`, a search over the `SearchablePlant` list it
   is given) with `UITestPlants.tenPlants` (`UITestScenario.swift`, the 10 plants of the feature spec), so row order is
@@ -225,7 +313,15 @@ With the dummy values both apps build and a live scan ends in an error or offlin
 - `core/domain/.../core/scan/`: `ScanResult`, `ScanRepository`, `IdentifyPlantUseCase`, `ScanExceptions`
 - `core/data/.../data/scan/`: `ScanApiRepository`, `ScanApiJson`, `ScanCredentials`, `ScanApiSettings`
 - `core/presentation/.../presentation/scan/`: `ScanViewModel`, `ScanState` (`StepStatus`, `ScanSteps`,
-  `KeptVariant`, `ConfidenceBand`, `ScanError`, `CareCardTarget`)
+  `KeptVariant`, `ConfidenceBand`, `ScanError`, `CareCardTarget`, `ReportStatus`, `WrongPlantReportState`)
+- `core/domain/.../core/wrongplant/`: `WrongPlantReport` (`ReportedPlant`), `WrongPlantReportSender`,
+  `SendWrongPlantReportUseCase`; test `Story1SendWrongPlantReportUseCaseTest`
+- `core/data/.../data/wrongplant/`: `WrongPlantReportApiSender`, `WrongPlantReportJson`; tests
+  `Story1WrongPlantRequestTest`, `Story1WrongPlantFailureTest`, `Story1WrongPlantCredentialsTest` (Ktor `MockEngine`,
+  `WrongPlantTestFixtures.kt`)
+- Report state tests: `Story2WrongPlantReport*Test` with `Story2WrongPlantReportHarness.kt` and
+  `Story3WrongPlantSuggestedChoiceTest` (`core/presentation` commonTest, package `wrongplant`);
+  `Story2WrongPlantReportSharedApiTest` (`shared` iosTest) and `Story2WrongPlantReportSwiftTests` (`shared/swift-test`)
 - Scan progress tests: `Story1ScanProgress*Test` with `Story1ScanProgressHarness.kt` (`core/presentation` commonTest,
   virtual time) and `Story1ScanProgressSharedApiTest` (`shared` iosTest)
 - `shared/.../ScanConfiguration.kt` and `createScanViewModel()` in `SharedEntryPoint.kt`
@@ -236,7 +332,8 @@ With the dummy values both apps build and a live scan ends in an error or offlin
   shipped list); test `Story1BundledPlantListTest`
 - `core/presentation/.../presentation/plantsearch/`: `PlantSearchViewModel`, `PlantSearchState`, `PlantSuggestionRow`; Swift
   gets it through `createPlantSearchViewModel()` in `SharedEntryPoint.kt`; Android binds it in `scanModule`
-- `app/.../scan/ScanSettingsModule.kt` (dev or prod settings), `app/src/debug/.../debug/ScanDebugActivity.kt`
+- `app/.../scan/ScanSettingsModule.kt` (dev or prod settings), `app/src/debug/.../debug/ScanDebugActivity.kt`,
+  `app/src/debug/.../debug/DebugReportSender.kt` (the fixture scenarios' sender, always succeeds)
 - `feature/scan/`: `ScanFlow`, `ScanScreen`, `ScanProgressScreens` (Analysing, kept scan), `ScanResultScreens`,
   `ScanInterimScreens` (errors), `NotMyPlantSheet`, `ScanPlaceholders` (care card), `search/PlantSearchScreen.kt`, `search/PlantSearchRoute.kt`,
   `KoinModule` (`scanModule`),
@@ -246,7 +343,8 @@ With the dummy values both apps build and a live scan ends in an error or offlin
   `Story3ScanScreensKeptTest`, `Story3ScanScreensRotationTest` over `AppScanFakes.kt` and `AppScanHarness.kt`
 - `iosApp/iosApp/`: `ScanFlow.swift` (`ScanFlow`, `ScanPane`, `ScanRouteScreen`), `ScanScreens.swift`, `SearchByNameScreen.swift`,
   `WelcomeFlow.swift` (`LiveScanScreen`), `LiveScanEntry.swift`, `UITestScenario.swift`;
-  `shared/.../ScriptedScan.kt`, `shared/.../SearchablePlant.kt`; iOS tests `Story4SearchByNameUITests`, `Story4ScanProgressUITests`, `Story4KeptScanUITests`,
+  `shared/.../ScriptedScan.kt`, `shared/.../ScriptedResultScan.kt`, `shared/.../ScriptedReportSender.kt`,
+  `shared/.../SearchablePlant.kt`; iOS tests `Story4WrongPlantReportUITests`, `Story4SearchByNameUITests`, `Story4ScanProgressUITests`, `Story4KeptScanUITests`,
   `Story7ScanResultUITests`
 
 ## Gotchas & decisions
@@ -254,8 +352,16 @@ With the dummy values both apps build and a live scan ends in an error or offlin
 - **The 0.40 boundary and the band on list rows** are the owner's defaults for Q1; the Figma list has no band.
 - **Reference photos are remote** (Coil on Android, `AsyncImage` on iOS) over a neutral placeholder that stays when
   there is no URL or loading fails. Android skips loading in inspection mode, so Paparazzi goldens show the placeholder.
-- **The Not my plant sheet has no "Report wrong plant"** section: that is PLIUS-100.
 - **Paparazzi can't capture a modal sheet**, so the golden renders `NotMyPlantSheetContent` alone.
+- **The report box is unticked at the start** (PLIUS-100 acceptance: the default is no), although the Figma frame
+  `10-14` shows it ticked.
+- **A report needs the backend's report route.** A stack without `POST /wrong-plant-reports` answers with an error, so
+  "Send report" ends in the failure message while the scan works as before; the backend change is applied to a stack
+  before an app build that uses it ships.
+- **A report starts only from the result's Not my plant sheet.** The app has no saved plants or plant detail, so
+  there is no "Wrong plant" in a plant menu and no "Pick another match" list; the correction comes from search by name
+  only. `SendWrongPlantReportUseCase` needs only the scan ID, provider, suggestions, correction, photo choice and
+  photos, so any screen can send a report.
 - **Both apps reach the scan from the camera's Identify** (see Android and iOS scan screens), and the camera is
   reachable only when signed in; the PLIUS-94 identify placeholder is gone.
 - **Guest identities are off in the app (PLIUS-185, decision D2).** An identity ID stored by an earlier version

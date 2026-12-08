@@ -417,10 +417,20 @@ private struct ScanErrorScreen: View {
 }
 
 struct NotMyPlantSheet: View {
+    var scan: ScanViewModel?
     let onRetake: () -> Void
     let onSearchByName: () -> Void
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            sheetContent
+            ScrollView {
+                sheetContent
+            }
+        }
+    }
+
+    private var sheetContent: some View {
         VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
             Text("Not your plant?")
                 .font(.title2.bold())
@@ -445,10 +455,158 @@ struct NotMyPlantSheet: View {
                 .accessibilityIdentifier("scan.sheet.searchByName")
             }
             .padding(.top, Flora.Spacing.sm)
-            Spacer(minLength: 0)
+            if let scan {
+                Divider()
+                    .padding(.top, Flora.Spacing.xs)
+                WrongPlantReportSection(scan: scan)
+            }
         }
         .padding(Flora.Spacing.md)
         .padding(.top, Flora.Spacing.sm)
+    }
+}
+
+private struct WrongPlantReportSection: View {
+    let scan: ScanViewModel
+
+    @State private var report: WrongPlantReportState?
+
+    var body: some View {
+        let current = report ?? scan.wrongPlantReport.value
+        VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
+            HStack(spacing: Flora.Spacing.md) {
+                Image(systemName: "flag")
+                    .foregroundStyle(Flora.leaf)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Report wrong plant")
+                        .font(.headline)
+                    Text("Let us know this match is wrong.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.top, Flora.Spacing.xs)
+            if current.report == .sent {
+                HStack(spacing: Flora.Spacing.xs) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Flora.leaf)
+                        .accessibilityHidden(true)
+                    Text("Thanks, report sent")
+                        .font(.headline)
+                }
+                .padding(.top, Flora.Spacing.xs)
+            } else {
+                if current.report == .failed {
+                    Text("Couldn't send the report. Check your connection and try again.")
+                        .font(.subheadline)
+                        .foregroundStyle(Flora.clay)
+                }
+                keepPhotosRow(current)
+                sendButton(current)
+            }
+        }
+        .task {
+            for await latest in scan.wrongPlantReport {
+                report = latest
+            }
+        }
+    }
+
+    private func keepPhotosRow(_ current: WrongPlantReportState) -> some View {
+        let sending = current.report == .sending
+        return VStack(alignment: .leading, spacing: 2) {
+            Button {
+                scan.setKeepPhotos(keepPhotos: !current.keepPhotos)
+            } label: {
+                HStack(spacing: Flora.Spacing.sm) {
+                    Image(systemName: current.keepPhotos ? "checkmark.square.fill" : "square")
+                        .font(.title3)
+                        .foregroundStyle(Flora.leaf)
+                        .accessibilityHidden(true)
+                    Text("Also keep my photo to improve plant matching")
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(sending)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Also keep my photo to improve plant matching")
+            .accessibilityValue(current.keepPhotos ? "1" : "0")
+            .accessibilityAddTraits(.isToggle)
+            .accessibilityIdentifier("scan.sheet.keepPhotos")
+            Text("Optional. If unticked, your photo isn't kept.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 32)
+        }
+    }
+
+    private func sendButton(_ current: WrongPlantReportState) -> some View {
+        let sending = current.report == .sending
+        return Button {
+            scan.sendWrongPlantReport()
+        } label: {
+            Text(sending ? "Sending…" : "Send report")
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(Flora.leaf)
+        .disabled(sending)
+        .accessibilityIdentifier("scan.sheet.sendReport")
+    }
+}
+
+struct CorrectionBanner: View {
+    let scan: ScanViewModel
+
+    @State private var report: WrongPlantReportState?
+    @State private var shownStatus: ReportStatus?
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color.clear
+            if let message {
+                Text(message)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, Flora.Spacing.md)
+                    .padding(.vertical, Flora.Spacing.xs)
+                    .background(.thinMaterial, in: Capsule())
+                    .padding(.bottom, Flora.Spacing.md)
+                    .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(.default, value: shownStatus)
+        .task {
+            for await latest in scan.wrongPlantReport {
+                report = latest
+            }
+        }
+        .task(id: report?.correction) {
+            shownStatus = report?.correction
+            if shownStatus == .sent || shownStatus == .failed {
+                try? await Task.sleep(for: .seconds(4))
+                shownStatus = nil
+            }
+        }
+    }
+
+    private var message: String? {
+        switch shownStatus {
+        case .sent: "Thanks, report sent"
+        case .failed: "Couldn't send the report."
+        default: nil
+        }
     }
 }
 

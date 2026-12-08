@@ -176,6 +176,7 @@ struct WelcomeFlow: View {
         case .scanStep(let step):
             ScanRouteScreen(
                 route: step,
+                scan: readyRoot ?? scan,
                 open: { path.append(.scanStep($0)) },
                 onRetake: readyRoot == nil ? backToCamera : cameraAfterReadyScan
             )
@@ -252,6 +253,7 @@ struct LiveScanScreen: View {
             onRetake: onCancel,
             confirm: { scan.confirm() },
             choose: { scan.choose(speciesId: $0) },
+            scan: scan,
             open: open
         )
         .keepsBackSwipe()

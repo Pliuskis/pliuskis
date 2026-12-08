@@ -16,6 +16,7 @@ import lt.setkus.pliuskis.core.scan.ScanCandidate
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 
 private const val SCRIPTED_SCAN_ID = "scripted"
 private const val SCRIPTED_CHECKING_CARE_MILLIS = 4_000L
@@ -24,6 +25,7 @@ class ScriptedScan(online: Boolean, private val onRequest: (Int) -> Unit) {
     private val connectivity = ScriptedConnectivity(online)
     private val keptScans = InMemoryKeptScans()
     private var latest: ScriptedRequest? = null
+    private val reportSender = ScriptedReportSender()
 
     private val repository = object : ScanRepository {
         override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult {
@@ -40,6 +42,7 @@ class ScriptedScan(online: Boolean, private val onRequest: (Int) -> Unit) {
         keptScans = keptScans,
         connectivity = connectivity,
         clock = { 0L },
+        sendWrongPlantReport = SendWrongPlantReportUseCase(reportSender),
         checkingCareMillis = SCRIPTED_CHECKING_CARE_MILLIS,
     )
 

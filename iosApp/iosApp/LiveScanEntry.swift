@@ -21,7 +21,8 @@ struct LiveScanEntry: View {
             onTryAgain: { scan.tryAgain() },
             onHome: pickAgain,
             confirm: { scan.confirm() },
-            choose: { scan.choose(speciesId: $0) }
+            choose: { scan.choose(speciesId: $0) },
+            scan: scan
         )
         .photosPicker(isPresented: $pickerShown, selection: $photo, matching: .images)
         .task {

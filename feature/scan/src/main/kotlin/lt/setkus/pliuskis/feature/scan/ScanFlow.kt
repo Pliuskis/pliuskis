@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
+import lt.setkus.pliuskis.core.presentation.scan.ReportStatus
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
 import lt.setkus.pliuskis.feature.scan.search.PlantSearchRoute
@@ -68,8 +69,10 @@ private class ScanFlowNavigation(
     var destination by destinationState
     var sheetShown by sheetShownState
     var searchSession by searchSessionState
-    private var searchOpenedFromSheet by searchOpenedFromSheetState
-    private var careCardOpenedFromSearch by careCardOpenedFromSearchState
+    var searchOpenedFromSheet by searchOpenedFromSheetState
+        private set
+    var careCardOpenedFromSearch by careCardOpenedFromSearchState
+        private set
 
     fun reset() {
         sheetShown = false
@@ -139,6 +142,7 @@ fun ScanFlow(
     keptScanEffects: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val reportState by viewModel.wrongPlantReport.collectAsStateWithLifecycle()
     val navigation = rememberScanFlowNavigation()
     val retake = {
         navigation.reset()
@@ -165,7 +169,11 @@ fun ScanFlow(
             onBackToHome = onBackToHome,
         ),
         searchSession = navigation.searchSession,
-        onChooseFromSearch = navigation::openCareCardFromSearch,
+        correction = if (navigation.careCardOpenedFromSearch) reportState.correction else ReportStatus.IDLE,
+        onChooseFromSearch = { target ->
+            if (navigation.searchOpenedFromSheet) viewModel.reportCorrection(target)
+            navigation.openCareCardFromSearch(target)
+        },
         onRetake = retake,
         onBack = navigation::back,
         modifier = modifier,
@@ -175,9 +183,12 @@ fun ScanFlow(
 
     if (navigation.sheetShown && navigation.destination == ScanDestination.Result) {
         NotMyPlantSheet(
+            reportState = reportState,
             onDismiss = { navigation.sheetShown = false },
             onRetake = retake,
-            onSearchByName = navigation::openSearchByName
+            onSearchByName = navigation::openSearchByName,
+            onKeepPhotosChange = viewModel::setKeepPhotos,
+            onSendReport = viewModel::sendWrongPlantReport,
         )
     }
 }
@@ -189,6 +200,7 @@ private fun ScanDestinationContent(
     state: ScanState,
     resultActions: ScanScreenActions,
     searchSession: Int,
+    correction: ReportStatus,
     onChooseFromSearch: (CareCardTarget) -> Unit,
     onRetake: () -> Unit,
     onBack: () -> Unit,
@@ -199,7 +211,8 @@ private fun ScanDestinationContent(
         is ScanDestination.CareCard -> CareCardPlaceholderScreen(
             target = destination.target,
             onBack = onBack,
-            modifier = modifier
+            modifier = modifier,
+            correction = correction
         )
         ScanDestination.SearchByName -> PlantSearchRoute(
             session = searchSession,

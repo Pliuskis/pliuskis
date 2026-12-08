@@ -63,4 +63,13 @@
     <string name="scan_unsupported_message">Try a JPEG or PNG photo.</string>
     <string name="scan_failed_title">Something went wrong</string>
     <string name="scan_failed_message">Please try again.</string>
+    <string name="scan_report_title">Report wrong plant</string>
+    <string name="scan_report_message">Let us know this match is wrong.</string>
+    <string name="scan_report_keep_photo">Also keep my photo to improve plant matching</string>
+    <string name="scan_report_keep_photo_help">Optional. If unticked, your photo isn\'t kept.</string>
+    <string name="scan_report_send">Send report</string>
+    <string name="scan_report_sending">Sending…</string>
+    <string name="scan_report_sent">Thanks, report sent</string>
+    <string name="scan_report_failed">Couldn\'t send the report. Check your connection and try again.</string>
+    <string name="scan_report_correction_failed">Couldn\'t send the report.</string>
 </resources>

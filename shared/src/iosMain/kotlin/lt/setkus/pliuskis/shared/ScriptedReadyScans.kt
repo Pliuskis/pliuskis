@@ -14,6 +14,7 @@ import lt.setkus.pliuskis.core.scan.ScanCandidate
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 import lt.setkus.pliuskis.data.scan.FileKeptScanStore
 import lt.setkus.pliuskis.data.scan.applicationSupportPath
 import lt.setkus.pliuskis.data.scan.keptScanDirectory
@@ -54,6 +55,7 @@ class ScriptedReadyScans private constructor(private val store: KeptScanStore) {
         keptScans = store,
         connectivity = OnlineScans,
         clock = { 0L },
+        sendWrongPlantReport = SendWrongPlantReportUseCase(ScriptedReportSender()),
     )
 
     companion object {
@@ -69,6 +71,6 @@ private object UnansweredScans : ScanRepository {
         awaitCancellation()
 }
 
-private object OnlineScans : ScanConnectivity {
+internal object OnlineScans : ScanConnectivity {
     override val isOnline: Flow<Boolean> = flowOf(true)
 }
