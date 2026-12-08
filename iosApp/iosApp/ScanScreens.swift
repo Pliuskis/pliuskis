@@ -513,23 +513,6 @@ struct CareCardPlaceholderScreen: View {
     }
 }
 
-struct SearchByNamePlaceholderScreen: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
-            Text("Search by name")
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
-            Text("Coming soon")
-                .foregroundStyle(.secondary)
-            Spacer()
-        }
-        .padding(Flora.Spacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Flora.canvas)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 enum ScanText {
     static func band(_ band: ConfidenceBand) -> String {
         switch band {
@@ -694,7 +677,7 @@ private struct ScanMessageLayout<Actions: View>: View {
     }
 }
 
-private struct ScanPrimaryButton: View {
+struct ScanPrimaryButton: View {
     let title: String
     var systemImage: String?
     let action: () -> Void

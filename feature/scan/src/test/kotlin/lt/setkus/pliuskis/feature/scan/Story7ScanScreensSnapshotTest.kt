@@ -57,11 +57,6 @@ class Story7ScanScreensSnapshotTest {
     }
 
     @Test
-    fun testStory7_searchByNamePlaceholder() {
-        snapshot { SearchByNamePlaceholderScreen(onBack = {}) }
-    }
-
-    @Test
     fun testStory7_identifyingYourPlant() {
         snapshotState(Story7ScanFixtures.identifying())
     }

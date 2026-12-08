@@ -7,6 +7,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import lt.setkus.pliuskis.core.scan.ScanResult
+import lt.setkus.pliuskis.feature.scan.search.SEARCH_HELP_TEXT
+import lt.setkus.pliuskis.feature.scan.search.Story3SearchKoinRule
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +18,9 @@ private const val BACK_TO_CAMERA = "Back to camera"
 
 @RunWith(AndroidJUnit4::class)
 class Story7ScanBackNavigationTest {
+
+    @get:Rule
+    val koinRule = Story3SearchKoinRule()
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
@@ -38,6 +43,7 @@ class Story7ScanBackNavigationTest {
     }
 
     private fun pressBack() {
+        Espresso.closeSoftKeyboard()
         Espresso.pressBack()
         composeTestRule.waitForIdle()
     }
@@ -93,33 +99,33 @@ class Story7ScanBackNavigationTest {
     }
 
     @Test
-    fun testStory7_backFromSearchPlaceholderReturnsToNoPlantResult() {
+    fun testStory7_backFromSearchReturnsToNoPlantResult() {
         harness.launch(Story7ScanAnswers.answering(Story7ScanAnswers.noPlant))
         harness.waitForText("We couldn't find a plant in this photo")
         harness.tap("Search by name")
-        harness.waitForText("Coming soon")
+        harness.waitForText(SEARCH_HELP_TEXT)
 
         pressBack()
         harness.waitForText("We couldn't find a plant in this photo")
 
-        harness.assertNotShown("Coming soon")
+        harness.assertNotShown(SEARCH_HELP_TEXT)
         harness.assertRetakenNever()
     }
 
     @Test
-    fun testStory7_backFromSearchPlaceholderOpenedInSheetReturnsToResult() {
+    fun testStory7_backFromSearchOpenedInSheetReturnsToSheetOverResult() {
         harness.launch(Story7ScanAnswers.answering(Story7ScanAnswers.confident))
         harness.waitForText("Yes, that's it")
         harness.tap("Not my plant")
         harness.waitForText("Not your plant?")
         harness.tap("Search by name")
-        harness.waitForText("Coming soon")
+        harness.waitForText(SEARCH_HELP_TEXT)
 
         pressBack()
-        harness.waitForText("Is this your plant?")
+        harness.waitForText("Not your plant?")
 
-        harness.assertShown("Is this your plant?", "Yes, that's it")
-        harness.assertNotShown("Coming soon")
+        harness.assertShown("Not your plant?", "Is this your plant?", "Yes, that's it")
+        harness.assertNotShown(SEARCH_HELP_TEXT)
         harness.assertRetakenNever()
     }
 }

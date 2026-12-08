@@ -2,6 +2,7 @@ package lt.setkus.pliuskis.feature.scan
 
 import android.util.Base64
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -173,7 +174,10 @@ internal class Story7ScanFlowHarness(private val rule: ScanComposeRule) {
     var retakes = 0
         private set
 
-    fun launch(answer: suspend (photosSent: () -> Unit) -> ScanResult) {
+    fun launch(
+        answer: suspend (photosSent: () -> Unit) -> ScanResult,
+        setContent: (@Composable () -> Unit) -> Unit = { content -> rule.setContent(content) },
+    ) {
         repository = Story7FakeScanRepository(answer)
         val scanRepository = repository
         viewModel = ViewModelProvider.create(
@@ -191,7 +195,7 @@ internal class Story7ScanFlowHarness(private val rule: ScanComposeRule) {
             },
         )[ScanViewModel::class]
         rule.runOnUiThread { viewModel.scan(listOf(Story7ScanAnswers.userPhoto)) }
-        rule.setContent {
+        setContent {
             PliuskisTheme(darkTheme = false) {
                 ScanFlow(viewModel = viewModel, onRetake = { retakes += 1 })
             }

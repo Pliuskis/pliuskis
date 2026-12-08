@@ -3,6 +3,8 @@ package lt.setkus.pliuskis.feature.scan
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import lt.setkus.pliuskis.feature.scan.search.SEARCH_HELP_TEXT
+import lt.setkus.pliuskis.feature.scan.search.Story3SearchKoinRule
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -10,6 +12,9 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story7NoPlantResultTest {
+
+    @get:Rule
+    val koinRule = Story3SearchKoinRule()
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
@@ -52,13 +57,13 @@ class Story7NoPlantResultTest {
     }
 
     @Test
-    fun testStory7_noPlantSearchByNameShowsSearchPlaceholder() {
+    fun testStory7_noPlantSearchByNameShowsSearchScreen() {
         launchNoPlant()
 
         harness.tap("Search by name")
-        harness.waitForText("Coming soon")
+        harness.waitForText(SEARCH_HELP_TEXT)
 
-        harness.assertShown("Search by name", "Coming soon")
-        harness.assertNotShown("We couldn't find a plant in this photo")
+        harness.assertShown("Search by name", SEARCH_HELP_TEXT)
+        harness.assertNotShown("Coming soon", "We couldn't find a plant in this photo")
     }
 }

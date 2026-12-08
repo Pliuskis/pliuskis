@@ -1,7 +1,7 @@
 # Plant identification: scan a plant and confirm it
-**Last verified**: 2026-12-07 (see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
+**Last verified**: 2026-12-08 (find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
 **Scope**: the scan API contract, the signed-in scan identity, the shared scan logic, the result screens (confident, low
-confidence, no plant found, garden plant), the Not my plant sheet, the care card and search placeholders, the interim
+confidence, no plant found, garden plant), the Not my plant sheet, the care card placeholder, search by name, the interim
 states and the Debug entries, on Android and iOS.
 
 ## Summary
@@ -14,8 +14,11 @@ signed with the signed-in user's identity of the Cognito identity pool, and the 
 `nOjjAlAbCtdCXmheQkupqc`: confident `10-10`, low confidence `10-11`, no plant `10-12`, garden `10-13`, sheet `10-14`,
 journey J1 `12-2`).
 
-The camera (PLIUS-94), care cards (PLIUS-57), search by name (PLIUS-99), the offline queue (PLIUS-97) and photo
-shrinking (PLIUS-96) are not built yet. The result screens are reached only through Debug entries.
+A person whose plant was not recognised can search for it by name instead (PLIUS-99): from the 2nd letter the app
+suggests plants from a list of about 300 houseplants that ships in the shared Kotlin code, and small typos still find
+the plant. Care cards (PLIUS-57) are not built yet: a confirmed result and a plant chosen in the search open the care
+card placeholder. The result screens open from the camera's Identify (see [camera.md](camera.md)) and from the Debug
+entries.
 
 ### How it works
 1. **Scan API** (`rsetkus/pliuskis-backend`, Terraform output `scan_api_url`): `POST /scan` with
@@ -51,7 +54,7 @@ shrinking (PLIUS-96) are not built yet. The result screens are reached only thro
    screen and the sheet) also sits in the welcome flow's stack, see iOS scan screens.
 6. **Leaving a result.** The "Back to camera" button and "Retake photo" (screen or sheet) call `retake()` and then
    the host's `onRetake`, which returns to where the scan started. "Yes, that's it", "Save with basic care" and a
-   tapped option open the care card placeholder; "Search by name" opens the search placeholder.
+   tapped option open the care card placeholder; "Search by name" opens the search screen.
 
 ### Confidence bands
 | Score of the shown candidate | `ConfidenceBand` | Copy |
@@ -90,6 +93,34 @@ Each scan that ends records exactly one `ScanAttemptOutcome` in the `ScanAttempt
 nothing; a scan retried from `Error FAILED` records again when it ends; an opened kept result records nothing. The camera reads the count (see
 [camera.md](camera.md)). The Debug entries use their own `ScanAttempts`.
 
+### Search by name (shared)
+One implementation in shared Kotlin serves both apps, so Android and iOS show the same suggestions in the same order.
+
+- **The plant list** (`core/data` commonMain, `lt.setkus.pliuskis.data.plantsearch`): `BundledPlantRecords` holds one
+  text line per species, `Latin name|common name|other names|old Latin names|photo path` (names separated by `;`).
+  `BundledPlantParser` turns a line into a `Plant`: the species ID is the Latin name in lower case without "×" and
+  quote marks, words joined by `-` (the scan API's `speciesId`, so a care card from search and one from a scan are
+  the same card), the reviewed flag is false, and the photo path gets the host `https://upload.wikimedia.org/`.
+  `BundledPlantCatalogue` (the `PlantCatalogue` bound in `dataModule`) parses the list once, lazily, and needs no
+  network. The list holds species only; a cultivar or trade name (e.g. "Thai Constellation", "Audrey") is another
+  name of its species. Photos are 330 px Wikimedia Commons images: the lead image of the species' Wikipedia article,
+  or its Wikidata or Commons category image when the article image does not show the species. A plant with no
+  confirmed image has no photo, and the screens show the leaf placeholder (also offline or when loading fails).
+- **Matching** (`core/domain` commonMain, `lt.setkus.pliuskis.core.plantsearch`): `PlantNameNormaliser` lowers case,
+  removes accents, drops "×", apostrophes and quote marks, turns other punctuation into spaces and collapses spaces.
+  Search starts at 2 letters or digits. `PlantNameMatcher` compares the query with the start of every name (common,
+  other, Latin, old Latin) and of every later word of a name; `PlantEditDistance` counts a letter added, missing or
+  changed, or two neighbouring letters swapped, as one edit. Allowed edits: 0 for a query of 2-3 characters, 1 for
+  4-7, 2 for 8 or more. Each plant appears once, at its best match, ordered by fewer edits, then whole name before
+  name start before later word, then reviewed before general, then the heading (common name, else Latin name)
+  alphabetically; at most 20 suggestions.
+- **Use case:** `SearchPlantsByNameUseCase(catalogue)` returns `Flow<Either<Throwable, List<PlantSuggestion>>>` with
+  one value: `Left` when the catalogue throws, otherwise `Right` with the suggestions (species ID, common name,
+  Latin name, reviewed flag, photo address).
+- **ViewModel:** `PlantSearchViewModel` (`core/presentation`) runs the use case off the main thread for the latest
+  text only (`mapLatest`) and exposes `PlantSearchState` `Empty` (below 2 letters or digits), `Suggestions(rows)` or
+  `NoMatch`; `choose(speciesId)` returns the `CareCardTarget` (`basicCareOnly = false`).
+
 ### Interim states
 `Analysing` and `Kept(variant, photoCount, firstPhoto)`: the Analysing and kept-scan screens (see Android and iOS
 scan screens); the PLIUS-98 offline screen ("Check your connection and try again.") is gone. `Error`: "This photo is too large" / "Try a
@@ -117,8 +148,35 @@ went wrong" / "Please try again." with "Try again" and "Retake photo".
   call `cancel()` and pop to the camera, which keeps its photos after a cancel and was cleared by a result's outcome.
   On the kept scan, "Back to home" and the back swipe return to the welcome screen. The camera's tips sheet presents
   only while the camera is the visible screen.
+- **Search by name** (`SearchByNameScreen.swift`, pushed as `ScanRoute.searchByName` in both stacks): the back button,
+  the heading "Search by name", a field (placeholder "Plant name", focused when the screen opens, a "Clear search"
+  button while it holds text), "Common or Latin name. Small typos are fine." and the suggestions in one card. The
+  screen owns a `PlantSearchViewModel` (`IosViewModelStoreOwner`, created by the `plantSearchFactory` environment
+  value, by default `createPlantSearchViewModel()`) and sends each text change to `onQueryChange`. A row is one
+  accessibility element labelled "<heading>, <Latin name>" (the Latin name alone when there is no common name); a
+  tapped row pushes the care card placeholder from `choose(speciesId)`, and Back returns to the search with its
+  text and rows. With no match it shows "No match", "Try the Latin name or retake the photo." and "Retake photo",
+  which calls the host's retake (`ScanRouteScreen.onRetake`). Back from a search opened in the Not my plant sheet
+  shows the sheet again (`ScanPane.reopenSheetOnReturn`); from No plant found it shows that screen again.
+  `-uiTestScenario scanConfident|scanLowConfidence|scanNoPlant|...` set `plantSearchFactory` to
+  `createPlantSearchViewModel(plants:)` (`shared/.../SearchablePlant.kt`, a search over the `SearchablePlant` list it
+  is given) with `UITestPlants.tenPlants` (`UITestScenario.swift`, the 10 plants of the feature spec), so row order is
+  fixed; the live entries and Release use the shipped list. The 10 plants are Swift inside `#if DEBUG`, so the Release
+  app holds no test catalogue.
 
 ### Android scan screens
+- **Search by name** (`PlantSearchScreen`, `feature/scan` package `search`; `ScanFlow` shows it through
+  `PlantSearchRoute` for `ScanDestination.SearchByName`): the same screen, words and rows as iOS. `PlantSearchScreen` is
+  stateless (text, `PlantSearchState`, callbacks): the back button ("Back"), the heading, an `OutlinedTextField` with
+  a magnifier, the hint "Plant name", a "Clear search" button while it holds text and focus requested on open, the
+  help text, the suggestions in one card (a row is one clickable node with content description "<heading>, <Latin
+  name>", the leaf placeholder through `ReferencePhoto`) or the No match block with "Retake photo" at the bottom.
+  `PlantSearchRoute` gets the `PlantSearchViewModel` with `koinViewModel(key = "plant-search-<session>")`, only on
+  this destination; the key changes each time the search is opened from a result or the sheet, so a new search starts
+  empty, while Back from the care card keeps the same ViewModel (text and rows). `ScanFlowNavigation` (private, in
+  `ScanFlow.kt`) keeps the destination and whether the search was opened from the sheet, so Back shows the sheet
+  again. A care card opened from a search returns to the search. The first Back with the soft keyboard up only hides
+  the keyboard (Android); tests close it first.
 - **Analysing** (`AnalysingScreen`, `feature/scan` `ScanProgressScreens.kt`): the first photo large with the second
   and third as small thumbnails over its corner, "Identifying your plant…", a card with the three steps (waiting: an
   empty circle; active: a small progress spinner and bold words; done: a check) and "Cancel". Step words come from
@@ -171,15 +229,24 @@ With the dummy values both apps build and a live scan ends in an error or offlin
 - Scan progress tests: `Story1ScanProgress*Test` with `Story1ScanProgressHarness.kt` (`core/presentation` commonTest,
   virtual time) and `Story1ScanProgressSharedApiTest` (`shared` iosTest)
 - `shared/.../ScanConfiguration.kt` and `createScanViewModel()` in `SharedEntryPoint.kt`
+- `core/domain/.../core/plantsearch/`: `Plant`, `PlantCatalogue`, `PlantSuggestion`, `SearchPlantsByNameUseCase`,
+  `PlantNameMatcher`, `PlantNameNormaliser`, `PlantEditDistance`; tests `Story1PlantSearchMatchingTest`,
+  `Story1SearchPlantsByNameUseCaseTest`
+- `core/data/.../data/plantsearch/`: `BundledPlantCatalogue`, `BundledPlantParser`, `BundledPlantRecords` (the
+  shipped list); test `Story1BundledPlantListTest`
+- `core/presentation/.../presentation/plantsearch/`: `PlantSearchViewModel`, `PlantSearchState`, `PlantSuggestionRow`; Swift
+  gets it through `createPlantSearchViewModel()` in `SharedEntryPoint.kt`; Android binds it in `scanModule`
 - `app/.../scan/ScanSettingsModule.kt` (dev or prod settings), `app/src/debug/.../debug/ScanDebugActivity.kt`
 - `feature/scan/`: `ScanFlow`, `ScanScreen`, `ScanProgressScreens` (Analysing, kept scan), `ScanResultScreens`,
-  `ScanInterimScreens` (errors), `NotMyPlantSheet`, `ScanPlaceholders`, `KoinModule` (`scanModule`),
+  `ScanInterimScreens` (errors), `NotMyPlantSheet`, `ScanPlaceholders` (care card), `search/PlantSearchScreen.kt`, `search/PlantSearchRoute.kt`,
+  `KoinModule` (`scanModule`),
   `navigation/ScanNavigation.kt` (`scanGraph`, `ScanStart`, `navigateToScan`); Android tests
-  `Story3ScanScreensSnapshotTest` (Paparazzi) and, in `app` androidTest, `Story3ScanScreensProgressTest`,
+  `Story3ScanScreensSnapshotTest` (Paparazzi), `Story3PlantSearchSnapshotTest` (search goldens), `Story3PlantSearch*Test`
+  (Compose UI tests over a 10-plant test catalogue, `Story3SearchSupport.kt`) and, in `app` androidTest, `Story3ScanScreensProgressTest`,
   `Story3ScanScreensKeptTest`, `Story3ScanScreensRotationTest` over `AppScanFakes.kt` and `AppScanHarness.kt`
-- `iosApp/iosApp/`: `ScanFlow.swift` (`ScanFlow`, `ScanPane`, `ScanRouteScreen`), `ScanScreens.swift`,
+- `iosApp/iosApp/`: `ScanFlow.swift` (`ScanFlow`, `ScanPane`, `ScanRouteScreen`), `ScanScreens.swift`, `SearchByNameScreen.swift`,
   `WelcomeFlow.swift` (`LiveScanScreen`), `LiveScanEntry.swift`, `UITestScenario.swift`;
-  `shared/.../ScriptedScan.kt`; iOS tests `Story4ScanProgressUITests`, `Story4KeptScanUITests`,
+  `shared/.../ScriptedScan.kt`, `shared/.../SearchablePlant.kt`; iOS tests `Story4SearchByNameUITests`, `Story4ScanProgressUITests`, `Story4KeptScanUITests`,
   `Story7ScanResultUITests`
 
 ## Gotchas & decisions

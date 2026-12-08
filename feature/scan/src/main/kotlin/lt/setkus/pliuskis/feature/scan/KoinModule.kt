@@ -1,5 +1,7 @@
 package lt.setkus.pliuskis.feature.scan
 
+import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
+import lt.setkus.pliuskis.core.presentation.plantsearch.newPlantSearchViewModel
 import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -14,4 +16,5 @@ val scanModule = module {
             clock = get(),
         )
     }
+    viewModel { newPlantSearchViewModel(search = get<SearchPlantsByNameUseCase>()) }
 }

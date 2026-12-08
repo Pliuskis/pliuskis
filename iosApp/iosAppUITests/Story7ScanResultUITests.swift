@@ -89,7 +89,7 @@ final class Story7ScanResultUITests: XCTestCase {
     }
 
     @MainActor
-    func testStory7_confidentNotMyPlantShowsSheetAndSearchPlaceholder() {
+    func testStory7_confidentNotMyPlantShowsSheetAndSearchByName() {
         let app = launch(scenario: "scanConfident", readyText: "Yes, that's it")
 
         app.buttons["Not my plant"].tap()
@@ -99,14 +99,14 @@ final class Story7ScanResultUITests: XCTestCase {
 
         element(app, "scan.sheet.searchByName").tap()
 
-        XCTAssertTrue(text(app, "Coming soon").waitForExistence(timeout: Self.timeout))
-        assertShown(app, ["Search by name", "Coming soon"])
-        assertNotShown(app, ["Not your plant?"])
+        XCTAssertTrue(app.textFields["Plant name"].waitForExistence(timeout: Self.timeout))
+        assertShown(app, ["Search by name", "Common or Latin name. Small typos are fine."])
+        assertNotShown(app, ["Not your plant?", "Coming soon"])
         attachScreenshot(app, name: "scanConfident.searchByName")
 
         goBack(app)
 
-        XCTAssertTrue(text(app, "Is this your plant?").waitForExistence(timeout: Self.timeout))
+        assertSheetShown(app)
         assertNotShown(app, ["Coming soon"])
         XCTAssertEqual(counter(app, "uiTestScenario.retakeCount"), "0")
     }
@@ -190,13 +190,14 @@ final class Story7ScanResultUITests: XCTestCase {
     }
 
     @MainActor
-    func testStory7_noPlantSearchByNameShowsPlaceholderAndBackReturns() {
+    func testStory7_noPlantSearchByNameShowsSearchScreenAndBackReturns() {
         let app = launch(scenario: "scanNoPlant", readyText: "We couldn't find a plant in this photo")
 
         app.buttons["Search by name"].tap()
 
-        XCTAssertTrue(text(app, "Coming soon").waitForExistence(timeout: Self.timeout))
-        assertShown(app, ["Search by name", "Coming soon"])
+        XCTAssertTrue(app.textFields["Plant name"].waitForExistence(timeout: Self.timeout))
+        assertShown(app, ["Search by name", "Common or Latin name. Small typos are fine."])
+        assertNotShown(app, ["Coming soon"])
         attachScreenshot(app, name: "scanNoPlant.searchByName")
 
         goBack(app)

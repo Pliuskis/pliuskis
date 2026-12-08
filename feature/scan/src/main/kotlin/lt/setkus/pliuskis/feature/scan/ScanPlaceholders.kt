@@ -34,12 +34,3 @@ fun CareCardPlaceholderScreen(target: CareCardTarget, onBack: () -> Unit, modifi
         ScanMessage(text = stringResource(R.string.scan_care_card_coming_soon))
     }
 }
-
-@Composable
-fun SearchByNamePlaceholderScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    ScanLayout(onBack = onBack, modifier = modifier, backDescription = stringResource(R.string.scan_back)) {
-        ScanTitle(text = stringResource(R.string.scan_search_by_name))
-        Spacer(modifier = Modifier.height(Spacing.xs))
-        ScanMessage(text = stringResource(R.string.scan_coming_soon))
-    }
-}

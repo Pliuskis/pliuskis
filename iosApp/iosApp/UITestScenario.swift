@@ -501,6 +501,7 @@ private struct UITestScanScenarioView: View {
             confirm: { ScanFixtures.confirm(state) },
             choose: { ScanFixtures.choose(state, speciesId: $0) }
         )
+        .environment(\.plantSearchFactory, { SearchablePlantKt.createPlantSearchViewModel(plants: UITestPlants.tenPlants) })
         .safeAreaInset(edge: .bottom) {
             HStack {
                 Text("\(recorder.retakeCount)")
@@ -645,6 +646,52 @@ private struct UITestReadyScanScenarioView: View {
         if defaults.string(forKey: "uiTestSeedReadyScan") == "noPlant" {
             _ = try? await scripted.seedNoPlant(photo: ScanFixtures.photo)
         }
+    }
+}
+
+enum UITestPlants {
+    static let tenPlants: [SearchablePlant] = [
+        plant("Monstera deliciosa", "Monstera", otherNames: ["Swiss cheese plant", "Thai Constellation"]),
+        plant("Monstera adansonii", "Swiss cheese vine"),
+        plant("Rhaphidophora tetrasperma", "Mini monstera"),
+        plant(
+            "Thaumatophyllum bipinnatifidum",
+            "Split-leaf philodendron",
+            oldLatinNames: ["Philodendron bipinnatifidum"]
+        ),
+        plant(
+            "Dracaena trifasciata",
+            "Snake plant",
+            otherNames: ["Mother-in-law's tongue"],
+            oldLatinNames: ["Sansevieria trifasciata"]
+        ),
+        plant("Zamioculcas zamiifolia", "ZZ plant"),
+        plant("Ficus lyrata", "Fiddle-leaf fig"),
+        plant("Ficus elastica", "Rubber plant"),
+        plant(
+            "Epipremnum aureum",
+            "Pothos",
+            otherNames: ["Devil's ivy"],
+            oldLatinNames: ["Scindapsus aureus"]
+        ),
+        plant("Spathiphyllum wallisii", "Peace lily"),
+    ]
+
+    private static func plant(
+        _ latinName: String,
+        _ commonName: String?,
+        otherNames: [String] = [],
+        oldLatinNames: [String] = []
+    ) -> SearchablePlant {
+        SearchablePlant(
+            speciesId: latinName.lowercased().replacingOccurrences(of: " ", with: "-"),
+            latinName: latinName,
+            commonName: commonName,
+            otherNames: otherNames,
+            oldLatinNames: oldLatinNames,
+            reviewed: false,
+            photoUrl: nil
+        )
     }
 }
 
