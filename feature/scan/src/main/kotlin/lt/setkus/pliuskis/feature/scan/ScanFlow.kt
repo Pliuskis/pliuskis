@@ -3,6 +3,11 @@ package lt.setkus.pliuskis.feature.scan
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -12,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
+import lt.setkus.pliuskis.feature.scan.search.PlantSearchRoute
 
 private sealed interface ScanDestination {
     data object Result : ScanDestination
@@ -51,6 +57,77 @@ private val DestinationSaver = listSaver<ScanDestination, Any?>(
     }
 )
 
+@Stable
+private class ScanFlowNavigation(
+    destinationState: MutableState<ScanDestination>,
+    sheetShownState: MutableState<Boolean>,
+    searchOpenedFromSheetState: MutableState<Boolean>,
+    careCardOpenedFromSearchState: MutableState<Boolean>,
+    searchSessionState: MutableIntState,
+) {
+    var destination by destinationState
+    var sheetShown by sheetShownState
+    var searchSession by searchSessionState
+    private var searchOpenedFromSheet by searchOpenedFromSheetState
+    private var careCardOpenedFromSearch by careCardOpenedFromSearchState
+
+    fun reset() {
+        sheetShown = false
+        searchOpenedFromSheet = false
+        careCardOpenedFromSearch = false
+        destination = ScanDestination.Result
+    }
+
+    fun openCareCard(target: CareCardTarget?) {
+        if (target != null) {
+            careCardOpenedFromSearch = false
+            destination = ScanDestination.CareCard(target)
+        }
+    }
+
+    fun openCareCardFromSearch(target: CareCardTarget) {
+        careCardOpenedFromSearch = true
+        destination = ScanDestination.CareCard(target)
+    }
+
+    fun openSearchByName() {
+        searchOpenedFromSheet = sheetShown
+        sheetShown = false
+        searchSession += 1
+        destination = ScanDestination.SearchByName
+    }
+
+    fun back() {
+        val shown = destination
+        if (shown is ScanDestination.CareCard && careCardOpenedFromSearch) {
+            destination = ScanDestination.SearchByName
+        } else {
+            if (shown == ScanDestination.SearchByName) sheetShown = searchOpenedFromSheet
+            destination = ScanDestination.Result
+        }
+    }
+}
+
+@Composable
+private fun rememberScanFlowNavigation(): ScanFlowNavigation {
+    val destination = rememberSaveable(stateSaver = DestinationSaver) {
+        mutableStateOf<ScanDestination>(ScanDestination.Result)
+    }
+    val sheetShown = rememberSaveable { mutableStateOf(false) }
+    val searchOpenedFromSheet = rememberSaveable { mutableStateOf(false) }
+    val careCardOpenedFromSearch = rememberSaveable { mutableStateOf(false) }
+    val searchSession = rememberSaveable { mutableIntStateOf(0) }
+    return remember {
+        ScanFlowNavigation(
+            destination,
+            sheetShown,
+            searchOpenedFromSheet,
+            careCardOpenedFromSearch,
+            searchSession,
+        )
+    }
+}
+
 @Suppress("LongParameterList")
 @Composable
 fun ScanFlow(
@@ -62,62 +139,74 @@ fun ScanFlow(
     keptScanEffects: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var destination by rememberSaveable(stateSaver = DestinationSaver) {
-        mutableStateOf<ScanDestination>(ScanDestination.Result)
-    }
-    var sheetShown by rememberSaveable { mutableStateOf(false) }
+    val navigation = rememberScanFlowNavigation()
     val retake = {
-        sheetShown = false
-        destination = ScanDestination.Result
+        navigation.reset()
         viewModel.retake()
         onRetake()
-    }
-    val openCareCard = { target: CareCardTarget? ->
-        if (target != null) destination = ScanDestination.CareCard(target)
-    }
-    val openSearchByName = {
-        sheetShown = false
-        destination = ScanDestination.SearchByName
     }
 
     ScanBackHandler(
         state = state,
-        onBackToResult = { destination = ScanDestination.Result }.takeIf { destination != ScanDestination.Result },
+        onBackToResult = navigation::back.takeIf { navigation.destination != ScanDestination.Result },
         onBackToHome = onBackToHome,
         backGoesHome = backGoesHome,
         onRetake = retake,
     )
 
-    when (val shown = destination) {
-        ScanDestination.Result -> ScanScreen(
-            state = state,
-            actions = viewModel.resultActions(
-                retake = retake,
-                openCareCard = openCareCard,
-                showSheet = { sheetShown = true },
-                openSearchByName = openSearchByName,
-                onBackToHome = onBackToHome,
-            ),
-            modifier = modifier
-        )
-        is ScanDestination.CareCard -> CareCardPlaceholderScreen(
-            target = shown.target,
-            onBack = { destination = ScanDestination.Result },
-            modifier = modifier
-        )
-        ScanDestination.SearchByName -> SearchByNamePlaceholderScreen(
-            onBack = { destination = ScanDestination.Result },
-            modifier = modifier
-        )
-    }
+    ScanDestinationContent(
+        destination = navigation.destination,
+        state = state,
+        resultActions = viewModel.resultActions(
+            retake = retake,
+            openCareCard = navigation::openCareCard,
+            showSheet = { navigation.sheetShown = true },
+            openSearchByName = navigation::openSearchByName,
+            onBackToHome = onBackToHome,
+        ),
+        searchSession = navigation.searchSession,
+        onChooseFromSearch = navigation::openCareCardFromSearch,
+        onRetake = retake,
+        onBack = navigation::back,
+        modifier = modifier,
+    )
 
     if (state is ScanState.Kept) keptScanEffects()
 
-    if (sheetShown && destination == ScanDestination.Result) {
+    if (navigation.sheetShown && navigation.destination == ScanDestination.Result) {
         NotMyPlantSheet(
-            onDismiss = { sheetShown = false },
+            onDismiss = { navigation.sheetShown = false },
             onRetake = retake,
-            onSearchByName = openSearchByName
+            onSearchByName = navigation::openSearchByName
+        )
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ScanDestinationContent(
+    destination: ScanDestination,
+    state: ScanState,
+    resultActions: ScanScreenActions,
+    searchSession: Int,
+    onChooseFromSearch: (CareCardTarget) -> Unit,
+    onRetake: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier,
+) {
+    when (destination) {
+        ScanDestination.Result -> ScanScreen(state = state, actions = resultActions, modifier = modifier)
+        is ScanDestination.CareCard -> CareCardPlaceholderScreen(
+            target = destination.target,
+            onBack = onBack,
+            modifier = modifier
+        )
+        ScanDestination.SearchByName -> PlantSearchRoute(
+            session = searchSession,
+            onChoose = onChooseFromSearch,
+            onRetake = onRetake,
+            onBack = onBack,
+            modifier = modifier
         )
     }
 }

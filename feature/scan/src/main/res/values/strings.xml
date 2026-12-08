@@ -30,7 +30,11 @@
     <string name="scan_sheet_search_hint">If you know what it\'s called</string>
     <string name="scan_care_card_coming_soon">Care card coming soon</string>
     <string name="scan_basic_care_only">Basic care only</string>
-    <string name="scan_coming_soon">Coming soon</string>
+    <string name="scan_search_field_hint">Plant name</string>
+    <string name="scan_search_help">Common or Latin name. Small typos are fine.</string>
+    <string name="scan_search_clear">Clear search</string>
+    <string name="scan_no_match_title">No match</string>
+    <string name="scan_no_match_text">Try the Latin name or retake the photo.</string>
     <string name="scan_identifying">Identifying your plant…</string>
     <string name="scan_step_uploading">Uploading photos…</string>
     <string name="scan_step_uploaded">Photos uploaded</string>

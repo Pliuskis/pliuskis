@@ -174,7 +174,11 @@ struct WelcomeFlow: View {
                 open: { path.append(.scanStep($0)) }
             )
         case .scanStep(let step):
-            ScanRouteScreen(route: step)
+            ScanRouteScreen(
+                route: step,
+                open: { path.append(.scanStep($0)) },
+                onRetake: readyRoot == nil ? backToCamera : cameraAfterReadyScan
+            )
         }
     }
 

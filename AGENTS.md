@@ -209,7 +209,7 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
   signin/              — Landing screen (`LandingScreen`, the signed-out start), the account menu and the
                          delete-account dialogs
   scan/                — Plant scan screens (`ScanFlow`, `scanGraph`): Analysing, the kept scan, the results, the Not
-                         my plant sheet, the care card and search placeholders (see
+                         my plant sheet, the care card placeholder, search by name (see
                          docs/features/plant-identification.md); reached from the camera's Identify, and from the
                          Debug-only `ScanDebugActivity` in `app/src/debug`
   welcome/             — The signed-in home (welcome, "Scan a plant"), camera explainer, camera denied (PLIUS-93)
@@ -271,7 +271,10 @@ IoT, the endpoint `AMAZON_IOT_ENDPOINT`, with `initSharedOverAwsIot(settings, tr
 creates ViewModels with `createDevicesViewModel()`, `createControlViewModel(deviceId)`,
 `createNetworkStatusViewModel()` (the offline banner state; Android keeps it app-level in `PliuskisAppState`),
 `createSignInViewModel()`, `createSessionViewModel()` (the app's session, owned by `LiveSession`) and
-`createScanViewModel()` (the plant scan; photos as `KotlinByteArray` from Swift `Data`), with
+`createScanViewModel()` (the plant scan; photos as `KotlinByteArray` from Swift `Data`), `createPlantSearchViewModel()`
+(search by name over the bundled plant list; `PlantSearchState` `Empty`, `NoMatch`, `Suggestions`;
+`createPlantSearchViewModel(plants:)` searches a given `SearchablePlant` list, which only the Debug UI test scenarios
+pass), with
 `createReadyScanViewModel(scanId)`, `createOldestReadyScanViewModel()`, `readyScans()`, `startKeptScanSending()`,
 `sendWaitingKeptScans()` and `readyKeptScanIds()` for kept scans (see `docs/features/scan-queue.md`). `initShared`
 also binds the sign-in settings from the Info.plist keys `Cognito*`. A SwiftUI screen owns its

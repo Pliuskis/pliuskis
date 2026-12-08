@@ -1,13 +1,18 @@
+@file:Suppress("TooManyFunctions")
+
 package lt.setkus.pliuskis.shared
 
 import kotlinx.coroutines.flow.first
 import lt.setkus.pliuskis.core.connect.ConnectUseCase
 import lt.setkus.pliuskis.core.di.coreModule
+import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
 import lt.setkus.pliuskis.core.presentation.control.ControlViewModel
 import lt.setkus.pliuskis.core.presentation.control.DeviceStatusMapper
 import lt.setkus.pliuskis.core.presentation.control.newControlViewModel
 import lt.setkus.pliuskis.core.presentation.devices.DevicesViewModel
 import lt.setkus.pliuskis.core.presentation.devices.fromDomainModel
+import lt.setkus.pliuskis.core.presentation.plantsearch.PlantSearchViewModel
+import lt.setkus.pliuskis.core.presentation.plantsearch.newPlantSearchViewModel
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
 import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
 import lt.setkus.pliuskis.core.presentation.session.SessionViewModel
@@ -67,6 +72,7 @@ internal val sharedViewModelModule = module {
             clock = get(),
         )
     }
+    factory { newPlantSearchViewModel(search = get<SearchPlantsByNameUseCase>()) }
 }
 
 fun initShared(settings: MqttSettings, transport: MqttTransport) {
@@ -117,3 +123,5 @@ fun createSignInViewModel(): SignInViewModel = KoinPlatform.getKoin().get()
 fun createSessionViewModel(): SessionViewModel = KoinPlatform.getKoin().get()
 
 fun createScanViewModel(): ScanViewModel = KoinPlatform.getKoin().get()
+
+fun createPlantSearchViewModel(): PlantSearchViewModel = KoinPlatform.getKoin().get()

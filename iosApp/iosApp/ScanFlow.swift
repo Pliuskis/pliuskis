@@ -27,7 +27,9 @@ struct ScanFlow: View {
                 choose: choose,
                 open: { path.append($0) }
             )
-            .navigationDestination(for: ScanRoute.self) { ScanRouteScreen(route: $0) }
+            .navigationDestination(for: ScanRoute.self) { route in
+                ScanRouteScreen(route: route, open: { path.append($0) }, onRetake: retake)
+            }
         }
         .tint(Flora.leaf)
     }
@@ -40,13 +42,15 @@ struct ScanFlow: View {
 
 struct ScanRouteScreen: View {
     let route: ScanRoute
+    let open: (ScanRoute) -> Void
+    let onRetake: () -> Void
 
     var body: some View {
         switch route {
         case .careCard(let target):
             CareCardPlaceholderScreen(target: target)
         case .searchByName:
-            SearchByNamePlaceholderScreen()
+            SearchByNameScreen(open: open, onRetake: onRetake)
         }
     }
 }
@@ -61,14 +65,17 @@ struct ScanPane: View {
 
     @State private var sheetShown = false
     @State private var searchAfterSheet = false
+    @State private var reopenSheetOnReturn = false
 
     var body: some View {
         ScanScreen(state: state, actions: paneActions)
+            .onAppear(perform: reopenSheetAfterSearch)
             .sheet(isPresented: $sheetShown, onDismiss: openSearchAfterSheet) {
                 NotMyPlantSheet(
                     onRetake: retake,
                     onSearchByName: {
                         searchAfterSheet = true
+                        reopenSheetOnReturn = true
                         sheetShown = false
                     }
                 )
@@ -90,7 +97,17 @@ struct ScanPane: View {
     private func retake() {
         sheetShown = false
         searchAfterSheet = false
+        reopenSheetOnReturn = false
         onRetake()
+    }
+
+    private func reopenSheetAfterSearch() {
+        if reopenSheetOnReturn && !searchAfterSheet {
+            reopenSheetOnReturn = false
+            if !(state is ScanStateCapturing) {
+                sheetShown = true
+            }
+        }
     }
 
     private func openSearchAfterSheet() {

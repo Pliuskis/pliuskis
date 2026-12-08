@@ -11,6 +11,12 @@ android {
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    packaging {
+        resources {
+            excludes += listOf("META-INF/INDEX.LIST", "META-INF/io.netty.versions.properties")
+        }
+    }
 }
 
 dependencies {
@@ -23,6 +29,7 @@ dependencies {
     testRuntimeOnly(libs.junit.vintage.engine)
 
     androidTestImplementation(libs.androidx.compose.ui.test.junit)
+    androidTestImplementation(projects.core.data)
     androidTestImplementation(libs.junit.ext)
     androidTestImplementation(libs.espresso.core)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
