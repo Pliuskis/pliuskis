@@ -4,10 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -147,13 +150,20 @@ internal class Story3WrongPlantHarness(private val rule: ScanComposeRule) {
     }
 
     fun tap(text: String) {
-        val node = rule.onNode(hasText(text) and hasClickAction())
-        node.performClick()
-        rule.waitForIdle()
+        click(hasText(text) and hasClickAction())
     }
 
     fun tapKeepPhotoRow() {
-        rule.onNode(keepPhotoRow()).performClick()
+        click(keepPhotoRow())
+    }
+
+    private fun click(matcher: SemanticsMatcher) {
+        val inScrollingParent = rule.onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+        val node = rule.onNode(matcher)
+        if (inScrollingParent) node.performScrollTo()
+        node.performClick()
         rule.waitForIdle()
     }
 
