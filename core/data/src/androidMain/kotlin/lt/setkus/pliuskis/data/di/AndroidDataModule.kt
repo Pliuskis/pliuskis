@@ -13,6 +13,7 @@ import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
+import lt.setkus.pliuskis.core.wrongplant.WrongPlantReportSender
 import lt.setkus.pliuskis.data.IotManager
 import lt.setkus.pliuskis.data.auth.AppleRevokeClient
 import lt.setkus.pliuskis.data.auth.AppleWebAuthorization
@@ -42,6 +43,7 @@ import lt.setkus.pliuskis.data.scan.keptScanDirectory
 import lt.setkus.pliuskis.data.scan.scanHttpClient
 import lt.setkus.pliuskis.data.util.AndroidConnectivityManager
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
+import lt.setkus.pliuskis.data.wrongplant.WrongPlantReportApiSender
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -88,6 +90,14 @@ val androidDataModule = module {
 
     single<ScanRepository> {
         ScanApiRepository(
+            settings = get(),
+            http = scanHttpClient(Android),
+            tokenStore = get(),
+            authenticator = get(),
+        )
+    }
+    single<WrongPlantReportSender> {
+        WrongPlantReportApiSender(
             settings = get(),
             http = scanHttpClient(Android),
             tokenStore = get(),

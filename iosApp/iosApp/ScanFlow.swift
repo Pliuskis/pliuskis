@@ -3,7 +3,8 @@ import SwiftUI
 
 enum ScanRoute: Hashable {
     case careCard(CareCardTarget)
-    case searchByName
+    case correctedCareCard(CareCardTarget)
+    case searchByName(reportsCorrection: Bool)
 }
 
 struct ScanFlow: View {
@@ -14,6 +15,7 @@ struct ScanFlow: View {
     var onHome: () -> Void = {}
     let confirm: () -> CareCardTarget?
     let choose: (String) -> CareCardTarget?
+    var scan: ScanViewModel?
 
     @State private var path: [ScanRoute] = []
 
@@ -25,10 +27,11 @@ struct ScanFlow: View {
                 onRetake: retake,
                 confirm: confirm,
                 choose: choose,
+                scan: scan,
                 open: { path.append($0) }
             )
             .navigationDestination(for: ScanRoute.self) { route in
-                ScanRouteScreen(route: route, open: { path.append($0) }, onRetake: retake)
+                ScanRouteScreen(route: route, scan: scan, open: { path.append($0) }, onRetake: retake)
             }
         }
         .tint(Flora.leaf)
@@ -42,6 +45,7 @@ struct ScanFlow: View {
 
 struct ScanRouteScreen: View {
     let route: ScanRoute
+    var scan: ScanViewModel?
     let open: (ScanRoute) -> Void
     let onRetake: () -> Void
 
@@ -49,8 +53,27 @@ struct ScanRouteScreen: View {
         switch route {
         case .careCard(let target):
             CareCardPlaceholderScreen(target: target)
-        case .searchByName:
-            SearchByNameScreen(open: open, onRetake: onRetake)
+        case .correctedCareCard(let target):
+            CareCardPlaceholderScreen(target: target)
+                .overlay(alignment: .bottom) {
+                    if let scan {
+                        CorrectionBanner(scan: scan)
+                    }
+                }
+        case .searchByName(let reportsCorrection):
+            SearchByNameScreen(open: open, onRetake: onRetake, onChosen: chosen(reportsCorrection))
+        }
+    }
+
+    private func chosen(_ reportsCorrection: Bool) -> (CareCardTarget) -> ScanRoute {
+        { target in
+            if reportsCorrection, let scan {
+                scan.reportCorrection(target: target)
+                return scan.wrongPlantReport.value.correction != .idle
+                    ? .correctedCareCard(target)
+                    : .careCard(target)
+            }
+            return .careCard(target)
         }
     }
 }
@@ -61,6 +84,7 @@ struct ScanPane: View {
     let onRetake: () -> Void
     let confirm: () -> CareCardTarget?
     let choose: (String) -> CareCardTarget?
+    var scan: ScanViewModel?
     let open: (ScanRoute) -> Void
 
     @State private var sheetShown = false
@@ -72,6 +96,7 @@ struct ScanPane: View {
             .onAppear(perform: reopenSheetAfterSearch)
             .sheet(isPresented: $sheetShown, onDismiss: openSearchAfterSheet) {
                 NotMyPlantSheet(
+                    scan: scan,
                     onRetake: retake,
                     onSearchByName: {
                         searchAfterSheet = true
@@ -79,7 +104,7 @@ struct ScanPane: View {
                         sheetShown = false
                     }
                 )
-                .presentationDetents([.medium])
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
     }
@@ -90,7 +115,7 @@ struct ScanPane: View {
         paneActions.onConfirm = { confirm().map { open(.careCard($0)) } }
         paneActions.onChoose = { speciesId in choose(speciesId).map { open(.careCard($0)) } }
         paneActions.onNotMyPlant = { sheetShown = true }
-        paneActions.onSearchByName = { open(.searchByName) }
+        paneActions.onSearchByName = { open(.searchByName(reportsCorrection: false)) }
         return paneActions
     }
 
@@ -113,7 +138,7 @@ struct ScanPane: View {
     private func openSearchAfterSheet() {
         if searchAfterSheet {
             searchAfterSheet = false
-            open(.searchByName)
+            open(.searchByName(reportsCorrection: true))
         }
     }
 }

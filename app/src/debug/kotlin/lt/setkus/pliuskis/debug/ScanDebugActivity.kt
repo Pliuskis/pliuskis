@@ -25,6 +25,7 @@ import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 import lt.setkus.pliuskis.feature.scan.navigation.SCAN_ROUTE
 import lt.setkus.pliuskis.feature.scan.navigation.scanGraph
 import org.koin.android.ext.android.get
@@ -44,6 +45,7 @@ class ScanDebugActivity : ComponentActivity() {
                     keptScans = keptScans(),
                     connectivity = connectivity(),
                     clock = get(),
+                    sendWrongPlantReport = sendWrongPlantReport(),
                 )
             }
         }
@@ -77,6 +79,12 @@ class ScanDebugActivity : ComponentActivity() {
     }
 
     private fun keptScans(): KeptScanStore = if (scenario == DebugScanScenario.LIVE) get() else DebugKeptScanStore()
+
+    private fun sendWrongPlantReport(): SendWrongPlantReportUseCase = if (scenario == DebugScanScenario.LIVE) {
+        get()
+    } else {
+        SendWrongPlantReportUseCase(DebugReportSender())
+    }
 
     private fun connectivity(): ScanConnectivity = if (scenario == DebugScanScenario.LIVE) get() else DebugOnline
 

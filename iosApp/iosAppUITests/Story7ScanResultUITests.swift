@@ -346,7 +346,6 @@ final class Story7ScanResultUITests: XCTestCase {
     private func assertSheetShown(_ app: XCUIApplication) {
         XCTAssertTrue(text(app, "Not your plant?").waitForExistence(timeout: Self.timeout))
         assertShown(app, Self.sheetTexts)
-        assertNotShown(app, ["Report wrong plant"])
         XCTAssertTrue(element(app, "scan.sheet.retake").exists)
         XCTAssertTrue(element(app, "scan.sheet.searchByName").exists)
     }

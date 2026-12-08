@@ -174,6 +174,13 @@ enum UITestScenario: String {
         }
     }
 
+    var isScanResult: Bool {
+        switch self {
+        case .scanConfident, .scanLowConfidence, .scanNoPlant, .scanGardenPlant: true
+        default: false
+        }
+    }
+
     var scanFlowOnline: Bool? {
         switch self {
         case .scanFlowOnline: true
@@ -342,6 +349,8 @@ struct UITestScenarioView: View {
             UITestScanFlowScenarioView(online: online)
         } else if let coldStart = scenario.readyScanColdStart {
             UITestReadyScanScenarioView(coldStart: coldStart)
+        } else if scenario.isScanResult {
+            UITestScanResultScenarioView(scenario: scenario)
         } else if let scanState = scenario.scanState {
             UITestScanScenarioView(fixture: scanState)
         } else if scenario == .signedInLive {
@@ -515,6 +524,72 @@ private struct UITestScanScenarioView: View {
             .font(.caption)
             .padding(.horizontal)
             .background(.bar)
+        }
+    }
+}
+
+private struct UITestScanResultScenarioView: View {
+    @State private var recorder = UITestScenarioRecorder()
+    @State private var scripted: ScriptedResultScan
+    @State private var state: ScanState?
+    @State private var report: WrongPlantReportState?
+
+    init(scenario: UITestScenario) {
+        let failing = UserDefaults.standard.string(forKey: "wrongPlantReport") == "fail"
+        _scripted = State(initialValue: ScriptedResultScan(scenario: scenario.rawValue, failingReport: failing))
+    }
+
+    var body: some View {
+        let scan = scripted.viewModel
+        let _ = report
+        ScanFlow(
+            state: state ?? scan.state.value,
+            onRetake: {
+                recorder.retakeCount += 1
+                scan.retake()
+            },
+            onRetry: { recorder.retryCount += 1 },
+            onHome: { recorder.homeCount += 1 },
+            confirm: { scan.confirm() },
+            choose: { scan.choose(speciesId: $0) },
+            scan: scan
+        )
+        .environment(\.plantSearchFactory, { SearchablePlantKt.createPlantSearchViewModel(plants: UITestPlants.tenPlants) })
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Text("\(recorder.retakeCount)")
+                    .accessibilityIdentifier("uiTestScenario.retakeCount")
+                Text("\(recorder.retryCount)")
+                    .accessibilityIdentifier("uiTestScenario.retryCount")
+                Text("\(recorder.homeCount)")
+                    .accessibilityIdentifier("uiTestScenario.homeCount")
+                Text("\(scripted.reportCount)")
+                    .accessibilityIdentifier("uiTestScenario.reportCount")
+                Text(scripted.lastReportKeepPhotos ? "true" : "false")
+                    .accessibilityIdentifier("uiTestScenario.lastReportKeepPhotos")
+                Text("\(scripted.lastReportPhotoCount)")
+                    .accessibilityIdentifier("uiTestScenario.lastReportPhotoCount")
+                Text(scripted.lastReportCorrection)
+                    .frame(minWidth: 1, minHeight: 1)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(scripted.lastReportCorrection)
+                    .accessibilityIdentifier("uiTestScenario.lastReportCorrection")
+                Spacer()
+            }
+            .font(.caption)
+            .padding(.horizontal)
+            .background(.bar)
+        }
+        .task {
+            scripted.start(photos: [ScanFixtures.photo, ScanFixtures.photo])
+            for await latest in scan.state {
+                state = latest
+            }
+        }
+        .task {
+            for await latest in scan.wrongPlantReport {
+                report = latest
+            }
         }
     }
 }
@@ -759,7 +834,9 @@ enum ScanFixtures {
         userPhoto: photo,
         candidate: monstera,
         band: .veryLikely,
-        gardenPlant: false
+        gardenPlant: false,
+        scanId: "scan-confident",
+        provider: .plantId
     )
 
     static let lowConfidence: ScanState = ScanStateLowConfidence(
@@ -777,7 +854,9 @@ enum ScanFixtures {
             ), band: .probably),
             ScanOption(candidate: miniMonstera, band: .notSure),
             ScanOption(candidate: splitLeaf, band: .notSure),
-        ]
+        ],
+        scanId: "scan-low",
+        provider: .plantId
     )
 
     static let gardenPlant: ScanState = ScanStateIdentified(
@@ -785,7 +864,9 @@ enum ScanFixtures {
         userPhoto: photo,
         candidate: hydrangea,
         band: .veryLikely,
-        gardenPlant: true
+        gardenPlant: true,
+        scanId: "scan-garden",
+        provider: .plantId
     )
 
     static let noPlant: ScanState = ScanStateNoPlantFound(photos: [photo], userPhoto: photo)

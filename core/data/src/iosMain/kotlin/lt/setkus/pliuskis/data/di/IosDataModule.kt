@@ -12,6 +12,7 @@ import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
+import lt.setkus.pliuskis.core.wrongplant.WrongPlantReportSender
 import lt.setkus.pliuskis.data.IotManager
 import lt.setkus.pliuskis.data.auth.AppleRevokeClient
 import lt.setkus.pliuskis.data.auth.AuthorizationBrowser
@@ -40,6 +41,7 @@ import lt.setkus.pliuskis.data.util.IosNetworkConnectivity
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.data.util.NetworkPathSource
 import lt.setkus.pliuskis.data.util.NwPathMonitorPathSource
+import lt.setkus.pliuskis.data.wrongplant.WrongPlantReportApiSender
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -79,6 +81,14 @@ fun iosDataModule(
     single<AppleTokenRevoker> { LambdaAppleTokenRevoker(get(), AppleRevokeClient.APP_ID, cognitoHttpClient(Darwin)) }
     single<ScanRepository> {
         ScanApiRepository(
+            settings = get(),
+            http = scanHttpClient(Darwin),
+            tokenStore = get(),
+            authenticator = get(),
+        )
+    }
+    single<WrongPlantReportSender> {
+        WrongPlantReportApiSender(
             settings = get(),
             http = scanHttpClient(Darwin),
             tokenStore = get(),

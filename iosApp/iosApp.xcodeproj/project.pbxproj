@@ -60,6 +60,7 @@
 		C8EADB38EBD3A0261D772689 /* Story3BrokerSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54761DF4742351425757C370 /* Story3BrokerSettingsTests.swift */; };
 		CA41FF06A9960B085100969D /* LiveScanEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5301B4421A633F116EC08E /* LiveScanEntry.swift */; };
 		D0558FAD4A63B8AD01E073C5 /* ControlStatusText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3CE4D5A0FE4C86755A713C6 /* ControlStatusText.swift */; };
+		D07F61602F8BE5A1B311224B /* Story4WrongPlantReportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EA084055200939B0459401 /* Story4WrongPlantReportUITests.swift */; };
 		D08D0D04A10897512F87EA50 /* KeptScanNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5548F8874E9CE0E166BE153 /* KeptScanNotifications.swift */; };
 		D0E2E52A592B3285F3612D4C /* Story4SearchByNameUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFD70DDBDD55DFFA977D71AD /* Story4SearchByNameUITests.swift */; };
 		D2AA92952E33E5027D362399 /* LiveDeviceList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D5B3B25E096DC1CD0455D3 /* LiveDeviceList.swift */; };
@@ -135,6 +136,7 @@
 		BEDEBB5DE675662C92015474 /* UITestScenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestScenario.swift; sourceTree = "<group>"; };
 		C3CE4D5A0FE4C86755A713C6 /* ControlStatusText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlStatusText.swift; sourceTree = "<group>"; };
 		C49B0B02429FBBC9F867DDE1 /* iosApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
+		C8EA084055200939B0459401 /* Story4WrongPlantReportUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story4WrongPlantReportUITests.swift; sourceTree = "<group>"; };
 		C90F75DBA829770AC5D83C28 /* WelcomeFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeFlow.swift; sourceTree = "<group>"; };
 		D83B611C2EB064D31271F213 /* Story5ControlStatusTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story5ControlStatusTextTests.swift; sourceTree = "<group>"; };
 		D94F32D660F3D40A460D8949 /* ScanFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanFlow.swift; sourceTree = "<group>"; };
@@ -289,6 +291,7 @@
 				FAF06988AF6A40AD7967C3F1 /* Story4KeptScanUITests.swift */,
 				51FEDE257FE5D3AD4C00E965 /* Story4ScanProgressUITests.swift */,
 				EFD70DDBDD55DFFA977D71AD /* Story4SearchByNameUITests.swift */,
+				C8EA084055200939B0459401 /* Story4WrongPlantReportUITests.swift */,
 				FBF44703DC8C94063CCEA781 /* Story5ControlScreenUITests.swift */,
 				E29401163FD9A81108F33F41 /* Story6ReadyScanUITests.swift */,
 				A5014D8F32B90F4DE1C0B860 /* Story7ScanResultUITests.swift */,
@@ -452,6 +455,7 @@
 				EE135D8946E85536DA92810F /* Story4KeptScanUITests.swift in Sources */,
 				2149887EDAC47660DDC6C4E9 /* Story4ScanProgressUITests.swift in Sources */,
 				D0E2E52A592B3285F3612D4C /* Story4SearchByNameUITests.swift in Sources */,
+				D07F61602F8BE5A1B311224B /* Story4WrongPlantReportUITests.swift in Sources */,
 				EB9C403B080A622ECAB09D99 /* Story5ControlScreenUITests.swift in Sources */,
 				212A07131D42D9A26E34723D /* Story6ReadyScanUITests.swift in Sources */,
 				6F07B0094C0A80DFD8A32656 /* Story7ScanResultUITests.swift in Sources */,
@@ -530,7 +534,7 @@
 		};
 		586731ED97E400C1B162A39B /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			productRef = "TEMP_F5FBD132-D1AD-4602-BBB7-F03AD5184C92" /* CocoaMQTT */;
+			productRef = "TEMP_32549205-D613-4E55-8CF6-EFDDFC3FE506" /* CocoaMQTT */;
 		};
 		D6369A31B29DDC1641D6E6F0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -834,7 +838,7 @@
 			package = 6A7B48AA29D950F5023A1223 /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
 			productName = CocoaMQTT;
 		};
-		"TEMP_F5FBD132-D1AD-4602-BBB7-F03AD5184C92" /* CocoaMQTT */ = {
+		"TEMP_32549205-D613-4E55-8CF6-EFDDFC3FE506" /* CocoaMQTT */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 6A7B48AA29D950F5023A1223 /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
 			productName = CocoaMQTT;

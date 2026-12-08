@@ -37,6 +37,9 @@ import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanCandidate
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
+import lt.setkus.pliuskis.core.wrongplant.WrongPlantReport
+import lt.setkus.pliuskis.core.wrongplant.WrongPlantReportSender
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
@@ -190,6 +193,7 @@ internal class Story7ScanFlowHarness(private val rule: ScanComposeRule) {
                         keptScans = Story7KeptScans(),
                         connectivity = Story7Online,
                         clock = ScanClock { 0L },
+                        sendWrongPlantReport = SendWrongPlantReportUseCase(Story7NoReportSender),
                     )
                 }
             },
@@ -261,4 +265,8 @@ internal class Story7ScanFlowHarness(private val rule: ScanComposeRule) {
     fun assertRetakenNever() {
         assertEquals(0, retakes)
     }
+}
+
+private object Story7NoReportSender : WrongPlantReportSender {
+    override suspend fun send(report: WrongPlantReport) = Unit
 }

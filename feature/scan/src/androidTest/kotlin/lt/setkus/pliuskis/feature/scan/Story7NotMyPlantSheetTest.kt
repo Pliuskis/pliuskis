@@ -42,8 +42,8 @@ class Story7NotMyPlantSheetTest {
             "Try another angle, or one leaf up close",
             "Search by name",
             "If you know what it's called",
+            "Report wrong plant",
         )
-        harness.assertNotShown("Report wrong plant")
     }
 
     @Test

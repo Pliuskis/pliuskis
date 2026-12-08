@@ -13,6 +13,7 @@ import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.systemstate.GetSystemStatusUseUseCase
 import lt.setkus.pliuskis.core.systemstate.RequestSystemStateUseCase
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 import org.koin.dsl.module
 
 val coreModule = module {
@@ -31,4 +32,5 @@ val coreModule = module {
 
     factory { IdentifyPlantUseCase(get()) }
     factory { SearchPlantsByNameUseCase(get()) }
+    factory { SendWrongPlantReportUseCase(get()) }
 }

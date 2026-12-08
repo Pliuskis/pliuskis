@@ -19,6 +19,9 @@ import lt.setkus.pliuskis.core.scan.ScanCandidate
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
+import lt.setkus.pliuskis.core.wrongplant.WrongPlantReport
+import lt.setkus.pliuskis.core.wrongplant.WrongPlantReportSender
 
 internal val PHOTO_1 = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1)
 internal val PHOTO_2 = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 2)
@@ -117,6 +120,7 @@ internal class ScanHarness(val repository: FakeScanRepository) {
                         keptScans = keptScans,
                         connectivity = SwitchableConnectivity(online = true),
                         clock = ScanClock { KEPT_AT_MILLIS },
+                        sendWrongPlantReport = SendWrongPlantReportUseCase(NoopReportSender),
                     )
                 }
             },
@@ -177,3 +181,7 @@ internal fun TestScope.failedViewModel(
 }
 
 internal fun List<ByteArray>.contents(): List<List<Byte>> = map(ByteArray::toList)
+
+internal object NoopReportSender : WrongPlantReportSender {
+    override suspend fun send(report: WrongPlantReport) = Unit
+}

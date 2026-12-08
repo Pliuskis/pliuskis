@@ -23,6 +23,7 @@ import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanResult
+import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 
 internal class InMemoryKeptScanStore : KeptScanStore {
     private val entries = mutableListOf<KeptScan>()
@@ -82,6 +83,7 @@ internal class KeptHarness(
                         keptScans = store,
                         connectivity = connectivity,
                         clock = ScanClock { KEPT_AT_MILLIS },
+                        sendWrongPlantReport = SendWrongPlantReportUseCase(NoopReportSender),
                     )
                 }
             },

@@ -8,6 +8,7 @@ import lt.setkus.pliuskis.core.presentation.scan.ScanOption
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
 import lt.setkus.pliuskis.core.presentation.scan.ScanSteps
 import lt.setkus.pliuskis.core.presentation.scan.StepStatus
+import lt.setkus.pliuskis.core.scan.IdentificationProvider
 import lt.setkus.pliuskis.core.scan.ScanCandidate
 import java.util.Base64
 
@@ -69,6 +70,8 @@ internal object Story7ScanFixtures {
         candidate = monstera,
         band = ConfidenceBand.VERY_LIKELY,
         gardenPlant = false,
+        scanId = "scan-confident",
+        provider = IdentificationProvider.PLANT_ID,
     )
 
     fun lowConfidence(): ScanState = ScanState.LowConfidence(
@@ -79,6 +82,8 @@ internal object Story7ScanFixtures {
             ScanOption(miniMonstera.copy(score = 0.30), ConfidenceBand.NOT_SURE),
             ScanOption(splitLeaf.copy(score = 0.10), ConfidenceBand.NOT_SURE),
         ),
+        scanId = "scan-low",
+        provider = IdentificationProvider.PLANT_ID,
     )
 
     fun gardenPlant(): ScanState = ScanState.Identified(
@@ -87,6 +92,8 @@ internal object Story7ScanFixtures {
         candidate = hydrangea,
         band = ConfidenceBand.VERY_LIKELY,
         gardenPlant = true,
+        scanId = "scan-garden",
+        provider = IdentificationProvider.PLANT_ID,
     )
 
     fun noPlant(): ScanState = ScanState.NoPlantFound(photos = photos, userPhoto = userPhoto)
