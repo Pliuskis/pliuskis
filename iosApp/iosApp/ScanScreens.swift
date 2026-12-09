@@ -409,6 +409,8 @@ private struct ScanErrorScreen: View {
             if reason == .failed {
                 ScanPrimaryButton(title: "Try again", action: actions.onRetry)
                 ScanSecondaryButton(title: "Retake photo", action: actions.onRetake)
+            } else if reason == .unavailableOnDevice {
+                ScanPrimaryButton(title: "Try again", action: actions.onRetry)
             } else {
                 ScanPrimaryButton(title: "Retake photo", action: actions.onRetake)
             }
@@ -726,6 +728,7 @@ enum ScanText {
         switch reason {
         case .photoTooLarge: "This photo is too large"
         case .unsupportedPhoto: "We can't read this photo"
+        case .unavailableOnDevice: "Scanning isn't available on this device."
         case .failed: "Something went wrong"
         }
     }
@@ -734,6 +737,7 @@ enum ScanText {
         switch reason {
         case .photoTooLarge: "Try a smaller photo."
         case .unsupportedPhoto: "Try a JPEG or PNG photo."
+        case .unavailableOnDevice: ""
         case .failed: "Please try again."
         }
     }
@@ -818,8 +822,10 @@ private struct ScanMessageLayout<Actions: View>: View {
             Text(title)
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
-            Text(message)
-                .foregroundStyle(.secondary)
+            if !message.isEmpty {
+                Text(message)
+                    .foregroundStyle(.secondary)
+            }
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, Flora.Spacing.md)

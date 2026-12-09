@@ -1,5 +1,5 @@
 # Plant identification: scan a plant and confirm it
-**Last verified**: 2026-12-08 (tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
+**Last verified**: 2026-12-08 (only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the UNAVAILABLE_ON_DEVICE error state: title "Scanning isn't available on this device.", no message line, "Try again" calls `retry()`, no "Retake photo" on either app, listed under Interim states; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, Android Play Integrity proof; only_the_real_app_can_scan_plants STORY-1 / PLIUS-189, shared integrity proof in the scan request; tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
 **Scope**: the scan API contract, the signed-in scan identity, the shared scan logic, the result screens (confident, low
 confidence, no plant found, garden plant), the Not my plant sheet and its wrong-plant report, the care card placeholder,
 search by name, the interim states and the Debug entries, on Android and iOS.
@@ -28,7 +28,20 @@ entries.
    wrong-plant report sends back. It answers `outcome` `identified` (1 to 5 `candidates` in display order, each with
    `speciesId`, `latinName`, `commonName` or null, `otherCommonNames`, `score` 0..1, `gardenPlant`,
    `referencePhotos`) or `no_plant`. Errors: 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 503
-   `identification_unavailable`. `GET /health` says whether the caller is a guest or signed in.
+   `identification_unavailable`, 403 `app_not_genuine` (the integrity proof below was missing or wrong; any other 403
+   stays a plain failure). `GET /health` says whether the caller is a guest or signed in.
+   With an integrity proof bound (Android), `POST /scan/challenge` (body `{}`, SigV4 like `/scan`) first answers
+   `{"challenge":"..."}`, single use. The scan then carries `X-Integrity-Platform: android`, `X-Integrity-Challenge`
+   and, when the proof gave one, `X-Integrity-Token`; the token is requested for `requestHash`, the base64url
+   (no padding) SHA-256 of the UTF-8 challenge followed by the exact `/scan` body bytes. Every identify call, retry
+   and kept-scan send fetches a new challenge. Without a proof (iOS today) only `POST /scan` is sent.
+   On Android `PlayIntegrityProof` (`core/data` androidMain, bound in `androidDataModule`) answers the port with Play
+   Integrity's standard request: `MyApplication` warms the token provider up at app start on `Dispatchers.IO` with
+   `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` (from `BuildConfig`, passed as `PlayIntegritySettings` through Koin); a scan
+   waits for a running preparation and starts a failed one again. `NETWORK_ERROR` becomes `ScanNetworkException`; an invalid
+   provider is prepared again once and the request repeated once; every other Play error gives no token, and the
+   backend decides. The app has no bypass: a Debug build on an emulator passes only through the dev stack's backend
+   bypass, and with the dummy project number `0` no token is sent.
 2. **Signed-in identity only.** `ScanCredentials` (`core/data`) gets temporary credentials from the identity pool for
    the stored session's ID token (`GetId` and `GetCredentialsForIdentity` with the user pool login), keeps them while
    they are valid for the same ID token, and refreshes a rejected session once through the `Authenticator`. Without a
@@ -36,7 +49,10 @@ entries.
    as `Error(FAILED)`. The app reaches the scan only when signed in (see [first-launch.md](first-launch.md)).
 3. **Repository and use case.** `ScanApiRepository` posts the photos, calls `onPhotosSent` when the body is sent, and
    maps answers to `ScanResult` and errors to `PhotoTooLargeException`, `UnsupportedPhotoException`,
-   `IdentificationUnavailableException` (503) and `ScanNetworkException` (no connection, timeout).
+   `IdentificationUnavailableException` (503), `AppNotGenuineException` (403 `app_not_genuine`) and
+   `ScanNetworkException` (no connection, timeout, also for the challenge call). The optional `IntegrityProof` port
+   (`core/data` commonMain, `tokenFor(requestHash)`: null for no token, `ScanNetworkException` for a network failure)
+   gives the token; a failed challenge call is mapped like a scan answer (503 unavailable, other errors failed).
    `IdentifyPlantUseCase` wraps it in `Flow<Either<Throwable, ScanResult>>`.
 4. **ScanViewModel** (`core/presentation`, `ScanViewModel(identifyPlant, scanAttempts, keptScans, connectivity,
    clock, sendWrongPlantReport)`) owns `ScanState`: `Capturing` -> `scan(photos)` -> `Analysing` (the steps and the
@@ -44,8 +60,8 @@ entries.
    `LowConfidence` (first 3 candidates, each with its own band; both with the answer's `scanId` and `provider`),
    `NoPlantFound`, `Kept` (no connection at `scan`, a network failure or
    timeout, or 503; see [scan-queue.md](scan-queue.md)) or `Error` (`PHOTO_TOO_LARGE`, `UNSUPPORTED_PHOTO`,
-   `FAILED`). `openReady(scanId)` and `openOldestReady()` show a kept scan's ready result. `retry()` sends the same
-   photos again from `Error FAILED` (a kept scan is sent by itself);
+   `UNAVAILABLE_ON_DEVICE`, `FAILED`). `openReady(scanId)` and `openOldestReady()` show a kept scan's ready result. `retry()` sends the same
+   photos again from `Error FAILED` or `Error UNAVAILABLE_ON_DEVICE`, which `AppNotGenuineException` (the scan API did not accept the app as genuine) ends in, live or as a kept scan's opened failure (a kept scan is sent by itself);
    `tryAgain()` sends them again from a slow `Analysing`; `cancel()` and `retake()` stop the scan and return to
    `Capturing`; `confirm()` and `choose(speciesId)` return the `CareCardTarget` to open. A second `scan` while one
    runs is ignored. Every scan that ends records one outcome in the app's `ScanAttempts` (see Outcome recording).
@@ -93,7 +109,7 @@ list, without the garden note.
 Each scan that ends records exactly one `ScanAttemptOutcome` in the `ScanAttempts` it was built with (the app's Koin
 `single`: `cameraModule` on Android, `sharedCameraModule` on iOS): `Identified` and `LowConfidence` `IDENTIFIED`,
 `NoPlantFound` `NO_PLANT_FOUND`, `Error` (any reason) `FAILED`, `Kept` `OFFLINE`. A cancelled scan records
-nothing; a scan retried from `Error FAILED` records again when it ends; an opened kept result records nothing. The camera reads the count (see
+nothing; a scan retried from `Error FAILED` or `Error UNAVAILABLE_ON_DEVICE` records again when it ends; an opened kept result records nothing. The camera reads the count (see
 [camera.md](camera.md)). The Debug entries use their own `ScanAttempts`.
 
 ### Search by name (shared)
@@ -183,8 +199,9 @@ keep my photo to improve plant matching", which is unticked for every new result
 ### Interim states
 `Analysing` and `Kept(variant, photoCount, firstPhoto)`: the Analysing and kept-scan screens (see Android and iOS
 scan screens); the PLIUS-98 offline screen ("Check your connection and try again.") is gone. `Error`: "This photo is too large" / "Try a
-smaller photo.", "We can't read this photo" / "Try a JPEG or PNG photo." (both with "Retake photo"), or "Something
-went wrong" / "Please try again." with "Try again" and "Retake photo".
+smaller photo.", "We can't read this photo" / "Try a JPEG or PNG photo." (both with "Retake photo"), "Something
+went wrong" / "Please try again." with "Try again" and "Retake photo", or "Scanning isn't available on this device."
+with no message line and "Try again" only (`UNAVAILABLE_ON_DEVICE`; back returns to the camera).
 
 ### iOS scan screens
 - **Analysing** (`AnalysingScanScreen`, `ScanScreens.swift`): the first photo large with the second and third as

@@ -13,6 +13,7 @@ import lt.setkus.pliuskis.core.scan.KeptScanState
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.data.di.androidDataModule
 import lt.setkus.pliuskis.data.di.dataModule
+import lt.setkus.pliuskis.data.integrity.PlayIntegrityProof
 import lt.setkus.pliuskis.feature.camera.cameraModule
 import lt.setkus.pliuskis.feature.devices.devicesModule
 import lt.setkus.pliuskis.feature.scan.scanModule
@@ -59,6 +60,11 @@ class MyApplication :
             )
         }.koin
         scheduleWaitingScans(koin.get())
+        warmUpIntegrity(koin.get())
+    }
+
+    private fun warmUpIntegrity(proof: PlayIntegrityProof) {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { proof.warmUp() }
     }
 
     private fun scheduleWaitingScans(keptScans: KeptScanStore) {

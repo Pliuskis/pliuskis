@@ -41,6 +41,7 @@ enum UITestScenario: String {
     case scanQueuedOffline
     case scanKeptUnavailable
     case scanError
+    case scanUnavailableOnDevice
     case scanFlowOnline
     case scanFlowOffline
     case readyScanNotification
@@ -74,8 +75,8 @@ enum UITestScenario: String {
              .welcomeCameraRefused, .welcomeCameraGranted, .cameraEmpty, .cameraLeaf, .cameraTwoPhotos,
              .cameraThreePhotos, .cameraFlashOn, .cameraTips, .cameraUnavailableOnePhoto, .cameraGalleryCancelled,
              .scanConfident, .scanLowConfidence, .scanNoPlant, .scanGardenPlant, .scanQueuedOffline,
-             .scanKeptUnavailable, .scanError, .scanFlowOnline, .scanFlowOffline, .readyScanNotification,
-             .readyScanColdStart:
+             .scanKeptUnavailable, .scanError, .scanUnavailableOnDevice, .scanFlowOnline, .scanFlowOffline,
+             .readyScanNotification, .readyScanColdStart:
             DevicesListScreenStateLoading.shared
         }
     }
@@ -170,6 +171,8 @@ enum UITestScenario: String {
         case .scanKeptUnavailable:
             ScanStateKept(variant: .unavailable, photoCount: 1, firstPhoto: ScanFixtures.photo)
         case .scanError: ScanStateError(photos: [ScanFixtures.photo], reason: .failed)
+        case .scanUnavailableOnDevice:
+            ScanStateError(photos: [ScanFixtures.photo], reason: .unavailableOnDevice)
         default: nil
         }
     }

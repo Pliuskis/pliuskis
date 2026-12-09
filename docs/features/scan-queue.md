@@ -1,5 +1,5 @@
 # Kept scans: keep a scan on the phone and send it when online
-**Last verified**: 2026-12-07 (scan_progress_offline_queue / PLIUS-167, shared kept scans, iOS and Android; sign_in_before_scanning / PLIUS-187, the start screens)
+**Last verified**: 2026-12-08 (only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the not-genuine failure `UNAVAILABLE_ON_DEVICE`; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, each kept-scan send on Android carries a new Play Integrity proof; scan_progress_offline_queue / PLIUS-167, shared kept scans, iOS and Android; sign_in_before_scanning / PLIUS-187, the start screens)
 **Scope**: when a scan is kept, the kept-scan store on Android and iOS, the shared sending (order, waits, ready
 results), the "result ready" announcement and opening a ready result; on each platform the background sending, the
 notification permission, the notification and its tap, and the cold start.
@@ -41,6 +41,7 @@ the file store, the connectivity and the clock. The UI state holds meanings only
    |---|---|---|
    | An answer (identified or no plant) | `Ready(Answer)`, announced | the next waiting scan |
    | 413, 415, any other error | `Ready(Failure PHOTO_TOO_LARGE / UNSUPPORTED_PHOTO / FAILED)`, announced | the next waiting scan |
+   | `AppNotGenuineException` (403 `app_not_genuine`) | `Ready(Failure UNAVAILABLE_ON_DEVICE)`, announced; opened, it is `Error(UNAVAILABLE_ON_DEVICE)` | the next waiting scan |
    | `ScanNetworkException` (no connection, timeout) | stays `Waiting` | stops until the next offline-to-online change |
    | 503 | stays `Waiting` | the same scan again after 1, 2, 4, 8, 16, 32, then every 60 minutes while online, or at once on an offline-to-online change; the scans behind it wait |
 
@@ -193,6 +194,9 @@ flowchart LR
 - **Never sent twice by two senders.** Each app must run one `KeptScanSender`; `start()` on the same instance is
   idempotent, a second instance is not coordinated. Background work uses the same instance's `sendWaitingNow()`,
   which shares the per-scan mutex with the running sender.
+- **Each send carries its own integrity proof.** On Android every kept-scan send through `ScanApiRepository` fetches a
+  new challenge and a new Play Integrity token (see plant-identification.md); a network problem during the check is a
+  `ScanNetworkException`, so the scan stays kept and WorkManager retries, and "not genuine" is a final failure.
 - **Android sends with WorkManager only.** The app starts no running `KeptScanSender`: each work run makes its own
   and only calls `sendWaitingNow()`, the work's network constraint covers the foreground too, and unique work keeps
   one pass at a time.

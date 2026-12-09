@@ -3,7 +3,8 @@
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
 signed-in identity; see_what_my_plant_is_and_confirm_it STORY-6 / PLIUS-92, the scan API keys); 2026-12-05
 (first_launch_scan / PLIUS-93); 2026-12-06 (sign_in_before_scanning STORY-1 / PLIUS-187: the landing screen,
-sign-in before scanning, the signed-in home); 2026-12-07 (one black sign-in button design and the same brand icons on both apps)
+sign-in before scanning, the signed-in home); 2026-12-07 (one black sign-in button design and the same brand icons on both apps);
+2026-12-08 (only_the_real_app_can_scan_plants STORY-4 / PLIUS-189: the `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` key)
 **Scope**: the landing screen (sign-in), the session kept across launches, sign-out and "Delete account", on Android
 and iOS; the public privacy policy and account-deletion pages.
 
@@ -104,14 +105,15 @@ stateDiagram-v2
     SignedIn --> SignedOut: sign-out / account deleted
 ```
 
-**Configuration.** Ten keys, real values only in gitignored files (`secrets.properties`, `Secrets.xcconfig`) and,
-for the iOS release, in the GitHub environment `release`:
+**Configuration.** Eleven keys, real values only in gitignored files (`secrets.properties`, `Secrets.xcconfig`) and,
+for the iOS and Android releases, in the GitHub environment `release`:
 
 | Key | Read by | Android Debug | Android Release | iOS |
 |---|---|---|---|---|
 | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_LOGIN_DOMAIN`, `COGNITO_REDIRECT_URI` | sign-in | `DEBUG_COGNITO_*` (dev stack) | `COGNITO_*` (prod stack) | `COGNITO_*[config=Debug]` (dev), `[config=Release]` (prod), into Info.plist `Cognito*` |
 | `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` | the Release MQTT connection over Cognito; the identity pool and region also sign the plant scan (both builds) | `DEBUG_COGNITO_IDENTITY_POOL_ID`, `DEBUG_AWS_REGION` (dev stack, scan only: Debug MQTT stays on the LAN broker) | `COGNITO_*`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` | `[config=Debug]` (dev; Debug MQTT reads them only with `-awsIotCheck YES`), `[config=Release]`, into Info.plist `CognitoIdentityPoolId`, `AwsRegion`, `AmazonIotEndpoint` |
 | `SCAN_API_URL` (the stack's `scan_api_url` output) | the plant scan API, signed with the signed-in identity's credentials from the identity pool | `DEBUG_SCAN_API_URL` (dev stack) | `SCAN_API_URL` (prod stack) | `SCAN_API_URL[config=Debug]`, `[config=Release]` (`//` written `/$()/`), into Info.plist `ScanApiUrl` |
+| `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` (the Google Cloud project number linked to the app in Play Console) | the Android Play Integrity proof of each plant scan | `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` (the same project) | `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` | none yet (App Attest, PLIUS-190) |
 | `APPLE_REVOKE_API_URL`, `APPLE_SERVICES_ID` (the stack's `apple_revoke_api_url`, `apple_services_id` outputs) | the Apple revoke of account deletion | `DEBUG_APPLE_*` (dev stack) | `APPLE_*` (prod stack) | `APPLE_REVOKE_API_URL[config=Debug]`, `[config=Release]`, into Info.plist `AppleRevokeApiUrl`; no Services ID |
 
 `default.secrets.properties` and `Secrets.template.xcconfig` list every key with dummy values. With dummy values the

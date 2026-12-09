@@ -80,12 +80,13 @@ jobs:
           APPLE_REVOKE_API_URL: ${{ secrets.APPLE_REVOKE_API_URL }}
           APPLE_SERVICES_ID: ${{ secrets.APPLE_SERVICES_ID }}
           SCAN_API_URL: ${{ secrets.SCAN_API_URL }}
+          PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER: ${{ secrets.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER }}
         run: |
           missing=0
           for name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS \
             ANDROID_UPLOAD_KEY_PASSWORD GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT \
             COGNITO_USER_POOL_ID COGNITO_APP_CLIENT_ID COGNITO_LOGIN_DOMAIN COGNITO_REDIRECT_URI \
-            COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT; do
+            COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER; do
             if [ -z "${!name}" ]; then
               echo "::error::Secret $name is not set in the release environment."
               missing=1
@@ -96,7 +97,7 @@ jobs:
           printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
           {
             for name in COGNITO_USER_POOL_ID COGNITO_APP_CLIENT_ID COGNITO_LOGIN_DOMAIN COGNITO_REDIRECT_URI \
-              COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT \
+              COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER \
               APPLE_REVOKE_API_URL APPLE_SERVICES_ID SCAN_API_URL; do
               if [ -n "${!name}" ]; then
                 printf '%s=%s\n' "$name" "${!name}"

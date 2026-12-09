@@ -132,5 +132,6 @@ private fun sendFailure(failure: Throwable): SendResult = when (failure) {
     is IdentificationUnavailableException -> SendResult.Unavailable
     is PhotoTooLargeException -> SendResult.Ready(KeptScanOutcome.Failure(KeptScanFailure.PHOTO_TOO_LARGE))
     is UnsupportedPhotoException -> SendResult.Ready(KeptScanOutcome.Failure(KeptScanFailure.UNSUPPORTED_PHOTO))
+    is AppNotGenuineException -> SendResult.Ready(KeptScanOutcome.Failure(KeptScanFailure.UNAVAILABLE_ON_DEVICE))
     else -> SendResult.Ready(KeptScanOutcome.Failure(KeptScanFailure.FAILED))
 }

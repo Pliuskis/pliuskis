@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttemptOutcome
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
+import lt.setkus.pliuskis.core.scan.AppNotGenuineException
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.PhotoTooLargeException
@@ -33,6 +34,7 @@ private const val MAX_PHOTOS = 3
 private const val MAX_OPTIONS = 3
 private const val SLOW_AFTER_MILLIS = 10_000L
 private const val CHECKING_CARE_MILLIS = 1_000L
+private val RETRYABLE_ERRORS = setOf(ScanError.FAILED, ScanError.UNAVAILABLE_ON_DEVICE)
 
 @Suppress("LongParameterList", "TooManyFunctions")
 class ScanViewModel internal constructor(
@@ -126,7 +128,7 @@ class ScanViewModel internal constructor(
     }
 
     fun retry() {
-        (_state.value as? ScanState.Error)?.takeIf { it.reason == ScanError.FAILED }?.let { start(it.photos) }
+        (_state.value as? ScanState.Error)?.takeIf { it.reason in RETRYABLE_ERRORS }?.let { start(it.photos) }
     }
 
     fun retake() {
@@ -288,6 +290,7 @@ internal fun resultState(photos: List<ByteArray>, result: ScanResult): ScanState
 private fun failureState(photos: List<ByteArray>, failure: Throwable): ScanState = when (failure) {
     is PhotoTooLargeException -> ScanState.Error(photos, ScanError.PHOTO_TOO_LARGE)
     is UnsupportedPhotoException -> ScanState.Error(photos, ScanError.UNSUPPORTED_PHOTO)
+    is AppNotGenuineException -> ScanState.Error(photos, ScanError.UNAVAILABLE_ON_DEVICE)
     else -> ScanState.Error(photos, ScanError.FAILED)
 }
 

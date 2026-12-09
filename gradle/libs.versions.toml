@@ -19,6 +19,7 @@ junitVintage = "5.8.2"
 junitPlatformLauncher = "1.8.2"
 mockk = "1.14.12"
 kotlinxCoroutines = "1.11.0"
+playIntegrity = "1.4.0"
 junitExt = "1.1.5"
 espressoCore = "3.5.1"
 androidxTracing = "1.3.0-alpha02"
@@ -60,6 +61,8 @@ androidx-work-testing = { group = "androidx.work", name = "work-testing", versio
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "androidxCoreSplashscreen" }
 kotlin-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android" , version.ref = "kotlinxCoroutines"}
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinxCoroutines" }
+play-integrity = { group = "com.google.android.play", name = "integrity", version.ref = "playIntegrity" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDateTime"}
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
