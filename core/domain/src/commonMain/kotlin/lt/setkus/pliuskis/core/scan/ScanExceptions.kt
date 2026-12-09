@@ -11,3 +11,5 @@ class BadScanRequestException : Exception("The scan API refused the request")
 class ScanNetworkException(cause: Throwable? = null) : Exception("The scan API could not be reached", cause)
 
 class ScanSignInRequiredException : Exception("A scan needs a signed-in session")
+
+class AppNotGenuineException : Exception("The scan API did not accept the app as genuine")

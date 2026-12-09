@@ -2,6 +2,7 @@ package lt.setkus.pliuskis.scan
 
 import lt.setkus.pliuskis.BuildConfig
 import lt.setkus.pliuskis.data.auth.SignInSettings
+import lt.setkus.pliuskis.data.integrity.PlayIntegritySettings
 import lt.setkus.pliuskis.data.scan.ScanApiSettings
 import org.koin.dsl.module
 
@@ -23,5 +24,10 @@ val scanSettingsModule = module {
                 userPoolId = userPoolId,
             )
         }
+    }
+    single {
+        PlayIntegritySettings(
+            cloudProjectNumber = BuildConfig.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER.trim().toLongOrNull() ?: 0L,
+        )
     }
 }

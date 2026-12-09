@@ -35,6 +35,7 @@ private fun keptResult(photos: List<ByteArray>, outcome: KeptScanOutcome): ScanS
         when (outcome.reason) {
             KeptScanFailure.PHOTO_TOO_LARGE -> ScanError.PHOTO_TOO_LARGE
             KeptScanFailure.UNSUPPORTED_PHOTO -> ScanError.UNSUPPORTED_PHOTO
+            KeptScanFailure.UNAVAILABLE_ON_DEVICE -> ScanError.UNAVAILABLE_ON_DEVICE
             KeptScanFailure.FAILED -> ScanError.FAILED
         },
     )

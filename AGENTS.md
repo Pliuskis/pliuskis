@@ -107,7 +107,7 @@ The job signs in to Google Cloud without a key (the organisation policy blocks s
 OIDC token (`id-token: write`) through `google-github-actions/auth` and the workload identity pool `github`, whose
 provider accepts only this repository's jobs in the `release` environment, as the service account
 `GCP_SERVICE_ACCOUNT`, which has release rights on the app in Play Console. It requires those, the four `COGNITO_*` sign-in values,
-`COGNITO_IDENTITY_POOL_ID`, `AWS_REGION` and `AMAZON_IOT_ENDPOINT`, and writes them with `APPLE_REVOKE_API_URL`,
+`COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` and `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER`, and writes them with `APPLE_REVOKE_API_URL`,
 `APPLE_SERVICES_ID` and `SCAN_API_URL` (when set) to `secrets.properties`. It runs `./gradlew :app:bundleRelease`
 with the Gradle properties `pliuskisUploadStoreFile`, `pliuskisUploadStorePassword`, `pliuskisUploadKeyAlias`,
 `pliuskisUploadKeyPassword` (as `ORG_GRADLE_PROJECT_*` variables) and `pliuskisVersionCode` (the run number plus 1),
@@ -149,6 +149,9 @@ Console. Like the iOS job it pins its actions to commit SHAs, uploads no artifac
     `DEBUG_COGNITO_IDENTITY_POOL_ID` and `DEBUG_AWS_REGION`; iOS `SCAN_API_URL`, `[config=Debug]` and
     `[config=Release]`, and `COGNITO_IDENTITY_POOL_ID`/`AWS_REGION` `[config=Debug]`. Debug builds use the dev identity
     pool for scanning only; their MQTT connection stays on the LAN broker
+  - For the Android Play Integrity proof of each scan: `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` (the number of the Google
+    Cloud project linked to the app in Play Console; one project for both build types; dummy `0` in
+    `default.secrets.properties`, with which the app builds and a scan is sent without a token)
 - **Debug broker** — the debug build connects to `DEBUG_BROKER_HOST`:1883 (default `10.0.2.2`, the emulator's alias
   for the host). Set it in `secrets.properties` to a LAN address to run the debug build on a physical phone.
 

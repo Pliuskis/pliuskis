@@ -67,3 +67,6 @@ internal class CandidateJson(
         referencePhotos = referencePhotos,
     )
 }
+
+@Serializable
+internal class ChallengeJson(val challenge: String)

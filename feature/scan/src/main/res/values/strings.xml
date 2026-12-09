@@ -61,6 +61,7 @@
     <string name="scan_too_large_message">Try a smaller photo.</string>
     <string name="scan_unsupported_title">We can\'t read this photo</string>
     <string name="scan_unsupported_message">Try a JPEG or PNG photo.</string>
+    <string name="scan_unavailable_on_device_title">Scanning isn\'t available on this device.</string>
     <string name="scan_failed_title">Something went wrong</string>
     <string name="scan_failed_message">Please try again.</string>
     <string name="scan_report_title">Report wrong plant</string>

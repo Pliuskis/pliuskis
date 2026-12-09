@@ -1,5 +1,6 @@
 package lt.setkus.pliuskis.data.di
 
+import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.hivemq.client.mqtt.mqtt3.Mqtt3Client
 import io.ktor.client.engine.android.Android
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +30,8 @@ import lt.setkus.pliuskis.data.aws.AwsIotCredentialsCache
 import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
 import lt.setkus.pliuskis.data.clientid.ClientIdStore
 import lt.setkus.pliuskis.data.clientid.SharedPreferencesClientIdStore
+import lt.setkus.pliuskis.data.integrity.PlayIntegrityProof
+import lt.setkus.pliuskis.data.integrity.PlayIntegritySettings
 import lt.setkus.pliuskis.data.mqttclient.AwsIotMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.AwsIotWebSocketTarget
 import lt.setkus.pliuskis.data.mqttclient.HiveMqttClientManager
@@ -88,12 +91,21 @@ val androidDataModule = module {
         LambdaAppleTokenRevoker(get(), AppleRevokeClient.SERVICES_ID, cognitoHttpClient(Android))
     }
 
+    single {
+        PlayIntegrityProof(
+            manager = IntegrityManagerFactory.createStandard(androidContext()),
+            cloudProjectNumber = get<PlayIntegritySettings>().cloudProjectNumber,
+            dispatcher = Dispatchers.IO,
+        )
+    }
+
     single<ScanRepository> {
         ScanApiRepository(
             settings = get(),
             http = scanHttpClient(Android),
             tokenStore = get(),
             authenticator = get(),
+            integrity = get<PlayIntegrityProof>(),
         )
     }
     single<WrongPlantReportSender> {

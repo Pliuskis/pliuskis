@@ -29,6 +29,8 @@ kotlin {
             implementation(libs.ktor.client.android)
             implementation(libs.androidx.browser)
             implementation(libs.androidx.exifinterface)
+            implementation(libs.play.integrity)
+            implementation(libs.kotlinx.coroutines.play.services)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

@@ -29,6 +29,8 @@ enum class ScanError {
 
     UNSUPPORTED_PHOTO,
 
+    UNAVAILABLE_ON_DEVICE,
+
     FAILED,
 }
 
