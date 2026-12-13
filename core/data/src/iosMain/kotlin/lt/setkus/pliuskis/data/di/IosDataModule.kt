@@ -1,5 +1,6 @@
 package lt.setkus.pliuskis.data.di
 
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,13 @@ import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.wrongplant.WrongPlantReportSender
 import lt.setkus.pliuskis.data.IotManager
+import lt.setkus.pliuskis.data.appattest.AppAttestKeyStore
+import lt.setkus.pliuskis.data.appattest.AppAttestService
+import lt.setkus.pliuskis.data.appattest.AppAttestWarmUp
+import lt.setkus.pliuskis.data.appattest.DeviceCheckAppAttestService
+import lt.setkus.pliuskis.data.appattest.IosAppAttestProof
+import lt.setkus.pliuskis.data.appattest.KeyDroppingTokenStore
+import lt.setkus.pliuskis.data.appattest.KeychainAppAttestKeyStore
 import lt.setkus.pliuskis.data.auth.AppleRevokeClient
 import lt.setkus.pliuskis.data.auth.AuthorizationBrowser
 import lt.setkus.pliuskis.data.auth.CognitoAuthenticator
@@ -44,12 +52,24 @@ import lt.setkus.pliuskis.data.util.NwPathMonitorPathSource
 import lt.setkus.pliuskis.data.wrongplant.WrongPlantReportApiSender
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 
 fun iosDataModule(
     transport: MqttTransport,
     pathSource: NetworkPathSource = NwPathMonitorPathSource(),
     awsIot: AwsIotSettings? = null,
+): Module = iosDataModuleWith(transport, pathSource, awsIot, scanEngine = null)
+
+@Suppress("LongParameterList")
+internal fun iosDataModuleWith(
+    transport: MqttTransport,
+    pathSource: NetworkPathSource,
+    awsIot: AwsIotSettings?,
+    scanEngine: HttpClientEngine?,
+    appAttestService: AppAttestService = DeviceCheckAppAttestService(),
+    appAttestKeyStore: AppAttestKeyStore = KeychainAppAttestKeyStore(),
 ): Module = module {
+    val scanClient = { if (scanEngine == null) scanHttpClient(Darwin) else scanHttpClient(scanEngine) }
     if (awsIot == null) {
         single<IotManager> { IosMqttClientManager(transport, get()) }
     } else {
@@ -74,23 +94,31 @@ fun iosDataModule(
         }
     }
     single<NetworkConnectivity> { IosNetworkConnectivity(pathSource) }
-    single<TokenStore> { StoredSessionTokenStore(KeychainSessionStorage(), Dispatchers.Default) }
+    single<TokenStore> {
+        KeyDroppingTokenStore(StoredSessionTokenStore(KeychainSessionStorage(), Dispatchers.Default), appAttestKeyStore)
+    }
     single<AuthorizationBrowser> { WebAuthenticationBrowser() }
     single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
     single<AppleAuthorization> { NativeAppleAuthorization() }
     single<AppleTokenRevoker> { LambdaAppleTokenRevoker(get(), AppleRevokeClient.APP_ID, cognitoHttpClient(Darwin)) }
-    single<ScanRepository> {
+    single {
         ScanApiRepository(
             settings = get(),
-            http = scanHttpClient(Darwin),
+            http = scanClient(),
             tokenStore = get(),
             authenticator = get(),
+            integrity = IosAppAttestProof(appAttestService, appAttestKeyStore),
         )
     }
+    single<ScanRepository> { get<ScanApiRepository>() }
+    single(createdAtStart = true) {
+        AppAttestWarmUp(get(), { get<ScanApiRepository>() }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+            .also { it.start() }
+    } onClose { warmUp -> warmUp?.stop() }
     single<WrongPlantReportSender> {
         WrongPlantReportApiSender(
             settings = get(),
-            http = scanHttpClient(Darwin),
+            http = scanClient(),
             tokenStore = get(),
             authenticator = get(),
         )

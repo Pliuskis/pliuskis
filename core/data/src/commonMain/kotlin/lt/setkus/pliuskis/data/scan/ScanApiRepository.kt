@@ -31,6 +31,8 @@ import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
 import lt.setkus.pliuskis.data.aws.SignableRequest
 import lt.setkus.pliuskis.data.aws.epochSecondsNow
 import lt.setkus.pliuskis.data.aws.sigV4Headers
+import lt.setkus.pliuskis.data.integrity.IntegrityBackend
+import lt.setkus.pliuskis.data.integrity.IntegrityKeyInvalidException
 import lt.setkus.pliuskis.data.integrity.IntegrityProof
 import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
@@ -39,9 +41,10 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 private const val SCAN_PATH = "/scan"
 private const val CHALLENGE_PATH = "/scan/challenge"
 private const val CHALLENGE_BODY = "{}"
-private const val PLATFORM_ANDROID = "android"
+private const val ATTEST_PATH = "/scan/attest"
 private const val HEADER_PLATFORM = "X-Integrity-Platform"
 private const val HEADER_CHALLENGE = "X-Integrity-Challenge"
+private const val HEADER_KEY_ID = "X-Integrity-Key-Id"
 private const val HEADER_TOKEN = "X-Integrity-Token"
 private const val NOT_GENUINE_ERROR = "app_not_genuine"
 private const val HTTP_FORBIDDEN = 403
@@ -75,24 +78,76 @@ internal class ScanApiRepository(
             Answer(response.status.isSuccess(), response.status.value, response.bodyAsText())
         }
         photosSent()
-        return answer.toScanResult()
+        return try {
+            answer.toScanResult()
+        } catch (notGenuine: AppNotGenuineException) {
+            integrity?.onNotGenuine()
+            throw notGenuine
+        }
+    }
+
+    internal suspend fun prepareIntegrity() {
+        val proof = integrity
+        if (proof != null) reachingNetwork { proof.prepare(integrityBackend) }
+    }
+
+    private val integrityBackend = object : IntegrityBackend {
+        override suspend fun fetchChallenge(): String = this@ScanApiRepository.fetchChallenge()
+
+        override suspend fun submitAttestation(keyId: String, challenge: String, attestation: String) {
+            this@ScanApiRepository.submitAttestation(keyId, challenge, attestation)
+        }
     }
 
     private suspend fun post(photos: List<ByteArray>, photosSent: OnceCallback): HttpResponse {
         val body = encodeBody(photos)
         val proof = integrity
-        val integrityHeaders = if (proof == null) emptyMap() else integrityHeaders(proof, body)
-        return signedPost(SCAN_PATH, body, integrityHeaders) {
-            onUpload { sent, length -> if (length == null || sent >= length) photosSent() }
+        val send: suspend () -> HttpResponse = {
+            val integrityHeaders = if (proof == null) emptyMap() else integrityHeaders(proof, body)
+            signedPost(SCAN_PATH, body, integrityHeaders) {
+                onUpload { sent, length -> if (length == null || sent >= length) photosSent() }
+            }
         }
+        return if (proof == null) send() else proof.sequenced(send)
     }
 
     private suspend fun integrityHeaders(proof: IntegrityProof, body: ByteArray): Map<String, String> {
-        val challenge = fetchChallenge()
-        val token = proof.tokenFor(requestHash(challenge, body))
-        val headers = mutableMapOf(HEADER_PLATFORM to PLATFORM_ANDROID, HEADER_CHALLENGE to challenge)
-        if (token != null) headers[HEADER_TOKEN] = token
+        proof.prepare(integrityBackend)
+        var signed = sign(proof, body)
+        if (signed.keyInvalid) {
+            proof.prepare(integrityBackend)
+            signed = sign(proof, body)
+        }
+        val headers = mutableMapOf(HEADER_PLATFORM to proof.platform, HEADER_CHALLENGE to signed.challenge)
+        val keyId = proof.keyId
+        if (signed.token != null) {
+            headers[HEADER_TOKEN] = signed.token
+            if (keyId != null) headers[HEADER_KEY_ID] = keyId
+        }
         return headers
+    }
+
+    private suspend fun sign(proof: IntegrityProof, body: ByteArray): SignedChallenge {
+        val challenge = fetchChallenge()
+        return try {
+            SignedChallenge(challenge, proof.tokenFor(requestHash(challenge, body)), keyInvalid = false)
+        } catch (expectedInvalidKey: IntegrityKeyInvalidException) {
+            SignedChallenge(challenge, null, keyInvalid = true)
+        }
+    }
+
+    private class SignedChallenge(
+        val challenge: String,
+        val token: String?,
+        val keyInvalid: Boolean,
+    )
+
+    private suspend fun submitAttestation(keyId: String, challenge: String, attestation: String) {
+        val body = scanJson.encodeToString(AttestRequestJson(keyId, challenge, attestation)).encodeToByteArray()
+        val response = signedPost(ATTEST_PATH, body, emptyMap()) {}
+        val status = response.status.value
+        val text = response.bodyAsText()
+        if (!response.status.isSuccess()) throw Answer(false, status, text).failure()
     }
 
     private suspend fun fetchChallenge(): String {

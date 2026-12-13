@@ -27,6 +27,12 @@ targets:
     configFiles:
       Debug: Configuration/Debug.xcconfig
       Release: Configuration/Release.xcconfig
+    settings:
+      configs:
+        Debug:
+          APP_ATTEST_ENVIRONMENT: development
+        Release:
+          APP_ATTEST_ENVIRONMENT: production
     dependencies:
       - package: CocoaMQTT
         product: CocoaMQTT
@@ -37,6 +43,7 @@ targets:
       properties:
         com.apple.developer.applesignin:
           - Default
+        com.apple.developer.devicecheck.appattest-environment: $(APP_ATTEST_ENVIRONMENT)
     info:
       path: iosApp/Info.plist
       properties:
