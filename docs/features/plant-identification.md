@@ -1,5 +1,5 @@
 # Plant identification: scan a plant and confirm it
-**Last verified**: 2026-12-08 (only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the UNAVAILABLE_ON_DEVICE error state: title "Scanning isn't available on this device.", no message line, "Try again" calls `retry()`, no "Retake photo" on either app, listed under Interim states; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, Android Play Integrity proof; only_the_real_app_can_scan_plants STORY-1 / PLIUS-189, shared integrity proof in the scan request; tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
+**Last verified**: 2026-12-13 (ios_app_attest_with_each_scan STORY-3 / PLIUS-190, the iOS App Attest binding, Keychain key, warm-up and entitlement; 2026-12-08: only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the UNAVAILABLE_ON_DEVICE error state: title "Scanning isn't available on this device.", no message line, "Try again" calls `retry()`, no "Retake photo" on either app, listed under Interim states; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, Android Play Integrity proof; only_the_real_app_can_scan_plants STORY-1 / PLIUS-189, shared integrity proof in the scan request; tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
 **Scope**: the scan API contract, the signed-in scan identity, the shared scan logic, the result screens (confident, low
 confidence, no plant found, garden plant), the Not my plant sheet and its wrong-plant report, the care card placeholder,
 search by name, the interim states and the Debug entries, on Android and iOS.
@@ -34,7 +34,7 @@ entries.
    `{"challenge":"..."}`, single use. The scan then carries `X-Integrity-Platform: android`, `X-Integrity-Challenge`
    and, when the proof gave one, `X-Integrity-Token`; the token is requested for `requestHash`, the base64url
    (no padding) SHA-256 of the UTF-8 challenge followed by the exact `/scan` body bytes. Every identify call, retry
-   and kept-scan send fetches a new challenge. Without a proof (iOS today) only `POST /scan` is sent.
+   and kept-scan send fetches a new challenge. A platform with no proof bound (a test graph) sends only `POST /scan`.
    On Android `PlayIntegrityProof` (`core/data` androidMain, bound in `androidDataModule`) answers the port with Play
    Integrity's standard request: `MyApplication` warms the token provider up at app start on `Dispatchers.IO` with
    `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` (from `BuildConfig`, passed as `PlayIntegritySettings` through Koin); a scan
@@ -42,6 +42,21 @@ entries.
    provider is prepared again once and the request repeated once; every other Play error gives no token, and the
    backend decides. The app has no bypass: a Debug build on an emulator passes only through the dev stack's backend
    bypass, and with the dummy project number `0` no token is sent.
+   On iOS `IosAppAttestProof` (`core/data` iosMain, bound in `iosDataModule` with `DeviceCheckAppAttestService` over
+   `DCAppAttestService` and `KeychainAppAttestKeyStore`) sends `X-Integrity-Platform: ios`, `X-Integrity-Challenge` and,
+   with an attested key, `X-Integrity-Key-Id` and `X-Integrity-Token` (the standard base64 assertion over the same
+   request hash). The key is attested once: a challenge C, `attestKey` over SHA-256 of C, then `POST /scan/attest`
+   `{"keyId","challenge","attestation"}` (403 `app_not_genuine`, network and 503 as for the challenge). The key ID and
+   its attested flag are one Keychain generic password (service `lt.setkus.pliuskis.appattest`, readable after first
+   unlock, this device only); sign-out, account deletion (`KeyDroppingTokenStore`) and a not-genuine answer drop it.
+   `AppAttestWarmUp` (created at start by `iosDataModule`) observes the stored session and, whenever it becomes
+   signed in (a launch with a stored session, or a sign-in), prepares the key in the background without delaying the
+   session state; a scan waits for a running preparation. On the Simulator `DCAppAttestService.isSupported` is false:
+   no key, no attest call, and the scan goes out with platform and challenge only, so a Debug build there passes only
+   through the dev stack's backend bypass. The entitlement `com.apple.developer.devicecheck.appattest-environment`
+   comes from `iosApp/project.yml` (`APP_ATTEST_ENVIRONMENT`: `development` Debug, `production` Release); no secret is
+   needed. If Apple refuses the capability for a release archive, enable "App Attest" for the App ID
+   `lt.setkus.pliuskis` in the Apple Developer portal.
 2. **Signed-in identity only.** `ScanCredentials` (`core/data`) gets temporary credentials from the identity pool for
    the stored session's ID token (`GetId` and `GetCredentialsForIdentity` with the user pool login), keeps them while
    they are valid for the same ID token, and refreshes a rejected session once through the `Authenticator`. Without a

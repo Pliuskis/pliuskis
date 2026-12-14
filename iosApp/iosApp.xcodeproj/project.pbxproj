@@ -757,6 +757,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 310E61D0D729B1CE903AB710 /* Debug.xcconfig */;
 			buildSettings = {
+				APP_ATTEST_ENVIRONMENT = development;
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = iosApp/Info.plist;
@@ -772,6 +773,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 86D8F9C9CBD84AE9E041AD22 /* Release.xcconfig */;
 			buildSettings = {
+				APP_ATTEST_ENVIRONMENT = production;
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = iosApp/Info.plist;

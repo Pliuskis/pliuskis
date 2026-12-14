@@ -149,6 +149,11 @@ Console. Like the iOS job it pins its actions to commit SHAs, uploads no artifac
     `DEBUG_COGNITO_IDENTITY_POOL_ID` and `DEBUG_AWS_REGION`; iOS `SCAN_API_URL`, `[config=Debug]` and
     `[config=Release]`, and `COGNITO_IDENTITY_POOL_ID`/`AWS_REGION` `[config=Debug]`. Debug builds use the dev identity
     pool for scanning only; their MQTT connection stays on the LAN broker
+  - For the iOS App Attest proof of each scan: no secret and no xcconfig key. The entitlement
+    `com.apple.developer.devicecheck.appattest-environment` comes from `iosApp/project.yml` (`APP_ATTEST_ENVIRONMENT`,
+    `development` Debug, `production` Release; run `xcodegen generate` after a change). The Simulator has no App Attest,
+    so Debug scans there go out without a proof and rely on the dev stack's backend bypass. If Apple refuses the
+    capability for a release archive, enable "App Attest" for `lt.setkus.pliuskis` in the Apple Developer portal
   - For the Android Play Integrity proof of each scan: `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` (the number of the Google
     Cloud project linked to the app in Play Console; one project for both build types; dummy `0` in
     `default.secrets.properties`, with which the app builds and a scan is sent without a token)

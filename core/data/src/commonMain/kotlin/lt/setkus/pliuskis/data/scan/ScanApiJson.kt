@@ -70,3 +70,6 @@ internal class CandidateJson(
 
 @Serializable
 internal class ChallengeJson(val challenge: String)
+
+@Serializable
+internal class AttestRequestJson(val keyId: String, val challenge: String, val attestation: String)
