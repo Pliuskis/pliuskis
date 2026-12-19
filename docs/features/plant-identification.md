@@ -17,9 +17,9 @@ journey J1 `12-2`).
 
 A person whose plant was not recognised can search for it by name instead (PLIUS-99): from the 2nd letter the app
 suggests plants from a list of about 300 houseplants that ships in the shared Kotlin code, and small typos still find
-the plant. Care cards (PLIUS-57) are not built yet: a confirmed result and a plant chosen in the search open the care
-card placeholder. The result screens open from the camera's Identify (see [camera.md](camera.md)) and from the Debug
-entries.
+the plant. The care card screens are not built yet (the shared logic is, see [care-card.md](care-card.md)): a
+confirmed result and a plant chosen in the search open the care card placeholder. The result screens open from the
+camera's Identify (see [camera.md](camera.md)) and from the Debug entries.
 
 ### How it works
 1. **Scan API** (`rsetkus/pliuskis-backend`, Terraform output `scan_api_url`): `POST /scan` with

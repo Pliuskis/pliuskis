@@ -5,6 +5,7 @@ import lt.setkus.pliuskis.core.auth.ObserveSessionUseCase
 import lt.setkus.pliuskis.core.auth.RestoreSessionUseCase
 import lt.setkus.pliuskis.core.auth.SignInUseCase
 import lt.setkus.pliuskis.core.auth.SignOutUseCase
+import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.command.water.ExecuteWaterCommandUseCase
 import lt.setkus.pliuskis.core.connect.ConnectUseCase
 import lt.setkus.pliuskis.core.connect.ObserveReconnectsUseCase
@@ -33,4 +34,5 @@ val coreModule = module {
     factory { IdentifyPlantUseCase(get()) }
     factory { SearchPlantsByNameUseCase(get()) }
     factory { SendWrongPlantReportUseCase(get()) }
+    factory { OpenCareCardUseCase(get(), get()) }
 }

@@ -5,7 +5,8 @@ signed-in identity; see_what_my_plant_is_and_confirm_it STORY-6 / PLIUS-92, the 
 (first_launch_scan / PLIUS-93); 2026-12-06 (sign_in_before_scanning STORY-1 / PLIUS-187: the landing screen,
 sign-in before scanning, the signed-in home); 2026-12-07 (one black sign-in button design and the same brand icons on both apps);
 2026-12-08 (only_the_real_app_can_scan_plants STORY-4 / PLIUS-189: the `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` key);
-2026-12-13 (ios_app_attest_with_each_scan STORY-3 / PLIUS-190: iOS App Attest needs no key)
+2026-12-13 (ios_app_attest_with_each_scan STORY-3 / PLIUS-190: iOS App Attest needs no key); 2026-12-19
+(care_card_app_logic STORY-2 / PLIUS-101: the end of the session deletes the kept care cards)
 **Scope**: the landing screen (sign-in), the session kept across launches, sign-out and "Delete account", on Android
 and iOS; the public privacy policy and account-deletion pages.
 
@@ -68,7 +69,8 @@ sign in too but use the LAN broker.
    opened through `LocalUriHandler`. iOS: links in an `AttributedString`, routed through `LandingLinks`.
 6. **Sign-out.** "Sign out" in the account menu calls `SessionViewModel.signOut()`. `SignOutUseCase` revokes the
    refresh token at `/oauth2/revoke` once, then removes the stored session, even when the revoke failed. The state
-   becomes `SignedOut`.
+   becomes `SignedOut`. Whenever the stored session is removed, the kept care cards are deleted too (see
+   [care-card.md](care-card.md)).
 7. **Delete account.** "Delete account" shows a confirmation (`AccountDeletionState.Confirming`). Cancel calls
    nothing. Delete calls `DeleteAccountUseCase`: Cognito `DeleteUser` on `cognito-idp.<region>.amazonaws.com` with
    the stored access token, then the stored session is removed and the app shows the landing screen. If `DeleteUser` fails, the

@@ -284,7 +284,8 @@ creates ViewModels with `createDevicesViewModel()`, `createControlViewModel(devi
 `createPlantSearchViewModel(plants:)` searches a given `SearchablePlant` list, which only the Debug UI test scenarios
 pass), with
 `createReadyScanViewModel(scanId)`, `createOldestReadyScanViewModel()`, `readyScans()`, `startKeptScanSending()`,
-`sendWaitingKeptScans()` and `readyKeptScanIds()` for kept scans (see `docs/features/scan-queue.md`). `initShared`
+`sendWaitingKeptScans()` and `readyKeptScanIds()` for kept scans (see `docs/features/scan-queue.md`), and
+`createCareCardViewModel(target)` for a plant's care card (see `docs/features/care-card.md`). `initShared`
 also binds the sign-in settings from the Info.plist keys `Cognito*`. A SwiftUI screen owns its
 ViewModels through `IosViewModelStoreOwner` (`iosApp`, held with `@StateObject`), which keeps them in a Kotlin
 `ScreenViewModels` (an androidx `ViewModelStore`) and clears it when the screen goes away, so `onCleared` runs once. Swift never sees Koin, use
