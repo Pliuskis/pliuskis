@@ -1,56 +1,4 @@
 #!/usr/bin/env python3
-"""
-Token tracker: walks Claude Code's per-project subagent transcripts, records
-any sage worker not yet in the feature's TOKENS.json store.
-
-Idempotent: running it twice does not duplicate entries -- already-recorded
-transcripts are detected by their .jsonl path (which is stored in each worker
-entry as the `transcript` field).
-
-Why this exists: the orchestrator's "record after each worker" instruction is
-prompt-driven and easy to skip. This script is the safety net -- run it any
-time to true-up the token store against what actually ran.
-
-Subagent transcripts live at:
-  ~/.claude/projects/<project-slug>/<session-id>/subagents/agent-<hash>.jsonl
-  ~/.claude/projects/<project-slug>/<session-id>/subagents/agent-<hash>.meta.json
-
-The .meta.json has shape: {"agentType": "<worker_name>"} where worker_name
-matches the orchestrator's naming convention (e.g., "ProductOwner",
-"TestCreator-STORY-3", "Developer-STORY-3-c2"). Discovery parses the
-worker_name to extract role/story/cycle.
-
-SESSION SCOPING (the default, matches /usage semantics):
-By default this script scopes to the **current Claude Code session** -- it
-auto-detects which `<project>/<session-uuid>/` directory has the most recent
-activity and only scans that one. This avoids pulling in transcripts from
-previous Claude Code sessions (separate interrupt-and-restart cycles), which
-would inflate totals far beyond what the user actually ran in this session.
-
-CLI:
-    # Default: current session, sage workers only:
-    python _tools/discover_and_record.py --feature add_dark_mode
-
-    # Optionally tighten by time window (e.g., only the last 60 min within
-    # the current session -- useful if multiple workflows ran in one session):
-    python _tools/discover_and_record.py --feature add_dark_mode --since-minutes 60
-
-    # Explicit session id (skip auto-detect):
-    python _tools/discover_and_record.py --feature add_dark_mode \
-        --session-id 6e794ed5-e2b9-46be-87d8-3a426d79ce06
-
-    # Legacy mode: scan ALL session dirs (inflated; useful for one-time audits):
-    python _tools/discover_and_record.py --feature add_dark_mode --all-sessions
-
-    # Override the project slug (auto-derived from project.absolute_root_dir):
-    python _tools/discover_and_record.py --feature add_dark_mode --project-slug C--Users-...
-
-    # Dry-run (list what would be recorded, don't actually record):
-    python _tools/discover_and_record.py --feature add_dark_mode --dry-run
-
-    # Force re-record everything in scope, even if already in store:
-    python _tools/discover_and_record.py --feature add_dark_mode --force
-"""
 
 import argparse
 import json
@@ -64,9 +12,7 @@ from pathlib import Path
 import yaml
 
 
-# Sage worker roles. Discovery filters out everything else (Claude Code's
-# built-in Explore/Plan/general-purpose agents, custom subagents, etc.).
-SAGE_ROLES = {"ProductOwner", "TestCreator", "Developer", "Tester"}
+SAGE_ROLES = {"ProductOwner", "TestCreator", "Developer", "Tester", "EpicVerifier"}
 
 
 def find_sage_config():
@@ -90,63 +36,32 @@ def load_config():
 
 
 def project_root_to_slug(abs_root):
-    """Translate an absolute project path to Claude Code's slug format.
-
-    Every path separator (`:`, `\\`, `/`) becomes `-`. This naturally produces
-    `--` for the Windows drive-letter colon (`C:` -> `C-`, then `\\` -> `-`,
-    so `C:\\Users` -> `C--Users`). POSIX leading slash `/Users/yourname` becomes
-    `-Users-yourname`.
-
-    Example: C:\\Users\\yourname\\StudioProjects\\Breadcrumbs
-        ->   C--Users-yourname-StudioProjects-Breadcrumbs
-    """
-    s = str(abs_root)
-    s = s.replace(":", "-")
-    s = s.replace("/", "-").replace("\\", "-")
-    return s
+    return re.sub(r"[^A-Za-z0-9]", "-", str(abs_root))
 
 
 def get_output_dir(config):
     return Path((config.get("paths") or {}).get("output_dir", "_output"))
 
 
+def get_projects_root():
+    return Path.home() / ".claude" / "projects"
+
+
 def get_project_dir(project_slug):
-    home = Path(os.path.expanduser("~"))
-    return home / ".claude" / "projects" / project_slug
+    return get_projects_root() / project_slug
+
+
+def find_session_slug(session_id):
+    matches = sorted(get_projects_root().glob(f"*/{session_id}/subagents"))
+    return matches[0].parent.parent.name if matches else None
 
 
 def get_subagents_dirs(project_slug, session_id=None):
-    """Yield session subagent directories.
-
-    If `session_id` is given, yield only that single session's dir (matches
-    `/usage` scope: just the current Claude Code session). If None, yield
-    every session dir under the project (old behavior, used by --all-sessions).
-    """
-    base = get_project_dir(project_slug)
-    if not base.exists():
-        return
-    if session_id is not None:
-        sub = base / session_id / "subagents"
-        if sub.is_dir():
-            yield sub
-        return
-    for session_dir in base.iterdir():
-        if not session_dir.is_dir():
-            continue
-        sub = session_dir / "subagents"
-        if sub.is_dir():
-            yield sub
+    pattern = f"{session_id or '*'}/subagents"
+    return sorted(d for d in get_project_dir(project_slug).glob(pattern) if d.is_dir())
 
 
 def detect_current_session_id(project_slug):
-    """Heuristic: pick the session dir with the most recent activity.
-
-    Looks at each `<project>/<session-uuid>/` and finds the newest mtime
-    across its contained files (including subagents). The session dir
-    containing the most-recently-modified file is taken as the active one.
-
-    Returns the session uuid string, or None if no session dirs exist.
-    """
     base = get_project_dir(project_slug)
     if not base.exists():
         return None
@@ -155,7 +70,6 @@ def detect_current_session_id(project_slug):
     for session_dir in base.iterdir():
         if not session_dir.is_dir():
             continue
-        # Find the newest mtime anywhere under this session dir
         newest = 0.0
         for path in session_dir.rglob("*"):
             try:
@@ -169,19 +83,18 @@ def detect_current_session_id(project_slug):
 
     if not candidates:
         return None
-    candidates.sort(reverse=True)  # newest first
+    candidates.sort(reverse=True)
     return candidates[0][1]
 
 
 def parse_worker_name(name):
-    """Parse 'Role[-STORY-N[-cN]]' into (role, story, cycle)."""
     if not name:
         return ("Unknown", "-", 1)
     cycle_m = re.search(r"-c(\d+)$", name)
     cycle = int(cycle_m.group(1)) if cycle_m else 1
     if cycle_m:
         name = name[: cycle_m.start()]
-    story_m = re.search(r"-(STORY-\d+)$", name)
+    story_m = re.search(r"-((?:STORY|EPIC)-\d+)$", name)
     if story_m:
         return (name[: story_m.start()], story_m.group(1), cycle)
     return (name, "-", cycle)
@@ -193,16 +106,13 @@ def is_sage_worker(worker_name):
 
 
 def already_recorded(store, transcript_path):
-    target = str(transcript_path).replace("\\", "/").lower()
-    for w in store.get("workers", []):
-        existing = (w.get("transcript") or "").replace("\\", "/").lower()
-        if existing == target:
-            return True
-    return False
+    return any(
+        w.get("transcript") == str(transcript_path) and w.get("transcript_size") == transcript_path.stat().st_size
+        for w in store.get("workers", [])
+    )
 
 
 def collect_candidates(project_slug, since_minutes=None, session_id=None):
-    """Yield (transcript_path, worker_name, mtime) for sage worker transcripts."""
     cutoff = (time.time() - since_minutes * 60) if since_minutes else None
     for sub_dir in get_subagents_dirs(project_slug, session_id=session_id):
         for jsonl in sub_dir.glob("agent-*.jsonl"):
@@ -213,7 +123,7 @@ def collect_candidates(project_slug, since_minutes=None, session_id=None):
                 meta = json.loads(meta_path.read_text(encoding="utf-8"))
             except Exception:
                 continue
-            worker_name = meta.get("agentType")
+            worker_name = meta.get("name") or meta.get("agentType")
             if not worker_name:
                 continue
             if not is_sage_worker(worker_name):
@@ -235,30 +145,20 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="List what would be recorded without writing")
     args = parser.parse_args()
 
-    # The project root is the directory that holds sage-config.yaml, so the
-    # slug follows the checkout (clone, worktree, moved folder).
     config = load_config()
     config_path = find_sage_config()
-    abs_root = str(config_path.resolve().parent) if config_path is not None else None
-    if args.project_slug:
-        project_slug = args.project_slug
-    elif abs_root:
-        project_slug = project_root_to_slug(abs_root)
-    else:
+    session_id = None if args.all_sessions else args.session_id or os.environ.get("CLAUDE_CODE_SESSION_ID")
+    project_slug = args.project_slug or (find_session_slug(session_id) if session_id else None)
+    if project_slug is None and config_path is not None:
+        project_slug = project_root_to_slug(config_path.resolve().parent)
+    if project_slug is None:
         print(json.dumps({"success": False, "error": "no --project-slug given and no sage-config.yaml found from the current directory"}))
         sys.exit(1)
 
-    # Resolve session scope:
-    #   --all-sessions overrides everything (legacy mode)
-    #   --session-id <uuid> takes precedence (explicit)
-    #   otherwise auto-detect the current session
-    session_id = None
     if args.all_sessions:
-        session_id = None
-        session_scope = "all-sessions (legacy)"
-    elif args.session_id:
-        session_id = args.session_id
-        session_scope = f"explicit session {session_id}"
+        session_scope = "all-sessions"
+    elif session_id:
+        session_scope = f"session {session_id}"
     else:
         session_id = detect_current_session_id(project_slug)
         if session_id is None:
@@ -280,7 +180,7 @@ def main():
         store = {"feature": args.feature, "workers": []}
 
     candidates = list(collect_candidates(project_slug, args.since_minutes, session_id=session_id))
-    candidates.sort(key=lambda t: t[2])  # oldest first -> chronological store
+    candidates.sort(key=lambda t: t[2])
 
     if not candidates:
         print(json.dumps({
