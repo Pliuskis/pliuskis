@@ -1,5 +1,6 @@
 package lt.setkus.pliuskis.data.di
 
+import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +36,11 @@ import lt.setkus.pliuskis.data.auth.cognitoHttpClient
 import lt.setkus.pliuskis.data.aws.AwsIotCredentialsCache
 import lt.setkus.pliuskis.data.aws.AwsIotSettings
 import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
+import lt.setkus.pliuskis.data.carecard.CARE_CARD_TIMEOUT_MILLIS
+import lt.setkus.pliuskis.data.carecard.CopyClearingTokenStore
+import lt.setkus.pliuskis.data.carecard.careCardBindings
+import lt.setkus.pliuskis.data.carecard.careCardDirectory
+import lt.setkus.pliuskis.data.carecard.fileCareCardCopies
 import lt.setkus.pliuskis.data.mqttclient.IosMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.MqttTransport
@@ -94,9 +100,8 @@ internal fun iosDataModuleWith(
         }
     }
     single<NetworkConnectivity> { IosNetworkConnectivity(pathSource) }
-    single<TokenStore> {
-        KeyDroppingTokenStore(StoredSessionTokenStore(KeychainSessionStorage(), Dispatchers.Default), appAttestKeyStore)
-    }
+    careCardBindings({ careCardClient(scanEngine) }) { fileCareCardCopies(careCardDirectory(applicationSupportPath())) }
+    single<TokenStore> { CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get()) }
     single<AuthorizationBrowser> { WebAuthenticationBrowser() }
     single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
     single<AppleAuthorization> { NativeAppleAuthorization() }
@@ -127,3 +132,13 @@ internal fun iosDataModuleWith(
     single<ScanConnectivity> { NetworkScanConnectivity(get()) }
     single<ScanClock> { SystemScanClock }
 }
+
+private fun careCardClient(engine: HttpClientEngine?): HttpClient =
+    if (engine == null) {
+        scanHttpClient(Darwin, CARE_CARD_TIMEOUT_MILLIS)
+    } else {
+        scanHttpClient(engine, CARE_CARD_TIMEOUT_MILLIS)
+    }
+
+private fun keychainSession(keyStore: AppAttestKeyStore): TokenStore =
+    KeyDroppingTokenStore(StoredSessionTokenStore(KeychainSessionStorage(), Dispatchers.Default), keyStore)

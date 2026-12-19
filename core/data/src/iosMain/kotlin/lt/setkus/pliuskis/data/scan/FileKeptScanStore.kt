@@ -20,9 +20,12 @@ import platform.Foundation.writeToFile
 
 private const val KEPT_SCAN_FOLDER = "kept-scans"
 
+fun keptScanDirectory(applicationSupportPath: String): String =
+    noBackupDirectory(applicationSupportPath, KEPT_SCAN_FOLDER)
+
 @OptIn(ExperimentalForeignApi::class)
-fun keptScanDirectory(applicationSupportPath: String): String {
-    val folder = "$applicationSupportPath/$KEPT_SCAN_FOLDER"
+internal fun noBackupDirectory(parentPath: String, name: String): String {
+    val folder = "$parentPath/$name"
     NSFileManager.defaultManager.createDirectoryAtPath(folder, true, null, null)
     NSURL.fileURLWithPath(folder).setResourceValue(NSNumber(bool = true), NSURLIsExcludedFromBackupKey, null)
     return folder
@@ -38,7 +41,7 @@ class FileKeptScanStore(directoryPath: String) :
     KeptScanStore by KeptScanEntries(FoundationFileFolder(directoryPath), Dispatchers.IO)
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private class FoundationFileFolder(private val directory: String) : KeptScanFolder {
+internal class FoundationFileFolder(private val directory: String) : KeptScanFolder {
     private val files = NSFileManager.defaultManager
 
     override fun names(): List<String> =

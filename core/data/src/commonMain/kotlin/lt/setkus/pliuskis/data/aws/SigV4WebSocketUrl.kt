@@ -79,7 +79,7 @@ private fun canonicalQuery(parameters: List<Pair<String, String>>): String =
         .sortedBy { it.first }
         .joinToString("&") { (key, value) -> "$key=$value" }
 
-private fun uriEncode(value: String): String = buildString {
+internal fun uriEncode(value: String): String = buildString {
     value.utf8().forEach { byte ->
         val char = (byte.toInt() and BYTE_MASK).toChar()
         if (char.isUnreserved()) append(char) else append('%').append(byte.toHexByte().uppercase())

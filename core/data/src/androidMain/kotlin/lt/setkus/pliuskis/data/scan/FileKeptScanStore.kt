@@ -11,7 +11,7 @@ fun keptScanDirectory(noBackupFilesDir: File): File = File(noBackupFilesDir, KEP
 
 class FileKeptScanStore(directory: File) : KeptScanStore by KeptScanEntries(JavaFileFolder(directory), Dispatchers.IO)
 
-private class JavaFileFolder(private val directory: File) : KeptScanFolder {
+internal class JavaFileFolder(private val directory: File) : KeptScanFolder {
     override fun names(): List<String> = directory.list()?.toList().orEmpty()
 
     override fun read(name: String): String? = runCatching { File(directory, name).readText() }.getOrNull()

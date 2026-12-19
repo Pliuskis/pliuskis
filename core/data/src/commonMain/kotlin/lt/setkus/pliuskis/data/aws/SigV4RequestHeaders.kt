@@ -33,7 +33,7 @@ internal fun sigV4Headers(
         "x-amz-security-token:${credentials.sessionToken}\n"
     val canonicalRequest = listOf(
         request.method,
-        request.path.ifEmpty { "/" },
+        request.path.ifEmpty { "/" }.replace("%", "%25"),
         "",
         canonicalHeaders,
         SIGNED_HEADERS,
