@@ -1,6 +1,5 @@
 package lt.setkus.pliuskis.feature.scan
 
-import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ConfidenceBand
 import lt.setkus.pliuskis.core.presentation.scan.KeptVariant
 import lt.setkus.pliuskis.core.presentation.scan.ScanError
@@ -107,11 +106,4 @@ internal object Story7ScanFixtures {
     fun queuedOffline(): ScanState = ScanState.Kept(KeptVariant.OFFLINE, photos.size, userPhoto)
 
     fun error(reason: ScanError): ScanState = ScanState.Error(photos = photos, reason = reason)
-
-    val monsteraCareCard = CareCardTarget(
-        speciesId = "monstera-deliciosa",
-        commonName = "Monstera",
-        latinName = "Monstera deliciosa",
-        basicCareOnly = false,
-    )
 }

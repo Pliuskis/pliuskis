@@ -52,11 +52,6 @@ class Story7ScanScreensSnapshotTest {
     }
 
     @Test
-    fun testStory7_careCardPlaceholder() {
-        snapshot { CareCardPlaceholderScreen(target = Story7ScanFixtures.monsteraCareCard, onBack = {}) }
-    }
-
-    @Test
     fun testStory7_identifyingYourPlant() {
         snapshotState(Story7ScanFixtures.identifying())
     }

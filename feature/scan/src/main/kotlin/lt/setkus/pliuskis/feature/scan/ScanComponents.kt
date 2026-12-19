@@ -41,14 +41,22 @@ private val ContentMaxWidth = 480.dp
 private val ActionHeight = 52.dp
 
 @Composable
+@Suppress("LongParameterList")
 internal fun ScanLayout(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     backDescription: String = stringResource(R.string.scan_back_to_camera),
+    backModifier: Modifier = Modifier,
     actions: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ScanFrame(onBack = onBack, backDescription = backDescription, modifier = modifier, actions = actions) {
+    ScanFrame(
+        onBack = onBack,
+        backDescription = backDescription,
+        modifier = modifier,
+        backModifier = backModifier,
+        actions = actions
+    ) {
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -106,10 +114,12 @@ internal fun ScanPlainLayout(
 }
 
 @Composable
+@Suppress("LongParameterList")
 private fun ScanFrame(
     onBack: (() -> Unit)?,
     backDescription: String,
     modifier: Modifier,
+    backModifier: Modifier = Modifier,
     actions: @Composable ColumnScope.() -> Unit,
     body: @Composable ColumnScope.() -> Unit,
 ) {
@@ -126,7 +136,7 @@ private fun ScanFrame(
                 .padding(horizontal = Spacing.screenMargin)
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(top = Spacing.xs)) {
+                IconButton(onClick = onBack, modifier = Modifier.padding(top = Spacing.xs).then(backModifier)) {
                     Icon(imageVector = PliuskisIcons.Back, contentDescription = backDescription)
                 }
             }
