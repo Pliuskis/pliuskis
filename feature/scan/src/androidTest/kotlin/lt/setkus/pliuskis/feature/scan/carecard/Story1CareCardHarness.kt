@@ -2,8 +2,10 @@ package lt.setkus.pliuskis.feature.scan.carecard
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,8 +85,7 @@ internal fun ComposeContentTestRule.showCareCardLive(
     uriHandler: UriHandler? = null,
 ) {
     setContent {
-        val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+        FittingArea(widthDp, heightDp, fontScale) {
             CompositionLocalProvider(LocalUriHandler provides (uriHandler ?: LocalUriHandler.current)) {
                 PliuskisTheme(darkTheme = darkTheme) {
                     PliuskisBackground {
@@ -105,6 +106,18 @@ internal fun ComposeContentTestRule.showCareCardLive(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FittingArea(widthDp: Int, heightDp: Int, fontScale: Float, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val fittingDensity = minOf(
+            LocalDensity.current.density,
+            constraints.maxWidth / widthDp.toFloat(),
+            constraints.maxHeight / heightDp.toFloat(),
+        )
+        CompositionLocalProvider(LocalDensity provides Density(fittingDensity, fontScale), content = content)
     }
 }
 
