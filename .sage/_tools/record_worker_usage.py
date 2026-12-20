@@ -1,26 +1,4 @@
 #!/usr/bin/env python3
-"""
-Record one worker's token usage and re-render the feature's TOKENS summary.
-
-Two modes:
-  TEAM mode (--transcript <jsonl>):
-      Exact tokens from a spawned agent's JSONL transcript (parsed via
-      extract_token_usage.py).
-
-  INLINE mode (--inline --output-chars <n>):
-      Estimated tokens for an inline-skill invocation (no agent spawn,
-      no transcript). Estimate is rough -- inline entries are marked
-      `estimated: true` in the JSON store.
-
-Each call:
-  1. Computes a worker entry (role, story, cycle, tokens, cost)
-  2. Appends it to <output_dir>/FEATURE_<feature>_TOKENS.json
-  3. Re-renders <output_dir>/FEATURE_<feature>_TOKENS.md from the JSON
-
-Pricing comes from sage-config.yaml -> pricing block. Built-in defaults ship
-for current Claude models; override only if you've negotiated rates or use a
-model the defaults don't cover.
-"""
 
 import argparse
 import json
@@ -34,19 +12,62 @@ import yaml
 
 
 DEFAULT_PRICING = {
+    "claude-fable-5-2": {
+        "input": 8.00, "output": 40.00,
+        "cache_read": 0.20, "cache_create": 10.00, "cache_create_1h": 16.00,
+    },
+    "claude-fable-5-1": {
+        "input": 10.00, "output": 50.00,
+        "cache_read": 0.25, "cache_create": 12.50, "cache_create_1h": 20.00,
+    },
+    "claude-fable-5": {
+        "input": 10.00, "output": 50.00,
+        "cache_read": 1.00, "cache_create": 12.50, "cache_create_1h": 20.00,
+    },
+    "claude-opus-5-5": {
+        "input": 4.00, "output": 20.00,
+        "cache_read": 0.20, "cache_create": 5.00, "cache_create_1h": 8.00,
+    },
+    "claude-opus-5": {
+        "input": 5.00, "output": 25.00,
+        "cache_read": 0.50, "cache_create": 6.25, "cache_create_1h": 10.00,
+    },
+    "claude-opus-4-8": {
+        "input": 5.00, "output": 25.00,
+        "cache_read": 0.50, "cache_create": 6.25, "cache_create_1h": 10.00,
+    },
     "claude-opus-4-7": {
-        "input": 15.00, "output": 75.00,
-        "cache_read": 1.50, "cache_create": 18.75,
+        "input": 5.00, "output": 25.00,
+        "cache_read": 0.50, "cache_create": 6.25, "cache_create_1h": 10.00,
+    },
+    "claude-sonnet-5-5": {
+        "input": 2.00, "output": 10.00,
+        "cache_read": 0.10, "cache_create": 2.50, "cache_create_1h": 4.00,
+    },
+    "claude-sonnet-5": {
+        "input": 2.00, "output": 10.00,
+        "cache_read": 0.20, "cache_create": 2.50, "cache_create_1h": 4.00,
     },
     "claude-sonnet-4-6": {
         "input": 3.00, "output": 15.00,
-        "cache_read": 0.30, "cache_create": 3.75,
+        "cache_read": 0.30, "cache_create": 3.75, "cache_create_1h": 6.00,
+    },
+    "claude-haiku-5-5": {
+        "input": 0.10, "output": 0.50,
+        "cache_read": 0.01, "cache_create": 0.125, "cache_create_1h": 0.20,
+        "long_prompt": {
+            "input": 0.50, "output": 2.50,
+            "cache_read": 0.05, "cache_create": 0.625, "cache_create_1h": 1.00,
+        },
     },
     "claude-haiku-4-5": {
         "input": 1.00, "output": 5.00,
-        "cache_read": 0.10, "cache_create": 1.25,
+        "cache_read": 0.10, "cache_create": 1.25, "cache_create_1h": 2.00,
     },
 }
+
+
+COST_BUCKETS = ("input", "output", "cache_read", "cache_create")
 
 
 def find_sage_config():
@@ -87,15 +108,40 @@ def get_pricing(config, model):
     return None
 
 
-def compute_cost(tokens, rates):
-    if rates is None:
-        return None
-    cost = 0.0
-    for k in ("input", "output", "cache_read", "cache_create"):
-        n = tokens.get(k, 0) or 0
-        rate = rates.get(k, 0) or 0
-        cost += (n / 1_000_000) * rate
+def rate_for(rates, bucket):
+    fallback = rates.get("input", 0) * 2 if bucket == "cache_create_1h" else 0
+    return rates.get(bucket, fallback) or 0
+
+
+def price_tokens(tokens, rates):
+    cost = {b: (tokens.get(b, 0) or 0) / 1_000_000 * rate_for(rates, b) for b in COST_BUCKETS}
+    cost["cache_create"] += tokens.get("cache_create_1h", 0) / 1_000_000 * rate_for(rates, "cache_create_1h")
     return cost
+
+
+def price_groups(groups, config):
+    total = dict.fromkeys(COST_BUCKETS, 0.0)
+    for group in groups:
+        rates = get_pricing(config, group["model"])
+        if rates is None:
+            return None
+        if group["long_prompt"]:
+            rates = rates.get("long_prompt", rates)
+        for bucket, cost in price_tokens(group["tokens"], rates).items():
+            total[bucket] += cost
+    return total
+
+
+def cost_by_bucket(entry, config):
+    stored = entry.get("cost_by_bucket")
+    rates = get_pricing(config, entry.get("model"))
+    if stored is not None:
+        result = stored
+    elif rates is not None:
+        result = price_tokens(entry["tokens"], rates)
+    else:
+        result = None
+    return result
 
 
 def parse_transcript(transcript_path):
@@ -117,8 +163,7 @@ def build_team_entry(args, config):
 
     tokens = parsed["tokens"]
     model = parsed.get("model")
-    rates = get_pricing(config, model)
-    cost = compute_cost(tokens, rates)
+    costs = price_groups(parsed["usage_groups"], config)
 
     return {
         "id": f"{args.role}-{args.story}-c{args.cycle}",
@@ -128,8 +173,10 @@ def build_team_entry(args, config):
         "mode": "team",
         "model": model,
         "tokens": tokens,
-        "cost_usd": cost,
+        "cost_usd": None if costs is None else sum(costs.values()),
+        "cost_by_bucket": costs,
         "transcript": parsed["transcript"],
+        "transcript_size": parsed["transcript_size"],
         "message_count": parsed.get("message_count"),
         "estimated": False,
         "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -151,7 +198,7 @@ def build_inline_entry(args, config):
     model = ((config.get("pricing") or {}).get("default_model")
              or "claude-opus-4-7")
     rates = get_pricing(config, model)
-    cost = compute_cost(tokens, rates)
+    cost = None if rates is None else sum(price_tokens(tokens, rates).values())
 
     return {
         "id": f"{args.role}-{args.story}-c{args.cycle}-inline",
@@ -225,28 +272,10 @@ def _story_sort_key(s):
 
 
 def dedup_workers(workers):
-    """Collapse multiple transcripts for the same logical worker.
-
-    The JSON store is append-only -- every transcript captured at every
-    scheduling scan goes in. But when Claude Code's `Agent(name=X)` is called
-    repeatedly for the same worker name (which happens automatically as the
-    team conversation evolves and worker messages flow), each invocation
-    produces a new transcript file. Subsequent transcripts capture the FULL
-    growing team conversation, so they cumulatively contain the same messages
-    as earlier transcripts plus a bit more.
-
-    Summing usage across all transcripts double-counts the same conversation
-    turns. The correct approach: keep only the most-complete transcript per
-    logical worker (identified by `id` field like 'Tester-STORY-3-c2').
-
-    "Most complete" = largest message_count if present, else largest cache_read
-    (proxy for total work done).
-    """
     by_id = {}
     for w in workers:
         wid = w.get("id")
         if wid is None:
-            # No id (shouldn't happen for sage workers) -- pass through unchanged
             wid = f"__no_id__{len(by_id)}"
             by_id[wid] = w
             continue
@@ -254,7 +283,6 @@ def dedup_workers(workers):
         if existing is None:
             by_id[wid] = w
             continue
-        # Pick the most-complete one
         new_size = w.get("message_count") or sum(w["tokens"].values())
         old_size = existing.get("message_count") or sum(existing["tokens"].values())
         if new_size > old_size:
@@ -270,10 +298,6 @@ def render_markdown(store, config):
     if not raw_workers:
         return f"# Token Usage: {feature}\n\nNo workers recorded yet.\n"
 
-    # DEDUP: same logical worker (e.g., 'Tester-STORY-3-c2') often has multiple
-    # transcripts captured -- each subsequent spawn re-records the growing team
-    # conversation. Sum across them would massively over-count. Use only the
-    # most-complete transcript per logical id for all totals/breakdowns.
     workers = dedup_workers(raw_workers)
     dedup_removed = len(raw_workers) - len(workers)
 
@@ -303,12 +327,11 @@ def render_markdown(store, config):
 
     per_bucket_cost = {"input": 0.0, "output": 0.0, "cache_read": 0.0, "cache_create": 0.0}
     for w in workers:
-        rates = get_pricing(config, w.get("model"))
-        if rates is None:
+        costs = cost_by_bucket(w, config)
+        if costs is None:
             continue
         for tk in per_bucket_cost:
-            n = w["tokens"].get(tk, 0)
-            per_bucket_cost[tk] += (n / 1_000_000) * rates.get(tk, 0)
+            per_bucket_cost[tk] += costs[tk]
 
     lines = []
     lines.append(f"# Token Usage: {feature}")
@@ -419,7 +442,10 @@ def main():
     md_path = feature_dir / "tokens.md"
 
     store = load_store(json_path, args.feature)
-    store["workers"].append(entry)
+    store["workers"] = [
+        w for w in store["workers"]
+        if entry.get("transcript") is None or w.get("transcript") != entry["transcript"]
+    ] + [entry]
     save_store(json_path, store)
 
     md = render_markdown(store, config)
