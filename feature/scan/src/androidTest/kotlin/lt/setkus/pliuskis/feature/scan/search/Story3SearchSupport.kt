@@ -13,12 +13,17 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso
+import lt.setkus.pliuskis.core.carecard.CareCardRepository
+import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.plantsearch.Plant
 import lt.setkus.pliuskis.core.plantsearch.PlantCatalogue
 import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
+import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.data.plantsearch.BundledPlantCatalogue
 import lt.setkus.pliuskis.feature.scan.ScanComposeRule
+import lt.setkus.pliuskis.feature.scan.Story7Online
 import lt.setkus.pliuskis.feature.scan.Story7ScanFlowHarness
+import lt.setkus.pliuskis.feature.scan.carecard.Story3CareCardRepository
 import lt.setkus.pliuskis.feature.scan.scanModule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -30,7 +35,7 @@ import org.koin.dsl.module
 const val SEARCH_HELP_TEXT = "Common or Latin name. Small typos are fine."
 internal const val NO_MATCH_TITLE = "No match"
 internal const val NO_MATCH_TEXT = "Try the Latin name or retake the photo."
-internal const val CARE_CARD_COMING_SOON = "Care card coming soon"
+internal const val CARE_CARD_TOXIC_HEADLINE = "Toxic to cats and dogs"
 
 internal object Story3TestCatalogue : PlantCatalogue {
     private fun plant(
@@ -82,14 +87,21 @@ internal object Story3TestCatalogue : PlantCatalogue {
     override suspend fun plants(): List<Plant> = plants
 }
 
-class Story3SearchKoinRule(private val useShippedList: Boolean = false) : ExternalResource() {
+class Story3SearchKoinRule(
+    private val useShippedList: Boolean = false,
+    val careCards: Story3CareCardRepository = Story3CareCardRepository(),
+) : ExternalResource() {
     override fun before() {
+        val repository = careCards
         val catalogue: PlantCatalogue = if (useShippedList) BundledPlantCatalogue() else Story3TestCatalogue
         startKoin {
             modules(
                 module {
                     single<PlantCatalogue> { catalogue }
                     factory { SearchPlantsByNameUseCase(get()) }
+                    single<CareCardRepository> { repository }
+                    single<ScanConnectivity> { Story7Online }
+                    factory { OpenCareCardUseCase(get(), get()) }
                 },
                 scanModule,
             )

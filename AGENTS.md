@@ -217,8 +217,8 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
   signin/              — Landing screen (`LandingScreen`, the signed-out start), the account menu and the
                          delete-account dialogs
   scan/                — Plant scan screens (`ScanFlow`, `scanGraph`): Analysing, the kept scan, the results, the Not
-                         my plant sheet, the care card placeholder, search by name (see
-                         docs/features/plant-identification.md); reached from the camera's Identify, and from the
+                         my plant sheet, the care card (`carecard/`, over the shared `CareCardViewModel`), search by name (see
+                         docs/features/plant-identification.md, docs/features/care-card.md); reached from the camera's Identify, and from the
                          Debug-only `ScanDebugActivity` in `app/src/debug`
   welcome/             — The signed-in home (welcome, "Scan a plant"), camera explainer, camera denied (PLIUS-93)
   camera/              — Guided plant camera (PLIUS-94): CameraX preview and capture, photo picker, thumbnails,

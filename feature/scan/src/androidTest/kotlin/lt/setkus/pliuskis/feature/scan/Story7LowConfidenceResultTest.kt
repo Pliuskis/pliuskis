@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import lt.setkus.pliuskis.feature.scan.search.Story3SearchKoinRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -14,6 +15,9 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story7LowConfidenceResultTest {
+
+    @get:Rule
+    val koinRule = Story3SearchKoinRule()
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
@@ -51,14 +55,14 @@ class Story7LowConfidenceResultTest {
     }
 
     @Test
-    fun testStory7_tappingMiniMonsteraRowShowsItsCareCardPlaceholder() {
+    fun testStory7_tappingMiniMonsteraRowShowsItsCareCard() {
         harness.launch(Story7ScanAnswers.answering(Story7ScanAnswers.lowConfidence))
         harness.waitForText("Is it one of these?")
 
         harness.tap("Mini monstera")
-        harness.waitForText("Care card coming soon")
+        harness.waitForText("Unknown, treat as toxic")
 
-        harness.assertShown("Mini monstera", "Rhaphidophora tetrasperma", "Care card coming soon")
+        harness.assertShown("Mini monstera", "Rhaphidophora tetrasperma", "Unknown, treat as toxic")
         harness.assertNotShown("Is it one of these?", "Monstera deliciosa")
     }
 }

@@ -73,13 +73,13 @@ class Story7ScanBackNavigationTest {
         harness.launch(Story7ScanAnswers.answering(Story7ScanAnswers.confident))
         harness.waitForText("Yes, that's it")
         harness.tap("Yes, that's it")
-        harness.waitForText("Care card coming soon")
+        harness.waitForText("Toxic to cats and dogs")
 
         pressBack()
         harness.waitForText("Is this your plant?")
 
         harness.assertShown("Is this your plant?", "Yes, that's it")
-        harness.assertNotShown("Care card coming soon")
+        harness.assertNotShown("Toxic to cats and dogs")
         harness.assertRetakenNever()
     }
 
@@ -88,13 +88,13 @@ class Story7ScanBackNavigationTest {
         harness.launch(Story7ScanAnswers.answering(Story7ScanAnswers.lowConfidence))
         harness.waitForText("Is it one of these?")
         harness.tap("Mini monstera")
-        harness.waitForText("Care card coming soon")
+        harness.waitForText("Unknown, treat as toxic")
 
         pressBack()
         harness.waitForText("Is it one of these?")
 
         harness.assertShown("Is it one of these?", "None of these")
-        harness.assertNotShown("Care card coming soon")
+        harness.assertNotShown("Unknown, treat as toxic")
         harness.assertRetakenNever()
     }
 

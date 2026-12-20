@@ -115,9 +115,9 @@ class Story3PlantSearchScreenTest {
         search.waitForRow("Monstera", "Monstera deliciosa")
 
         search.tapRow("Monstera", "Monstera deliciosa")
-        harness.waitForText(CARE_CARD_COMING_SOON)
+        harness.waitForText(CARE_CARD_TOXIC_HEADLINE)
 
-        harness.assertShown("Monstera", "Monstera deliciosa", CARE_CARD_COMING_SOON)
+        harness.assertShown("Monstera", "Monstera deliciosa", CARE_CARD_TOXIC_HEADLINE)
         harness.assertNotShown("Basic care only", SEARCH_HELP_TEXT)
 
         search.pressSystemBack()
@@ -125,7 +125,7 @@ class Story3PlantSearchScreenTest {
         search.waitForRow("Monstera", "Monstera deliciosa")
 
         assertEquals("monstrea", search.fieldText())
-        harness.assertNotShown(CARE_CARD_COMING_SOON)
+        harness.assertNotShown(CARE_CARD_TOXIC_HEADLINE)
     }
 
     @Test

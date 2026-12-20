@@ -1,8 +1,8 @@
 # Care card: ask for a card, keep it, show it offline
-**Last verified**: 2026-12-19 (care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
-**Scope**: the shared Kotlin logic behind a plant's care card on Android and iOS: the request, the copies on the phone,
-the states and the safety summary. No screen uses it yet: both apps open the care card placeholder (see
-[plant-identification.md](plant-identification.md)).
+**Last verified**: 2026-12-19 (android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
+**Scope**: the shared Kotlin logic behind a plant's care card on Android and iOS (the request, the copies on the phone,
+the states and the safety summary) and the Android care card screen. The iOS app still opens the care card placeholder
+(PLIUS-103; see [plant-identification.md](plant-identification.md)).
 
 ## Summary
 A care card holds the advice for one plant, its sources and what is known about its safety for cats, dogs and children.
@@ -43,11 +43,46 @@ happens by itself when the connection comes back. There is never more than one r
   keep it out of their reach."
 - A safety value that is missing or not understood is `UNKNOWN`. A failure never becomes a general card.
 
+## Android screen (`feature/scan`, package `carecard`)
+`ScanFlow` opens it after "Yes, that's it", a tapped option of "Is it one of these?", "Save with basic care" and a plant
+chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and passes its state to the stateless
+`CareCardScreen(target, state, onBack, onRetry, modifier, correction)`; "Try again" calls the ViewModel's `retry()`.
+
+- **One ViewModel per opening.** The route asks for it with `koinViewModel(key = "care-card-<session>")` and the target as
+  the Koin parameter. `ScanFlowNavigation.careCardSession` goes up on every opening, from a result and from the search, and
+  is kept with `rememberSaveable`, so recreating the activity keeps the same ViewModel and sends no second request, while
+  opening the same plant again after Back sends a new one. A ViewModel of a closed card lives until the scan route goes
+  away. `ScanFlow` and `scanGraph` take an optional `careCardViewModel` source (the Debug entry uses it).
+- **Order.** Back, names (from the target, so they never change), safety tile, notes (freshness, "Basic care only",
+  advice notice), the tiles What it is, Water, Where to put it, How easy it is, then Sources. `Loading` and `Error` show
+  the back button, the names and the chip, then the state. A report message ("Thanks, report sent", "Couldn't send the
+  report.") lies over the bottom in every state.
+- **Wording** is in `feature/scan/src/main/res/values/strings.xml` (`care_card_*`) and mapped in `SafetyTexts.kt`,
+  `CareCardMapping.kt` and `CheckedAtFormatter.kt`: the safety tile has a headline, an action and a detail line
+  ("Toxic to cats and dogs" / "Keep it out of their reach."; "Unknown, treat as toxic"; "Safe for cats and dogs";
+  "Safe for cats, dogs and children"); a missing Water or Where to put it field shows a general tip with a "General
+  guidance" tag; the freshness notes are "You're offline. Last checked: <time>" and "We couldn't check for changes.
+  Last checked: <time>" with "Try again"; the errors are "You're offline" and "We couldn't open this care card".
+  An error says nothing about safety.
+- **Look.** Safety is Clay with a warning icon (toxic, unknown), Leaf with a check (safe) or neutral (safe for pets
+  only); words carry the meaning. Tiles merge into one TalkBack item and keep their text nodes. The page is one column
+  and scrolls; a change from `CHECKING` to `CURRENT` replaces the content without moving the scroll position.
+- **Sources** show titles and publishers as rows that open the link in the browser ("Open source"); the safety source
+  comes after the care sources; a link that is not http or https is not tappable.
+- **Debug entry.** `ScanDebugActivity` shows fixture cards in every scenario but `live` (see
+  [plant-identification.md](plant-identification.md)); the fixtures are in `app/src/debug` only.
+- **Tests** (`feature/scan`): Compose UI tests `Story1CareCard*Test` (content, safety, sizes, colour,
+  accessibility), `Story2CareCard*Test` (states, freshness, sources, correction message, large text),
+  `Story3CareCard*Test` and `Story3OpenCareCardTest` (opening from the scan flow, Back, retry, kept copy, recreation,
+  scroll position) in `androidTest`; Paparazzi `Story1CareCard*SnapshotTest` and `Story2CareCard*SnapshotTest`; in `app`
+  `Story3DebugCareCardEntryTest` (Debug entry). The existing `Story7*` and `Story3*` scan tests wait for the real card.
+
 ## Key files
 - `core/domain/.../core/carecard/`: `CareCard`, `CareSafety`, `CareCardRepository`, `OpenCareCardUseCase`
 - `core/data/.../data/carecard/`: `CareCardApi`, `CareCardJson`, `CareCardCopies`, `CopyKeepingCareCardRepository`,
   `CopyClearingTokenStore`, `CareCardFolder` (one per platform)
 - `core/presentation/.../presentation/carecard/`: `CareCardViewModel`, `CareCardState`
+- `feature/scan/.../scan/carecard/`: `CareCardRoute`, `CareCardScreen` and its parts; `app/src/debug/.../debug/DebugCareCards.kt`
 - Android binds the ViewModel in `scanModule` (Koin parameter: the target); Swift calls `createCareCardViewModel(target)`
 - Tests: `Story1CareCard*Test`, `Story2*`, `Story3CareCard*Test` and `Story4CareCard*` in the packages above, in `shared` and in
   `app`

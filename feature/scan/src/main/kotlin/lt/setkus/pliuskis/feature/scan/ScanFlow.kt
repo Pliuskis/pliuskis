@@ -14,10 +14,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ReportStatus
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
+import lt.setkus.pliuskis.feature.scan.carecard.CareCardRoute
+import lt.setkus.pliuskis.feature.scan.carecard.koinCareCardViewModel
 import lt.setkus.pliuskis.feature.scan.search.PlantSearchRoute
 
 private sealed interface ScanDestination {
@@ -65,10 +68,12 @@ private class ScanFlowNavigation(
     searchOpenedFromSheetState: MutableState<Boolean>,
     careCardOpenedFromSearchState: MutableState<Boolean>,
     searchSessionState: MutableIntState,
+    careCardSessionState: MutableIntState,
 ) {
     var destination by destinationState
     var sheetShown by sheetShownState
     var searchSession by searchSessionState
+    var careCardSession by careCardSessionState
     var searchOpenedFromSheet by searchOpenedFromSheetState
         private set
     var careCardOpenedFromSearch by careCardOpenedFromSearchState
@@ -84,12 +89,14 @@ private class ScanFlowNavigation(
     fun openCareCard(target: CareCardTarget?) {
         if (target != null) {
             careCardOpenedFromSearch = false
+            careCardSession += 1
             destination = ScanDestination.CareCard(target)
         }
     }
 
     fun openCareCardFromSearch(target: CareCardTarget) {
         careCardOpenedFromSearch = true
+        careCardSession += 1
         destination = ScanDestination.CareCard(target)
     }
 
@@ -120,6 +127,7 @@ private fun rememberScanFlowNavigation(): ScanFlowNavigation {
     val searchOpenedFromSheet = rememberSaveable { mutableStateOf(false) }
     val careCardOpenedFromSearch = rememberSaveable { mutableStateOf(false) }
     val searchSession = rememberSaveable { mutableIntStateOf(0) }
+    val careCardSession = rememberSaveable { mutableIntStateOf(0) }
     return remember {
         ScanFlowNavigation(
             destination,
@@ -127,6 +135,7 @@ private fun rememberScanFlowNavigation(): ScanFlowNavigation {
             searchOpenedFromSheet,
             careCardOpenedFromSearch,
             searchSession,
+            careCardSession,
         )
     }
 }
@@ -140,6 +149,9 @@ fun ScanFlow(
     onBackToHome: () -> Unit = {},
     backGoesHome: () -> Boolean = { false },
     keptScanEffects: @Composable () -> Unit = {},
+    careCardViewModel: @Composable (CareCardTarget, Int) -> CareCardViewModel = { target, session ->
+        koinCareCardViewModel(target, session)
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val reportState by viewModel.wrongPlantReport.collectAsStateWithLifecycle()
@@ -169,6 +181,8 @@ fun ScanFlow(
             onBackToHome = onBackToHome,
         ),
         searchSession = navigation.searchSession,
+        careCardSession = navigation.careCardSession,
+        careCardViewModel = careCardViewModel,
         correction = if (navigation.careCardOpenedFromSearch) reportState.correction else ReportStatus.IDLE,
         onChooseFromSearch = { target ->
             if (navigation.searchOpenedFromSheet) viewModel.reportCorrection(target)
@@ -200,6 +214,8 @@ private fun ScanDestinationContent(
     state: ScanState,
     resultActions: ScanScreenActions,
     searchSession: Int,
+    careCardSession: Int,
+    careCardViewModel: @Composable (CareCardTarget, Int) -> CareCardViewModel,
     correction: ReportStatus,
     onChooseFromSearch: (CareCardTarget) -> Unit,
     onRetake: () -> Unit,
@@ -208,11 +224,13 @@ private fun ScanDestinationContent(
 ) {
     when (destination) {
         ScanDestination.Result -> ScanScreen(state = state, actions = resultActions, modifier = modifier)
-        is ScanDestination.CareCard -> CareCardPlaceholderScreen(
+        is ScanDestination.CareCard -> CareCardRoute(
             target = destination.target,
+            session = careCardSession,
+            careCardViewModel = careCardViewModel,
             onBack = onBack,
             modifier = modifier,
-            correction = correction
+            correction = correction,
         )
         ScanDestination.SearchByName -> PlantSearchRoute(
             session = searchSession,

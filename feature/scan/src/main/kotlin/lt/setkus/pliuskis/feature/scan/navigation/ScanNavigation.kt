@@ -5,8 +5,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
+import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
 import lt.setkus.pliuskis.feature.scan.ScanFlow
+import lt.setkus.pliuskis.feature.scan.carecard.koinCareCardViewModel
 import org.koin.androidx.compose.koinViewModel
 
 const val SCAN_ROUTE = "scan_route"
@@ -44,6 +47,9 @@ fun NavGraphBuilder.scanGraph(
     backGoesHome: () -> Boolean = { false },
     keptScanEffects: @Composable () -> Unit = {},
     scanViewModel: @Composable () -> ScanViewModel = { koinViewModel() },
+    careCardViewModel: @Composable (CareCardTarget, Int) -> CareCardViewModel = { target, session ->
+        koinCareCardViewModel(target, session)
+    },
 ) {
     composable(route = SCAN_ROUTE) {
         val viewModel = scanViewModel()
@@ -54,6 +60,7 @@ fun NavGraphBuilder.scanGraph(
             onBackToHome = onBackToHome,
             backGoesHome = backGoesHome,
             keptScanEffects = keptScanEffects,
+            careCardViewModel = careCardViewModel,
         )
     }
 }
