@@ -28,7 +28,8 @@ camera's Identify (see [camera.md](camera.md)) and from the Debug entries.
    `speciesId`, `latinName`, `commonName` or null, `otherCommonNames`, `score` 0..1, `gardenPlant`,
    `referencePhotos`) or `no_plant`. Errors: 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 503
    `identification_unavailable`, 403 `app_not_genuine` (the integrity proof below was missing or wrong; any other 403
-   stays a plain failure). `GET /health` says whether the caller is a guest or signed in.
+   stays a plain failure). `GET /health` answers 200 for a signed-in caller and 403 `forbidden` for
+   any other.
    With an integrity proof bound (Android), `POST /scan/challenge` (body `{}`, SigV4 like `/scan`) first answers
    `{"challenge":"..."}`, single use. The scan then carries `X-Integrity-Platform: android`, `X-Integrity-Challenge`
    and, when the proof gave one, `X-Integrity-Token`; the token is requested for `requestHash`, the base64url
@@ -178,8 +179,8 @@ keep my photo to improve plant matching", which is unticked for every new result
   low-confidence list's 1 to 3 options. `correction` is the chosen plant or `null`. `photos` are the scan's 1 to 3
   photos (the bytes sent to `/scan`, in the same order) when `keepPhotos` is true, and `[]` when it is false. The
   backend answers 200 `{"status":"received"}` and keeps one report per identity and scan (a later report replaces the
-  earlier one); errors are 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 403 `sign_in_required`
-  (a guest identity) and 503 `report_unavailable`. The route, the body and the error codes are a contract with the
+  earlier one); errors are 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 403 `forbidden`
+  (not a signed-in identity) and 503 `report_unavailable`. The route, the body and the error codes are a contract with the
   backend: a change needs the same change there.
 - **Domain** (`core/domain`, `lt.setkus.pliuskis.core.wrongplant`): `WrongPlantReport(scanId, provider, suggestions,
   correction, keepPhotos, photos)` with `ReportedPlant(speciesId, latinName)`, the port `WrongPlantReportSender` and
