@@ -64,12 +64,12 @@ flowchart LR
   `AndroidManifest.xml`), `feature/signin` (`LandingScreen`, `LANDING_ROUTE`, `AccountMenu`),
   `app/.../navigation/PliuskisNavHost.kt` (wiring to `cameraScreen` of `feature/camera`, see [camera.md](camera.md),
   and `startScan` for the first sign-in), `app/.../ui/PliuskisApp.kt` (the home's account menu),
-  `app/.../scan/IdentifyPlaceholderScreen.kt`, `app/.../ui/PliuskisAppState.kt` (`startDestinationFor`), icons
+  `app/.../ui/PliuskisAppState.kt` (`startDestinationFor`), icons
   `Camera`, `CameraOff`, `Gallery`, `Lock` in `core/designsystem/.../icon/`
 - iOS: `iosApp/iosApp/WelcomeFlow.swift` (`WelcomeFlow` with `account` and `startsScanning`, `WelcomeRoute`,
   `CameraAccess`, `CameraAccessRule`, `AppSettings`), `WelcomeScreens.swift` (home, explainer, denied),
-  `LandingScreen.swift`, `CameraScreen.swift` (the camera and the
-  identify placeholder, see [camera.md](camera.md)), `LiveSession.swift`, `NSCameraUsageDescription` in `project.yml`
+  `LandingScreen.swift`, `CameraScreen.swift` (the camera,
+  see [camera.md](camera.md)), `LiveSession.swift`, `NSCameraUsageDescription` in `project.yml`
 - Tests: `Story1WelcomeScreensSnapshotTest` and `Story1WelcomeScreensTest`, `Story2WelcomeFlowTest`,
   `Story2AppSettingsIntentTest` (`feature/welcome`); `Story1LandingStartDestinationTest`, `Story1LandingGateTest`,
   `Story1LandingGateCameraGrantedTest` (`app`); `Story3CameraNavigationTest` (`app`, the home to the camera);
