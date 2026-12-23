@@ -112,8 +112,10 @@ final class Story4SearchByNameUITests: XCTestCase {
 
         row(app, Self.monstera).tap()
 
-        XCTAssertTrue(text(app, "Care card coming soon").waitForExistence(timeout: Self.timeout))
-        assertShown(app, ["Monstera", "Monstera deliciosa", "Care card coming soon"])
+        XCTAssertTrue(
+            CareCardUI.safetyTile(app, saying: "Toxic to cats and dogs").waitForExistence(timeout: Self.timeout)
+        )
+        assertShown(app, ["Monstera", "Monstera deliciosa"])
         assertNotShown(app, ["Basic care only"])
 
         goBack(app)
@@ -121,7 +123,7 @@ final class Story4SearchByNameUITests: XCTestCase {
         XCTAssertTrue(searchField(app).waitForExistence(timeout: Self.timeout))
         XCTAssertEqual(searchField(app).value as? String, "monstrea")
         XCTAssertTrue(row(app, Self.monstera).waitForExistence(timeout: Self.timeout))
-        assertNotShown(app, ["Care card coming soon"])
+        XCTAssertFalse(CareCardUI.element(app, CareCardUI.safety).exists)
     }
 
     @MainActor

@@ -52,9 +52,9 @@ struct ScanRouteScreen: View {
     var body: some View {
         switch route {
         case .careCard(let target):
-            CareCardPlaceholderScreen(target: target)
+            CareCardRouteScreen(target: target)
         case .correctedCareCard(let target):
-            CareCardPlaceholderScreen(target: target)
+            CareCardRouteScreen(target: target)
                 .overlay(alignment: .bottom) {
                     if let scan {
                         CorrectionBanner(scan: scan)
