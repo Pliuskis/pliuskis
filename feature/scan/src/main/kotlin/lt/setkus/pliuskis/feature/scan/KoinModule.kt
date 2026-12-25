@@ -17,6 +17,7 @@ val scanModule = module {
             connectivity = get(),
             clock = get(),
             sendWrongPlantReport = get(),
+            analytics = get(),
         )
     }
     viewModel { newPlantSearchViewModel(search = get<SearchPlantsByNameUseCase>()) }

@@ -8,6 +8,9 @@ struct PliuskisApp: App {
         KeptScanApp.registerAtLaunch()
         let clientId = InstallClientIdKt.installClientId()
         let info = Bundle.main.infoDictionary
+        if let analytics = FirebaseAnalyticsTransport.configured(infoDictionary: info) {
+            AnalyticsEntryPointKt.registerAnalyticsTransport(transport: analytics)
+        }
         let settings = AwsIotCheck.isEnabled()
             ? BrokerConfiguration.awsIotSettings(infoDictionary: info, clientId: clientId)
             : BrokerConfiguration.settings(infoDictionary: info, clientId: clientId)

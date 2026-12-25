@@ -81,6 +81,9 @@ jobs:
           APPLE_SERVICES_ID: ${{ secrets.APPLE_SERVICES_ID }}
           SCAN_API_URL: ${{ secrets.SCAN_API_URL }}
           PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER: ${{ secrets.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           missing=0
           for name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS \
@@ -98,7 +101,7 @@ jobs:
           {
             for name in COGNITO_USER_POOL_ID COGNITO_APP_CLIENT_ID COGNITO_LOGIN_DOMAIN COGNITO_REDIRECT_URI \
               COGNITO_IDENTITY_POOL_ID AWS_REGION AMAZON_IOT_ENDPOINT PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER \
-              APPLE_REVOKE_API_URL APPLE_SERVICES_ID SCAN_API_URL; do
+              APPLE_REVOKE_API_URL APPLE_SERVICES_ID SCAN_API_URL FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID; do
               if [ -n "${!name}" ]; then
                 printf '%s=%s\n' "$name" "${!name}"
               fi

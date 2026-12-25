@@ -6,6 +6,9 @@ import io.ktor.client.engine.darwin.Darwin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import lt.setkus.pliuskis.core.analytics.AnalyticsConsent
+import lt.setkus.pliuskis.core.analytics.AnalyticsSink
+import lt.setkus.pliuskis.core.analytics.NoOpAnalyticsSink
 import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
@@ -16,6 +19,9 @@ import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.wrongplant.WrongPlantReportSender
 import lt.setkus.pliuskis.data.IotManager
+import lt.setkus.pliuskis.data.analytics.AnalyticsTransport
+import lt.setkus.pliuskis.data.analytics.IosAnalyticsSink
+import lt.setkus.pliuskis.data.analytics.UserDefaultsAnalyticsConsent
 import lt.setkus.pliuskis.data.appattest.AppAttestKeyStore
 import lt.setkus.pliuskis.data.appattest.AppAttestService
 import lt.setkus.pliuskis.data.appattest.AppAttestWarmUp
@@ -64,7 +70,8 @@ fun iosDataModule(
     transport: MqttTransport,
     pathSource: NetworkPathSource = NwPathMonitorPathSource(),
     awsIot: AwsIotSettings? = null,
-): Module = iosDataModuleWith(transport, pathSource, awsIot, scanEngine = null)
+    analyticsTransport: AnalyticsTransport? = null,
+): Module = iosDataModuleWith(transport, pathSource, awsIot, scanEngine = null, analyticsTransport = analyticsTransport)
 
 @Suppress("LongParameterList")
 internal fun iosDataModuleWith(
@@ -74,7 +81,9 @@ internal fun iosDataModuleWith(
     scanEngine: HttpClientEngine?,
     appAttestService: AppAttestService = DeviceCheckAppAttestService(),
     appAttestKeyStore: AppAttestKeyStore = KeychainAppAttestKeyStore(),
+    analyticsTransport: AnalyticsTransport? = null,
 ): Module = module {
+    analyticsBindings(analyticsTransport)
     val scanClient = { if (scanEngine == null) scanHttpClient(Darwin) else scanHttpClient(scanEngine) }
     if (awsIot == null) {
         single<IotManager> { IosMqttClientManager(transport, get()) }
@@ -131,6 +140,15 @@ internal fun iosDataModuleWith(
     single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(applicationSupportPath())) }
     single<ScanConnectivity> { NetworkScanConnectivity(get()) }
     single<ScanClock> { SystemScanClock }
+}
+
+private fun Module.analyticsBindings(analyticsTransport: AnalyticsTransport?) {
+    single<AnalyticsConsent> { UserDefaultsAnalyticsConsent() }
+    single<AnalyticsSink>(createdAtStart = true) {
+        analyticsTransport
+            ?.let { IosAnalyticsSink(it, get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
+            ?: NoOpAnalyticsSink
+    }
 }
 
 private fun careCardClient(engine: HttpClientEngine?): HttpClient =

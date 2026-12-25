@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import lt.setkus.pliuskis.core.analytics.AnalyticsEvent
+import lt.setkus.pliuskis.core.analytics.AnalyticsTracker
+import lt.setkus.pliuskis.core.analytics.NoOpAnalyticsTracker
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttemptOutcome
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
 import lt.setkus.pliuskis.core.scan.AppNotGenuineException
@@ -45,6 +48,7 @@ class ScanViewModel internal constructor(
     private val clock: ScanClock,
     sendWrongPlantReport: SendWrongPlantReportUseCase,
     private val checkingCareMillis: Long = CHECKING_CARE_MILLIS,
+    private val analytics: AnalyticsTracker = NoOpAnalyticsTracker,
 ) : ViewModel() {
     private val identifyPlantUseCase = identifyPlant
 
@@ -70,7 +74,10 @@ class ScanViewModel internal constructor(
 
     fun scan(photos: List<ByteArray>) {
         val idle = _state.value !is ScanState.Analysing && scanJob?.isActive != true
-        if (photos.size in 1..MAX_PHOTOS && idle) start(photos.toList())
+        if (photos.size in 1..MAX_PHOTOS && idle) {
+            analytics.track(AnalyticsEvent.ScanStarted(photos.size))
+            start(photos.toList())
+        }
     }
 
     fun tryAgain() {
@@ -144,18 +151,22 @@ class ScanViewModel internal constructor(
     }
 
     fun confirm(): CareCardTarget? = (_state.value as? ScanState.Identified)?.let { identified ->
+        analytics.track(AnalyticsEvent.ScanResultConfirmed(identified.band.analyticsName()))
         identified.candidate.toCareCardTarget(basicCareOnly = identified.gardenPlant)
     }
 
     fun choose(speciesId: String): CareCardTarget? = (_state.value as? ScanState.LowConfidence)
         ?.options
         ?.firstOrNull { it.candidate.speciesId == speciesId }
-        ?.candidate
-        ?.toCareCardTarget(basicCareOnly = false)
+        ?.let { option ->
+            analytics.track(AnalyticsEvent.ScanResultConfirmed(option.band.analyticsName()))
+            option.candidate.toCareCardTarget(basicCareOnly = false)
+        }
 
     private fun show(state: ScanState) {
         resetReport()
         _state.value = state
+        state.shownConfidence()?.let { analytics.track(AnalyticsEvent.ScanResultShown(it)) }
     }
 
     private fun resetReport() {
@@ -238,6 +249,7 @@ fun newScanViewModel(
     clock: ScanClock,
     sendWrongPlantReport: SendWrongPlantReportUseCase,
     checkingCareMillis: Long = CHECKING_CARE_MILLIS,
+    analytics: AnalyticsTracker = NoOpAnalyticsTracker,
 ): ScanViewModel = ScanViewModel(
     identifyPlant,
     scanAttempts,
@@ -246,7 +258,21 @@ fun newScanViewModel(
     clock,
     sendWrongPlantReport,
     checkingCareMillis,
+    analytics,
 )
+
+private fun ConfidenceBand.analyticsName(): String = when (this) {
+    ConfidenceBand.VERY_LIKELY -> "very_likely"
+    ConfidenceBand.PROBABLY -> "probably"
+    ConfidenceBand.NOT_SURE -> "not_sure"
+}
+
+private fun ScanState.shownConfidence(): String? = when (this) {
+    is ScanState.Identified -> band.analyticsName()
+    is ScanState.LowConfidence -> options.firstOrNull()?.band?.analyticsName()
+    is ScanState.NoPlantFound -> "no_plant"
+    else -> null
+}
 
 private fun ScanState.afterPhotosSent(): ScanState = (this as? ScanState.Analysing)
     ?.takeIf { it.steps == ScanSteps.UPLOADING }

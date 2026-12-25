@@ -1,5 +1,9 @@
 package lt.setkus.pliuskis.data.di
 
+import lt.setkus.pliuskis.core.analytics.AnalyticsDataReset
+import lt.setkus.pliuskis.core.analytics.AnalyticsSink
+import lt.setkus.pliuskis.core.analytics.AnalyticsTracker
+import lt.setkus.pliuskis.core.analytics.ConsentGatedAnalyticsTracker
 import lt.setkus.pliuskis.core.command.CommandExecutable
 import lt.setkus.pliuskis.core.connect.Connectable
 import lt.setkus.pliuskis.core.connect.Reconnectable
@@ -23,4 +27,6 @@ val dataModule = module {
     factory<SystemStateSubscribable> { SubscribeSystemStatusTopic(get()) }
     factory<CommandExecutable<String>> { MqttExecuteWaterCommand(get()) }
     single<PlantCatalogue> { BundledPlantCatalogue() }
+    single<AnalyticsTracker> { ConsentGatedAnalyticsTracker(get(), get<AnalyticsSink>()) }
+    single<AnalyticsDataReset> { get<AnalyticsSink>() }
 }

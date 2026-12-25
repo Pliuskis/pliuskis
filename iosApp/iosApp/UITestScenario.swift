@@ -22,6 +22,9 @@ enum UITestScenario: String {
     case landingSignInCancelled
     case landingSignInFails
     case signedInStartCameraGranted
+    case signedInConsentUnknown
+    case signedInConsentGranted
+    case signedInConsentDenied
     case welcomeCameraNotDetermined
     case welcomeCameraRefused
     case welcomeCameraGranted
@@ -71,7 +74,8 @@ enum UITestScenario: String {
                 Self.device("sage", "s1", online: true),
             ])
         case .landingSignedOut, .landingSignInSucceeds, .landingSignInSucceedsCameraGranted, .landingSignInCancelled,
-             .landingSignInFails, .signedInStartCameraGranted, .signedInLive, .welcomeCameraNotDetermined,
+             .landingSignInFails, .signedInStartCameraGranted, .signedInConsentUnknown, .signedInConsentGranted,
+             .signedInConsentDenied, .signedInLive, .welcomeCameraNotDetermined,
              .welcomeCameraRefused, .welcomeCameraGranted, .cameraEmpty, .cameraLeaf, .cameraTwoPhotos,
              .cameraThreePhotos, .cameraFlashOn, .cameraTips, .cameraUnavailableOnePhoto, .cameraGalleryCancelled,
              .scanConfident, .scanLowConfidence, .scanNoPlant, .scanGardenPlant, .scanQueuedOffline,
@@ -143,18 +147,34 @@ enum UITestScenario: String {
         case .landingSignedOut, .landingSignInSucceeds, .landingSignInSucceedsCameraGranted: .succeeds
         case .landingSignInCancelled: .cancelled
         case .landingSignInFails: .fails
-        case .signedInStartCameraGranted: .succeeds
+        case .signedInStartCameraGranted, .signedInConsentUnknown, .signedInConsentGranted, .signedInConsentDenied:
+            .succeeds
         default: nil
         }
     }
 
     var startsSignedIn: Bool {
-        self == .signedInStartCameraGranted
+        switch self {
+        case .signedInStartCameraGranted, .signedInConsentUnknown, .signedInConsentGranted, .signedInConsentDenied:
+            true
+        default:
+            false
+        }
+    }
+
+    var initialConsent: DomainConsentAnswer? {
+        switch self {
+        case .signedInConsentUnknown: .unknown
+        case .signedInConsentGranted: .granted
+        case .signedInConsentDenied: .denied
+        default: nil
+        }
     }
 
     var landingCameraAccess: CameraAccess {
         switch self {
-        case .landingSignInSucceedsCameraGranted, .signedInStartCameraGranted:
+        case .landingSignInSucceedsCameraGranted, .signedInStartCameraGranted, .signedInConsentUnknown,
+             .signedInConsentGranted, .signedInConsentDenied:
             FakeCameraAccess(status: .authorized, grants: true)
         default:
             FakeCameraAccess(status: .notDetermined, grants: true)
@@ -372,11 +392,15 @@ private struct UITestSessionScenarioView: View {
     @State private var startsScanning = false
     @State private var signInState: SignInState = SignInStateSignedOut.shared
     @State private var attempts = 0
+    @State private var consent: AnalyticsConsentModel?
 
     init(scenario: UITestScenario, outcome: UITestSignInOutcome) {
         self.scenario = scenario
         self.outcome = outcome
         _signedIn = State(initialValue: scenario.startsSignedIn)
+        _consent = State(initialValue: scenario.initialConsent.map {
+            AnalyticsConsentModel(consent: AnalyticsEntryPointKt.createInMemoryAnalyticsConsent(initial: $0))
+        })
     }
 
     var body: some View {
@@ -385,6 +409,10 @@ private struct UITestSessionScenarioView: View {
                 HStack {
                     Text("\(attempts)")
                         .accessibilityIdentifier("uiTestScenario.signInAttempts")
+                    if let consent {
+                        Text(consent.label)
+                            .accessibilityIdentifier("uiTestScenario.consent")
+                    }
                     Spacer()
                     Button("Test sign-out", action: signOut)
                         .accessibilityIdentifier("uiTestScenario.signOut")
@@ -400,9 +428,10 @@ private struct UITestSessionScenarioView: View {
         if signedIn {
             WelcomeFlow(
                 cameraAccess: scenario.landingCameraAccess,
-                account: AccountActions(onSignOut: signOut, onDeleteAccount: {}),
+                account: AccountActions(onSignOut: signOut, onDeleteAccount: {}, consent: consent),
                 startsScanning: startsScanning
             )
+            .analyticsConsentAlert(consent)
         } else {
             LandingScreen(state: signInState, onGoogle: signIn, onApple: signIn, links: LandingLinks { _ in })
         }

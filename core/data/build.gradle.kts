@@ -30,6 +30,7 @@ kotlin {
             implementation(libs.androidx.browser)
             implementation(libs.androidx.exifinterface)
             implementation(libs.play.integrity)
+            implementation(libs.firebase.analytics)
             implementation(libs.kotlinx.coroutines.play.services)
         }
         iosMain.dependencies {

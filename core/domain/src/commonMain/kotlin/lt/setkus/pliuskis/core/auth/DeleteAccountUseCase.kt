@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import lt.setkus.pliuskis.core.BaseUseCase
+import lt.setkus.pliuskis.core.analytics.AnalyticsDataReset
+import lt.setkus.pliuskis.core.analytics.NoOpAnalyticsDataReset
 
 /**
  * Deletes the signed-in user's account (App Store guideline 5.1.1(v), Google Play account deletion): Cognito
@@ -22,6 +24,7 @@ class DeleteAccountUseCase(
     private val tokenStore: TokenStore,
     private val appleAuthorization: AppleAuthorization,
     private val appleTokenRevoker: AppleTokenRevoker,
+    private val analyticsDataReset: AnalyticsDataReset = NoOpAnalyticsDataReset,
 ) : BaseUseCase<Unit, Unit> {
 
     override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> = flow {
@@ -35,6 +38,7 @@ class DeleteAccountUseCase(
         }
         authenticator.deleteUser(stored.accessToken)
         tokenStore.clear()
+        analyticsDataReset.reset()
     }
 
     private suspend fun revokeAppleTokens(accessToken: String) {

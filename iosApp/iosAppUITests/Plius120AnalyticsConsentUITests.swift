@@ -16,7 +16,7 @@ final class Plius120AnalyticsConsentUITests: XCTestCase {
         let app = try launch(scenario: "signedInConsentUnknown")
 
         XCTAssertTrue(app.staticTexts[Self.title].waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.staticTexts[Self.body].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", Self.body)).firstMatch.exists)
         XCTAssertTrue(app.buttons["Allow"].exists)
         XCTAssertTrue(app.buttons["Don't allow"].exists)
         XCTAssertEqual(element(app, "uiTestScenario.consent").label, "UNKNOWN")
@@ -63,14 +63,14 @@ final class Plius120AnalyticsConsentUITests: XCTestCase {
         let grantedToggle = element(granted, "account.shareUsageData")
         XCTAssertTrue(grantedToggle.waitForExistence(timeout: Self.timeout))
         XCTAssertEqual(grantedToggle.label, "Share usage data")
-        XCTAssertEqual(grantedToggle.value as? String, "1")
+        XCTAssertTrue(grantedToggle.isSelected)
         granted.terminate()
 
         let denied = try launch(scenario: "signedInConsentDenied")
         element(denied, "account.menu").tap()
         let deniedToggle = element(denied, "account.shareUsageData")
         XCTAssertTrue(deniedToggle.waitForExistence(timeout: Self.timeout))
-        XCTAssertEqual(deniedToggle.value as? String, "0")
+        XCTAssertFalse(deniedToggle.isSelected)
     }
 
     @MainActor

@@ -5,6 +5,7 @@ struct AccountActions {
     let onSignOut: () -> Void
     let onDeleteAccount: () -> Void
     var onMyDevices: (() -> Void)?
+    var consent: AnalyticsConsentModel?
 }
 
 struct LiveSession: View {
@@ -13,6 +14,7 @@ struct LiveSession: View {
     @StateObject private var owner = IosViewModelStoreOwner()
     @StateObject private var readyScans = ReadyScanCoordinator(scans: KeptScanEntryPointKt.readyScans())
     @State private var state: SessionState?
+    @State private var consent = AnalyticsConsentModel(consent: AnalyticsEntryPointKt.createAnalyticsConsent())
     @State private var deletion: AccountDeletionState?
     @State private var startsScanning = false
     @State private var showingDevices = false
@@ -70,16 +72,19 @@ struct LiveSession: View {
                 account: AccountActions(
                     onSignOut: { session.signOut() },
                     onDeleteAccount: { session.requestAccountDeletion() },
-                    onMyDevices: { showingDevices = true }
+                    onMyDevices: { showingDevices = true },
+                    consent: consent
                 ),
                 startsScanning: startsScanning,
                 onScanKept: KeptScanApp.scanKept
             )
+            .analyticsConsentAlert(consent)
             .fullScreenCover(isPresented: $showingDevices) {
                 LiveDevices(
                     account: AccountActions(
                         onSignOut: { session.signOut() },
-                        onDeleteAccount: { session.requestAccountDeletion() }
+                        onDeleteAccount: { session.requestAccountDeletion() },
+                        consent: consent
                     ),
                     onClose: { showingDevices = false }
                 )
@@ -116,6 +121,16 @@ struct AccountMenu: View {
             if let onMyDevices = actions.onMyDevices {
                 Button("My devices", systemImage: "sensor", action: onMyDevices)
                     .accessibilityIdentifier("account.myDevices")
+            }
+            if let consent = actions.consent {
+                Toggle(
+                    "Share usage data",
+                    isOn: Binding(
+                        get: { consent.isShared },
+                        set: { consent.set($0 ? .granted : .denied) }
+                    )
+                )
+                .accessibilityIdentifier("account.shareUsageData")
             }
             Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", action: actions.onSignOut)
                 .accessibilityIdentifier("account.signOut")

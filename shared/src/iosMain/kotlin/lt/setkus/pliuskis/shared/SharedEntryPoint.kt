@@ -75,6 +75,7 @@ internal val sharedViewModelModule = module {
             connectivity = get(),
             clock = get(),
             sendWrongPlantReport = get(),
+            analytics = get(),
         )
     }
     factory { newPlantSearchViewModel(search = get<SearchPlantsByNameUseCase>()) }
@@ -112,7 +113,7 @@ private fun startShared(settings: MqttSettings, transport: MqttTransport, awsIot
                     single { scanApiSettingsFromInfoPlist() }
                 },
                 dataModule,
-                iosDataModule(transport, awsIot = awsIot),
+                iosDataModule(transport, awsIot = awsIot, analyticsTransport = registeredAnalyticsTransport),
                 coreModule,
                 sharedViewModelModule,
                 networkStatusLogModule,

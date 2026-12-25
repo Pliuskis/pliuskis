@@ -7,7 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import lt.setkus.feature.control.controlModule
+import lt.setkus.pliuskis.analytics.analyticsSettingsModule
 import lt.setkus.pliuskis.broker.brokerModule
+import lt.setkus.pliuskis.core.analytics.AnalyticsSink
 import lt.setkus.pliuskis.core.di.coreModule
 import lt.setkus.pliuskis.core.scan.KeptScanState
 import lt.setkus.pliuskis.core.scan.KeptScanStore
@@ -46,6 +48,7 @@ class MyApplication :
             modules(
                 brokerModule,
                 signInSettingsModule,
+                analyticsSettingsModule,
                 scanSettingsModule,
                 dataModule,
                 androidDataModule,
@@ -59,6 +62,7 @@ class MyApplication :
                 notificationModule,
             )
         }.koin
+        koin.get<AnalyticsSink>()
         scheduleWaitingScans(koin.get())
         warmUpIntegrity(koin.get())
     }

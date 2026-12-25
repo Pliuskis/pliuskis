@@ -6,6 +6,8 @@ import io.ktor.client.engine.android.Android
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import lt.setkus.pliuskis.core.analytics.AnalyticsConsent
+import lt.setkus.pliuskis.core.analytics.AnalyticsSink
 import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
@@ -16,6 +18,8 @@ import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.wrongplant.WrongPlantReportSender
 import lt.setkus.pliuskis.data.IotManager
+import lt.setkus.pliuskis.data.analytics.SharedPreferencesAnalyticsConsent
+import lt.setkus.pliuskis.data.analytics.firebaseAnalyticsSink
 import lt.setkus.pliuskis.data.auth.AppleRevokeClient
 import lt.setkus.pliuskis.data.auth.AppleWebAuthorization
 import lt.setkus.pliuskis.data.auth.AuthorizationBrowser
@@ -57,6 +61,11 @@ import org.koin.dsl.module
 
 val androidDataModule = module {
     single<ClientIdStore> { SharedPreferencesClientIdStore(androidContext()) }
+
+    single<AnalyticsConsent> { SharedPreferencesAnalyticsConsent(androidContext()) }
+    single<AnalyticsSink> {
+        firebaseAnalyticsSink(androidContext(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    }
 
     single<Mqtt3Client> { createMqttClient(get()) }
 
