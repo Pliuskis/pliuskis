@@ -1,0 +1,8 @@
+instructions:
+  - "Read AGENTS.md and docs/conventions.md first, and docs/design-system.md for a UI change. A rule written there is a reason to send work back; personal style is not."
+  - "Check for each changed function: one return, no '!!', no code comments (owner rule)."
+  - "MQTT and API contracts: compare changed topics, payloads and fields with docs/features/. A change the firmware or backend does not know about is a concern, also when all tests pass."
+  - "Shared code runs on Android and iOS. Check that nothing Android-only is in commonMain, and that both apps handle a new state or error."
+  - "No token, key, code or URL that carries one in a log or an error message. secrets.properties, *.p12, keystores and Secrets.xcconfig never go into the pull request."
+  - "In the pull request body list: every changed Paparazzi golden with its reason, tests that were not run (emulator, iOS), and every open '(manual check)'. CI (build.yml, build-ui.yml, build-ios.yml) runs on the pull request; do not claim it passed."
+  - "The base branch is master. Start the title with the Jira key when spec.md has one: 'PLIUS-120: Add dark mode'."

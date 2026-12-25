@@ -22,10 +22,6 @@ from pathlib import Path
 import yaml
 
 
-# ---------------------------------------------------------------------------
-# Config discovery
-# ---------------------------------------------------------------------------
-
 def load_config(config_path=None):
     """Load sage-config.yaml. Searches CWD, script parent, and walks up.
 
@@ -85,23 +81,16 @@ def _with_derived_root(config, config_path):
     return config
 
 
-# ---------------------------------------------------------------------------
-# Per-agent project instructions
-# ---------------------------------------------------------------------------
-
-# Map agent class name (used in team config) -> config file slug
 AGENT_SLUGS = {
     "ProductOwner": "product-owner",
+    "Approver": "approver",
     "TestCreator": "test-creator",
     "Developer": "developer",
     "Tester": "tester",
+    "CodeReviewer": "code-reviewer",
     "EpicVerifier": "epic-verifier",
 }
 
-# Subdirectory of the resolved sage_dir where load_agents writes the fully
-# rendered prompts (one <AgentName>.md per agent + agents.json). The location
-# is owned here so it's identical for every caller -- never chosen ad hoc by a
-# skill or the orchestrator.
 RENDERED_DIRNAME = ".rendered"
 
 AGENT_MODELS = ("opus", "sonnet", "haiku", "fable")
@@ -176,10 +165,6 @@ def format_instructions(instructions):
     return "\n".join(f"- {line}" for line in instructions)
 
 
-# ---------------------------------------------------------------------------
-# Agent file loading & variable substitution
-# ---------------------------------------------------------------------------
-
 def get_agents_for_mode(config, mode):
     """Return list of {name, file} for the given mode."""
     mode_key = mode.replace("-", "_")
@@ -203,10 +188,6 @@ def build_agent_prompt(agent_name, agent_file, base_content, role_content, confi
     team = config.get("team", {}) or {}
     paths = config.get("paths", {}) or {}
 
-    # SAGE_TOOLS_DIR resolves to the relative path agents should use when
-    # invoking helper scripts (update_story_status.py, verify_ac_map.py, etc.)
-    # In an installed project the .sage/ directory holds them; when running
-    # from the sage-feature-team source repo itself, they live under _tools/.
     sage_tools_dir = ".sage/_tools" if sage_dir is not None else "_tools"
 
     variables = {
@@ -224,10 +205,6 @@ def build_agent_prompt(agent_name, agent_file, base_content, role_content, confi
     combined = base_content + "\n\n---\n\n" + role_content
     return substitute(combined, variables)
 
-
-# ---------------------------------------------------------------------------
-# Rendered-prompt cache
-# ---------------------------------------------------------------------------
 
 def write_rendered_prompts(sage_dir, result):
     """Persist the rendered prompts to <sage_dir>/.rendered/.
@@ -247,7 +224,6 @@ def write_rendered_prompts(sage_dir, result):
             (rendered_dir / f"{agent_name}.md").write_text(
                 prompt, encoding="utf-8", newline="\n"
             )
-        # Set the path before serializing so agents.json records it too.
         result["rendered_dir"] = str(rendered_dir)
         (rendered_dir / "agents.json").write_text(
             json.dumps(result, indent=2), encoding="utf-8", newline="\n"
@@ -258,10 +234,6 @@ def write_rendered_prompts(sage_dir, result):
               file=sys.stderr)
         return None
 
-
-# ---------------------------------------------------------------------------
-# Validation
-# ---------------------------------------------------------------------------
 
 def validate_mode(mode):
     if mode not in ("full", "dev-test-only"):
@@ -303,9 +275,6 @@ def validate_config(config):
     project = config.get("project", {})
     if not project.get("name"):
         raise ValueError("project.name is required and cannot be empty")
-    # absolute_root_dir is never read from the file: load_config() sets it to
-    # the directory that holds sage-config.yaml, so a config committed to git
-    # works in every clone and worktree.
 
     team = config.get("team", {})
     if not team.get("name"):
@@ -314,10 +283,6 @@ def validate_config(config):
         raise ValueError("team.agents is required")
     validate_models(config)
 
-
-# ---------------------------------------------------------------------------
-# Main entry point
-# ---------------------------------------------------------------------------
 
 def load_agents_for_mode(mode):
     is_valid, error = validate_mode(mode)
@@ -336,7 +301,6 @@ def load_agents_for_mode(mode):
         project_root = Path(config["project"]["absolute_root_dir"])
         sage_dir = find_sage_dir(config)
 
-        # Load base template (shared boilerplate)
         base_file = script_dir / "agents" / "_BASE.md"
         if not base_file.exists():
             base_file = project_root / "feature-team" / "agents" / "_BASE.md"
@@ -379,8 +343,6 @@ def load_agents_for_mode(mode):
             },
         }
 
-        # Persist rendered prompts to a fixed, loader-owned location so every
-        # run writes the same place (not left to the calling skill/orchestrator).
         result["rendered_dir"] = write_rendered_prompts(sage_dir, result)
         return result
 

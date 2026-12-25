@@ -18,7 +18,7 @@ script:
     for an EpicVerifier worker.
 
 A story's `dependencies:` list is satisfied ONLY when every dep resolves
-to a story file with `status: DONE`. Any other status (`TESTING`,
+to a story file with `status: DONE`. Any other status (`TESTING`, `REVIEW`,
 `IN_DEV`, `BLOCKED`, `TODO`, `CREATE_TESTS`) does NOT count -- including
 TESTING, which can still re-cycle back to IN_DEV.
 
@@ -38,6 +38,7 @@ Output (JSON on stdout):
       "TestCreator":     ["STORY-2"],
       "Developer":       ["STORY-4", "STORY-5"],
       "Tester":          ["STORY-1"],
+      "CodeReviewer":    ["STORY-8"],
       "in_progress":     ["STORY-7"],
       "blocked_on_deps": {"STORY-3": ["STORY-1 (TESTING, needs DONE)"]},
       "blocked":         ["STORY-6"],
@@ -53,7 +54,9 @@ Output (JSON on stdout):
         },
         "EPIC-2": {"status": "IN_PROGRESS", ...}
       },
-      "epic_ready_to_verify": ["EPIC-1"]                  // epics with rollup DONE but on-disk status != VERIFIED
+      "epic_ready_to_verify": ["EPIC-1"],                 // epics with rollup DONE but on-disk status != VERIFIED
+      "feature_ready_for_pr": false,                      // every epic VERIFIED, every story DONE, no pull request recorded yet
+      "pull_request": null                                // URL written by create_pull_request.py
     }
 
 Exit codes:
@@ -74,6 +77,7 @@ SAGE_ROLE_FOR_STATUS = {
     "TODO":         "TestCreator",
     "IN_DEV":       "Developer",
     "TESTING":      "Tester",
+    "REVIEW":       "CodeReviewer",
     "CREATE_TESTS": None,
     "DONE":         None,
     "BLOCKED":      None,
@@ -188,7 +192,7 @@ def compute_epic_rollup(epic, stories):
     for sid in sids:
         s = stories.get(sid)
         if s is None:
-            return "BLOCKED"   # missing story is a configuration bug -- surface it
+            return "BLOCKED"
         statuses.append(s.get("status"))
 
     if any(st == "BLOCKED" for st in statuses):
@@ -233,6 +237,7 @@ def classify(feature, stories_dir, epics_dir):
         "TestCreator": [],
         "Developer": [],
         "Tester": [],
+        "CodeReviewer": [],
         "in_progress": [],
         "blocked_on_deps": {},
         "blocked": [],
@@ -240,10 +245,12 @@ def classify(feature, stories_dir, epics_dir):
         "all_statuses": all_statuses,
         "epics": {},
         "epic_ready_to_verify": [],
+        "feature_ready_for_pr": False,
+        "pull_request": None,
     }
 
-    epic_unmet_cache = {}   # epic_id -> list of unmet epic deps
-    story_to_epic = {}      # sid -> epic_id
+    epic_unmet_cache = {}
+    story_to_epic = {}
 
     for eid in sorted(epics.keys(), key=_epic_sort_key):
         epic = epics[eid]
@@ -262,11 +269,9 @@ def classify(feature, stories_dir, epics_dir):
             "depends_on_unmet": unmet,
         }
 
-        # Ready-to-verify: every story DONE but on-disk status is not yet VERIFIED.
         if rollup == "DONE" and on_disk != "VERIFIED":
             result["epic_ready_to_verify"].append(eid)
 
-    # Classify each story.
     for sid in sorted(stories.keys(), key=_story_sort_key):
         story = stories[sid]
         status = story.get("status")
@@ -302,6 +307,13 @@ def classify(feature, stories_dir, epics_dir):
             continue
 
         result[role].append(sid)
+
+    record = stories_dir.parent / "pull_request.json"
+    if record.is_file():
+        result["pull_request"] = json.loads(record.read_text(encoding="utf-8")).get("url")
+    all_verified = all(e.get("status") == "VERIFIED" for e in epics.values())
+    all_done = all(status == "DONE" for status in all_statuses.values())
+    result["feature_ready_for_pr"] = all_verified and all_done and not result["pull_request"]
 
     return result
 

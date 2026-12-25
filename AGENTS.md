@@ -181,7 +181,7 @@ plugin (`org.jetbrains.kotlin.plugin.compose`) from the `pliuskis.*.compose` con
 `android.newDsl=false` only because Paparazzi 1.x needs AGP's legacy extension types; remove it when Paparazzi moves to 2.x.
 
 ## Git / workflow
-- Do not run git write operations (commit, push, branch) without an explicit request. Never commit to `main`/`master`.
+- Do not run git write operations (commit, push, branch) without an explicit request. Never commit to `main`/`master`. One exception: a `/sage-feature-team` run is a request for a pull request. Its CodeReviewer alone opens it, with `.sage/_tools/create_pull_request.py`. No agent merges.
 - Match the branch upstream to the branch name: run `git checkout -b <b>`, then `git push -u origin <b>`. Never track `origin/main`/`origin/master`.
 - Make no unsolicited changes. Do not refactor or reformat code you were not asked to touch. Mention it instead. Exception: an explicit "fix across the codebase" request.
 - Do not build after small every small change. Build on request or at final verification. After a merge-conflict resolution, verify the affected before merge commit.

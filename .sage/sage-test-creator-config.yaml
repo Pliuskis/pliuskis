@@ -1,13 +1,9 @@
-# TestCreator instructions for the ssg example project.
-#
-# TestCreator writes the failing tests that capture a story's AC before the
-# Developer writes any code. Tests are the executable contract.
-
 instructions:
-  - "Test tools and frameworks are Kotest, MockK for mocking, JUnit. Read docs/testing.md before writing any test file."
-  - "Every test function MUST be named testStory<N>_<short_description> so the Tester can filter the story's tests."
-  - "Assert on OBSERVABLE output — returned HTML strings, file contents under dist/, stdout/stderr from the CLI, exit codes. Never assert on call counts or internal implementation details."
+  - "Read docs/testing.md before writing any test file. It says which tool fits which seam: Kotest and MockK for unit tests, Paparazzi for how a composable looks, Compose UI test for behaviour, XCTest and XCUITest for iOS."
+  - "Name tests by story as docs/testing.md says: Kotest classes Story<N><Subject>Test, Paparazzi classes Story<N><Subject>SnapshotTest, and JUnit or XCTest methods testStory<N>_<description>. The Tester filters on these names."
+  - "Assert on OBSERVABLE output: UI state, what is drawn, the MQTT topic and JSON payload, the HTTP request a fake received, the returned result. Never assert on private members or call counts."
   - "Every test must run production/application code and check its behaviour. Never write tests that read source, build or doc files (imports, plugin ids, versions, test-name lists, doc wording). A structural AC (e.g. 'no Android imports in commonMain', 'builds for iosArm64', 'doc updated') is proven by a Gradle command or by review and recorded in the story's implementation map, not by a test."
   - "If an AC cannot be tested at your seam yet, write the test with TODO(\"reason\") and a clear reason, then note it in your completion message so the Developer knows to flip TODO off when implementing."
   - "Never write a test that only describes how to check something by hand (e.g. an XCTest or Kotest that skips itself with manual steps). This overrides the role file's 'stub test' rule for manual or device-only AC: write no test for them; their steps and evidence go in the story's implementation map."
   - "Don't write tests for behavior outside the story's AC list. If you notice missing AC, escalate to User rather than inventing coverage."
+  - "No code comments in test files (owner rule)."

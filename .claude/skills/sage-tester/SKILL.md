@@ -6,7 +6,7 @@ when_to_use: When you want to run tests for a story currently at TESTING and upd
 
 # Sage Tester Skill (inline)
 
-This skill runs the Tester role solo: run tests for a single story (or full regression with `--full`), apply the two-gate logic to decide DONE vs IN_DEV, flip story statuses, and report to the user as plain text.
+This skill runs the Tester role solo: run tests for a single story (or full regression with `--full`), apply the two-gate logic to decide REVIEW vs IN_DEV, flip story statuses, and report to the user as plain text.
 
 > **Path note:** All `python .sage/_tools/...` commands below assume an installed project (a `.sage/` directory exists at the project root). If you're running this skill from the sage-feature-team source repo itself (no `.sage/` exists), substitute `_tools/...` instead.
 
@@ -77,6 +77,7 @@ Read every YAML file in `stories_dir`.
 - Find `<stories_dir>/<STORY-N>.yaml`. Error if missing.
 - Validate it's at `status: TESTING`. If not:
   - If `IN_DEV` or earlier: tell the user the story isn't ready for testing -- suggest `/sage-developer <story>` first; offer to abort or proceed anyway.
+  - If `REVIEW`: the tests already passed -- suggest `/sage-code-reviewer <story>`.
   - If `DONE`: ask whether to re-test it (regression check), switch story, or abort.
 
 **If no story was given (auto-pick):** call the eligibility script:
@@ -107,7 +108,7 @@ If `scope == "story"`: also use the convention to construct the test selector fo
 4. **Wait for completion** -- for short runs, just wait. For long-running suites, use the `Monitor` tool to stream output and check periodically. If a test hangs (no output for 30s+), kill the process and report it as a hang -- don't leave the user waiting.
 5. **Execute post-test cleanup** if specified.
 6. **Parse results** per the project's parsing patterns. Map each test -> story via the tagging convention from Step 5.
-7. **For each story you actually exercised that was at `TESTING`, run TWO gates** before deciding DONE vs IN_DEV (NEVER edit YAMLs directly):
+7. **For each story you actually exercised that was at `TESTING`, run TWO gates** before deciding REVIEW vs IN_DEV (NEVER edit YAMLs directly):
 
    **Gate A: All tagged tests passed?** (Necessary)
 
@@ -131,9 +132,9 @@ If `scope == "story"`: also use the convention to construct the test selector fo
    ```bash
    python .sage/_tools/verify_ac_map.py STORY-N --stories-dir <stories_dir>
    ```
-   - Returns `success: true` -> flip to `DONE`:
+   - Returns `success: true` -> flip to `REVIEW` (then `/sage-code-reviewer` reads the code):
      ```bash
-     python .sage/_tools/update_story_status.py STORY-N DONE --stories-dir <stories_dir>
+     python .sage/_tools/update_story_status.py STORY-N REVIEW --stories-dir <stories_dir>
      ```
    - Returns `success: false` -> flip back to `IN_DEV`:
      ```bash
@@ -154,7 +155,7 @@ Story: <target_story or "n/a">
 Results: <passed>/<total> passed in <elapsed>s
 
 Story status changes:
-  - STORY-X: TESTING -> DONE         (Gate A: tests [OK]  Gate B: AC map [OK])
+  - STORY-X: TESTING -> REVIEW       (Gate A: tests [OK]  Gate B: AC map [OK])
   - STORY-Y: TESTING -> IN_DEV       (Gate A failed -- failures: <test_names>)
   - STORY-Z: TESTING -> IN_DEV       (Gate A passed but Gate B failed -- see verifier output below)
 
@@ -172,6 +173,7 @@ AC map failures (per story sent back for AC-map gap):
 
 - Does not write or fix code (use `/sage-developer` after a failure)
 - Does not loop through fix->test cycles (use `/sage-dev-test` for that, or rerun this skill manually)
+- Does not review the code or flip a story to `DONE` (that's `/sage-code-reviewer`)
 - Does not create a progress file
 
 

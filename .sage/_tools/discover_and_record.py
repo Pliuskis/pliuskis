@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 
 
-SAGE_ROLES = {"ProductOwner", "TestCreator", "Developer", "Tester", "EpicVerifier"}
+SAGE_ROLES = {"ProductOwner", "Approver", "TestCreator", "Developer", "Tester", "CodeReviewer", "EpicVerifier"}
 
 
 def find_sage_config():
