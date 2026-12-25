@@ -1,6 +1,6 @@
 # Agent Base Instructions
 
-**Shared boilerplate for all agents (ProductOwner, TestCreator, Developer, Tester, EpicVerifier).**
+**Shared boilerplate for all agents (ProductOwner, Approver, TestCreator, Developer, Tester, CodeReviewer, EpicVerifier).**
 
 All agents follow these patterns. Role-specific instructions appear in each agent file.
 
@@ -138,7 +138,7 @@ No handshake. No retransmissions. No message-ID dedup. The story YAML is the eve
 ### Outcome 1: DONE (success)
 
 - All gates passed (tests green, AC map verified, work satisfies the role contract)
-- `update_story_status.py STORY-N <next-state>` (e.g., `DONE`, `IN_DEV`, `TESTING` -- whichever is correct for your role)
+- `update_story_status.py STORY-N <next-state>` (e.g., `IN_DEV`, `TESTING`, `REVIEW`, `DONE` -- whichever is correct for your role)
 - Completion message includes the success details (see your role file for the exact payload)
 
 ### Outcome 2: FAILED (recoverable -- the next cycle handles it)
@@ -146,6 +146,7 @@ No handshake. No retransmissions. No message-ID dedup. The story YAML is the eve
 These are **not** escalations. They're normal "this cycle didn't work" outcomes the orchestrator handles by re-cycling:
 
 - **Tester:** any test failure -- assertion fail, runtime error, build/compile failure, dex error, missing dependency, transient environment-not-ready. Build failures are NOT escalations.
+- **CodeReviewer:** the review found concerns; flips `REVIEW` -> `IN_DEV` with comments.
 - **Developer:** code change broke a previously-passing test; compile fails (Tester re-cycles).
 - **TestCreator:** test genuinely couldn't be written because spec is ambiguous (rare -- prefer Outcome 3 only if truly stuck).
 - **All:** anything the next worker in the loop can plausibly fix on a re-cycle.
@@ -219,6 +220,7 @@ Reference: [HANDBOOK: Progress File Updates](../HANDBOOK.md#progress-file-update
 - [OK] Escalate genuine BLOCKERs (Outcome 3) clearly, with the specific user decision the orchestrator needs to surface
 
 **DON'T:**
+- [X] Commit, push, open pull requests or merge. Only the CodeReviewer opens the pull request, with `create_pull_request.py`; nobody merges
 - [X] Start work without an explicit SendMessage task
 - [X] Assume feature name or context
 - [X] Skip progress file updates

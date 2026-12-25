@@ -2,7 +2,7 @@
 """
 Atomically update a single story YAML's `status:` field.
 
-Used by all worker agents (TestCreator, Developer, Tester) and the parallel
+Used by all worker agents (TestCreator, Developer, Tester, CodeReviewer) and the parallel
 scheduler in /sage-feature-team. Cross-platform per-file locking ensures
 concurrent workers don't trample each other if two updates land on the same
 story (rare but possible -- e.g. a re-cycle).
@@ -40,8 +40,9 @@ Allowed transitions (linear with BLOCKED escape):
     TODO          -> CREATE_TESTS, BLOCKED
     CREATE_TESTS  -> IN_DEV,       BLOCKED
     IN_DEV        -> TESTING,      BLOCKED
-    TESTING       -> DONE, IN_DEV, BLOCKED
-    DONE          -> (terminal; reject unless --force)
+    TESTING       -> REVIEW, IN_DEV, BLOCKED
+    REVIEW        -> DONE, IN_DEV, BLOCKED
+    DONE          -> IN_DEV (only the EpicVerifier or CodeReviewer re-opens a story)
     BLOCKED       -> any non-DONE status (resume)
 
 Pass --force to bypass transition validation. Agents should not need it;
@@ -63,21 +64,18 @@ import time
 from pathlib import Path
 
 
-VALID_STATUSES = {"TODO", "CREATE_TESTS", "IN_DEV", "TESTING", "DONE", "BLOCKED"}
+VALID_STATUSES = {"TODO", "CREATE_TESTS", "IN_DEV", "TESTING", "REVIEW", "DONE", "BLOCKED"}
 
 ALLOWED_TRANSITIONS = {
     "TODO":         {"CREATE_TESTS", "BLOCKED"},
-    "CREATE_TESTS": {"IN_DEV", "BLOCKED"},
+    "CREATE_TESTS": {"IN_DEV", "TODO", "BLOCKED"},
     "IN_DEV":       {"TESTING", "BLOCKED"},
-    "TESTING":      {"DONE", "IN_DEV", "BLOCKED"},
-    "DONE":         set(),
-    "BLOCKED":      {"TODO", "CREATE_TESTS", "IN_DEV", "TESTING"},
+    "TESTING":      {"REVIEW", "IN_DEV", "BLOCKED"},
+    "REVIEW":       {"DONE", "IN_DEV", "BLOCKED"},
+    "DONE":         {"IN_DEV"},
+    "BLOCKED":      {"TODO", "CREATE_TESTS", "IN_DEV", "TESTING", "REVIEW"},
 }
 
-
-# ---------------------------------------------------------------------------
-# YAML backend
-# ---------------------------------------------------------------------------
 
 def _load_yaml_backend():
     """Return (load_fn, dump_fn) using ruamel.yaml if available, else PyYAML."""
@@ -110,10 +108,6 @@ def _load_yaml_backend():
         return _load, _dump
 
 
-# ---------------------------------------------------------------------------
-# Cross-platform per-file lock
-# ---------------------------------------------------------------------------
-
 class FileLock:
     def __init__(self, target_path, timeout_seconds=10):
         self.lock_path = Path(str(target_path) + ".lock")
@@ -125,11 +119,11 @@ class FileLock:
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
-            import msvcrt  # noqa: F401
+            import msvcrt
             self._mode = "msvcrt"
         except ImportError:
             try:
-                import fcntl  # noqa: F401
+                import fcntl
                 self._mode = "fcntl"
             except ImportError:
                 self._mode = "sentinel"
@@ -188,10 +182,6 @@ class FileLock:
                 pass
 
 
-# ---------------------------------------------------------------------------
-# Path resolution
-# ---------------------------------------------------------------------------
-
 def resolve_story_file(story_id, story_file=None, stories_dir=None):
     if story_file:
         return Path(story_file)
@@ -199,10 +189,6 @@ def resolve_story_file(story_id, story_file=None, stories_dir=None):
         return Path(stories_dir) / f"{story_id}.yaml"
     raise ValueError("must pass either --story-file or --stories-dir")
 
-
-# ---------------------------------------------------------------------------
-# Update routine
-# ---------------------------------------------------------------------------
 
 def update_story_status(story_file, story_id, new_status, reason=None, force=False):
     if new_status not in VALID_STATUSES:
@@ -262,7 +248,6 @@ def update_story_status(story_file, story_id, new_status, reason=None, force=Fal
             if reason:
                 data["blocked_reason"] = reason
         else:
-            # leaving BLOCKED -- drop blocked_reason if it exists
             if "blocked_reason" in data:
                 try:
                     del data["blocked_reason"]
