@@ -17,9 +17,6 @@ import com.hivemq.client.mqtt.mqtt3.message.subscribe.Mqtt3SubscribeBuilder
 import com.hivemq.client.mqtt.mqtt3.message.subscribe.suback.Mqtt3SubAck
 import com.hivemq.client.mqtt.mqtt3.message.unsubscribe.Mqtt3Unsubscribe
 import com.hivemq.client.mqtt.mqtt3.message.unsubscribe.Mqtt3UnsubscribeBuilder
-import io.mockk.every
-import io.mockk.mockk
-import java.util.concurrent.CompletableFuture
 
 private const val NOT_USED = "not used by the connect tests of this fake"
 
@@ -30,6 +27,11 @@ class FakeMqtt3ConnAck(private val returnCode: Mqtt3ConnAckReturnCode) : Mqtt3Co
     override fun isSessionPresent(): Boolean = false
 }
 
+/**
+ * Fake HiveMQ client for the connect path of [HiveMqttClientManager]: it reports [state], and a blocking connect
+ * answers with a CONNACK carrying [connAckReturnCode]. [connectCalls] counts the blocking connects. The client is its
+ * own blocking view (`toBlocking()` returns `this`). Everything else fails loudly.
+ */
 class FakeMqtt3BlockingClient(
     private val state: MqttClientState,
     private val connAckReturnCode: Mqtt3ConnAckReturnCode,
@@ -37,16 +39,12 @@ class FakeMqtt3BlockingClient(
     var connectCalls = 0
         private set
 
-    private val async = mockk<Mqtt3AsyncClient>(relaxed = true).also { asyncClient ->
-        every { asyncClient.connect() } answers {
-            connectCalls += 1
-            CompletableFuture.completedFuture(FakeMqtt3ConnAck(connAckReturnCode))
-        }
-    }
-
     override fun getState(): MqttClientState = state
 
-    override fun connect(): Mqtt3ConnAck = error(NOT_USED)
+    override fun connect(): Mqtt3ConnAck {
+        connectCalls += 1
+        return FakeMqtt3ConnAck(connAckReturnCode)
+    }
 
     override fun connect(connect: Mqtt3Connect): Mqtt3ConnAck = error(NOT_USED)
 
@@ -77,5 +75,5 @@ class FakeMqtt3BlockingClient(
 
     override fun toRx(): Mqtt3RxClient = error(NOT_USED)
 
-    override fun toAsync(): Mqtt3AsyncClient = async
+    override fun toAsync(): Mqtt3AsyncClient = error(NOT_USED)
 }

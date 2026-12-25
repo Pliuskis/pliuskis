@@ -8,6 +8,11 @@ import com.hivemq.client.mqtt.mqtt3.Mqtt3Client
 import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAck
 import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAckReturnCode
 import com.hivemq.client.mqtt.mqtt3.message.publish.Mqtt3Publish
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -26,9 +31,12 @@ class HiveMqttClientManager(
     private val client: Mqtt3Client,
     private val pendingConnectionTimeoutMillis: Long = PENDING_CONNECTION_TIMEOUT_MILLIS,
     private val pendingConnectionPollMillis: Long = PENDING_CONNECTION_POLL_MILLIS,
+    connectDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : IotManager {
 
     private val log = Logger.withTag("HiveMqttClientManager")
+
+    private val connectScope = CoroutineScope(SupervisorJob() + connectDispatcher)
 
     /** The number of open [subscribe] flows per topic filter. Guarded by itself. */
     private val openFlows = mutableMapOf<String, Int>()
@@ -56,9 +64,8 @@ class HiveMqttClientManager(
 
     private suspend fun connectDisconnected(): MqttConnectionState {
         val state = try {
-            val connAck = withTimeoutOrNull(pendingConnectionTimeoutMillis) {
-                client.toAsync().connect().thenApply { it }.await()
-            }
+            val attempt = connectScope.async { client.toBlocking().connect() }
+            val connAck = withTimeoutOrNull(pendingConnectionTimeoutMillis) { attempt.await() }
             if (connAck != null) mapMqtt3ConnAckCode(connAck) else MqttConnectionState.FAILED
         } catch (alreadyConnecting: MqttClientStateException) {
             log.d("MQTT client is already connecting", alreadyConnecting)

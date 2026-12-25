@@ -20,9 +20,9 @@ live changes. This is the same pattern as Home Assistant MQTT discovery and the 
 
 1. App launch does not connect. When the device list screen collects its state, `DevicesViewModel` connects the shared
    HiveMQ client (`ConnectUseCase`). `IotManager.connect()` is a non-blocking `suspend` function, so the ViewModel
-   calls it from `viewModelScope` without switching dispatcher; `HiveMqttClientManager` uses HiveMQ's async connect.
-   The first connect also returns a failure after 10 s (`withTimeoutOrNull`) when the broker does not answer, while the
-   client keeps reconnecting in the background; a later connect waits for that attempt without a second CONNECT, and a
+   calls it from `viewModelScope` without switching dispatcher; `HiveMqttClientManager` runs HiveMQ's blocking connect
+   call on `Dispatchers.IO` in its own scope. The first connect also returns a failure after 10 s
+   (`withTimeoutOrNull`) when the broker does not answer, while the client keeps reconnecting in the background; a later connect waits for that attempt without a second CONNECT, and a
    CONNACK with a failure code fails at once. The screen shows `Loading` meanwhile. An already connected client returns
    at once. A client that is still connecting or reconnecting is waited on (up to 10 s, with `withTimeoutOrNull` and
    `delay`, without a second connect) and counts as a failure if it doesn't connect in time. The client reconnects
