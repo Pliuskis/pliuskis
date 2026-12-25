@@ -10,12 +10,12 @@ import androidx.compose.ui.Modifier
 @Composable
 fun PliuskisBackground(
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
         modifier = modifier.fillMaxSize(),
-        content = content
+        content = content,
     )
 }

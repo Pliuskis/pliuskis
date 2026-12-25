@@ -15,25 +15,22 @@ import org.koin.dsl.koinApplication
  * dependency, MainActivity's splash keep-on-screen condition has no connection result to wait on.
  */
 @OptIn(KoinInternalApi::class)
-class Story2AppLaunchTest : FunSpec({
+class Story2AppLaunchTest :
+    FunSpec({
 
-    // AC12
-    // GIVEN the app's Koin graph
-    // WHEN MainActivity's dependencies are resolved
-    // THEN nothing reachable from MainActivity should depend on ConnectUseCase
-    test("testStory2_appShellResolvesWithoutConnectUseCase") {
-        val koinApp = koinApplication { modules(mainModule) }
-        try {
-            mainModule.mappings.values
-                .map { it.beanDefinition }
-                .distinct()
-                .forEach { definition ->
-                    shouldNotThrowAny {
-                        koinApp.koin.get<Any>(clazz = definition.primaryType, qualifier = definition.qualifier)
+        test("testStory2_appShellResolvesWithoutConnectUseCase") {
+            val koinApp = koinApplication { modules(mainModule) }
+            try {
+                mainModule.mappings.values
+                    .map { it.beanDefinition }
+                    .distinct()
+                    .forEach { definition ->
+                        shouldNotThrowAny {
+                            koinApp.koin.get<Any>(clazz = definition.primaryType, qualifier = definition.qualifier)
+                        }
                     }
-                }
-        } finally {
-            koinApp.close()
+            } finally {
+                koinApp.close()
+            }
         }
-    }
-})
+    })

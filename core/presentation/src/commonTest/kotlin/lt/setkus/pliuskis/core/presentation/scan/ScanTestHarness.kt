@@ -28,60 +28,66 @@ internal val PHOTO_2 = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 
 internal val PHOTO_3 = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 3)
 internal val PHOTO_4 = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 4)
 
-internal val MONSTERA = ScanCandidate(
-    speciesId = "monstera-deliciosa",
-    latinName = "Monstera deliciosa",
-    commonName = "Monstera",
-    otherCommonNames = listOf("Swiss cheese plant"),
-    score = 0.92,
-    gardenPlant = false,
-    referencePhotos = listOf("https://example.invalid/m1.jpg"),
-)
+internal val MONSTERA =
+    ScanCandidate(
+        speciesId = "monstera-deliciosa",
+        latinName = "Monstera deliciosa",
+        commonName = "Monstera",
+        otherCommonNames = listOf("Swiss cheese plant"),
+        score = 0.92,
+        gardenPlant = false,
+        referencePhotos = listOf("https://example.invalid/m1.jpg"),
+    )
 
-internal val MINI_MONSTERA = ScanCandidate(
-    speciesId = "rhaphidophora-tetrasperma",
-    latinName = "Rhaphidophora tetrasperma",
-    commonName = "Mini monstera",
-    otherCommonNames = emptyList(),
-    score = 0.04,
-    gardenPlant = false,
-    referencePhotos = listOf("https://example.invalid/r1.jpg"),
-)
+internal val MINI_MONSTERA =
+    ScanCandidate(
+        speciesId = "rhaphidophora-tetrasperma",
+        latinName = "Rhaphidophora tetrasperma",
+        commonName = "Mini monstera",
+        otherCommonNames = emptyList(),
+        score = 0.04,
+        gardenPlant = false,
+        referencePhotos = listOf("https://example.invalid/r1.jpg"),
+    )
 
-internal val SPLIT_LEAF = ScanCandidate(
-    speciesId = "thaumatophyllum-bipinnatifidum",
-    latinName = "Thaumatophyllum bipinnatifidum",
-    commonName = "Split-leaf philodendron",
-    otherCommonNames = emptyList(),
-    score = 0.02,
-    gardenPlant = false,
-    referencePhotos = emptyList(),
-)
+internal val SPLIT_LEAF =
+    ScanCandidate(
+        speciesId = "thaumatophyllum-bipinnatifidum",
+        latinName = "Thaumatophyllum bipinnatifidum",
+        commonName = "Split-leaf philodendron",
+        otherCommonNames = emptyList(),
+        score = 0.02,
+        gardenPlant = false,
+        referencePhotos = emptyList(),
+    )
 
-internal val HYDRANGEA = ScanCandidate(
-    speciesId = "hydrangea-macrophylla",
-    latinName = "Hydrangea macrophylla",
-    commonName = "Hydrangea",
-    otherCommonNames = emptyList(),
-    score = 0.88,
-    gardenPlant = true,
-    referencePhotos = listOf("https://example.invalid/h1.jpg"),
-)
+internal val HYDRANGEA =
+    ScanCandidate(
+        speciesId = "hydrangea-macrophylla",
+        latinName = "Hydrangea macrophylla",
+        commonName = "Hydrangea",
+        otherCommonNames = emptyList(),
+        score = 0.88,
+        gardenPlant = true,
+        referencePhotos = listOf("https://example.invalid/h1.jpg"),
+    )
 
-internal fun identified(vararg candidates: ScanCandidate): ScanResult = ScanResult.Identified(
-    scanId = "6f1c2d1e-4b7a-4c55-9d8e-0a1b2c3d4e5f",
-    provider = IdentificationProvider.PLANT_ID,
-    reranked = false,
-    candidates = candidates.toList(),
-)
+internal fun identified(vararg candidates: ScanCandidate): ScanResult =
+    ScanResult.Identified(
+        scanId = "6f1c2d1e-4b7a-4c55-9d8e-0a1b2c3d4e5f",
+        provider = IdentificationProvider.PLANT_ID,
+        reranked = false,
+        candidates = candidates.toList(),
+    )
 
 internal fun confidentFixture(): ScanResult = identified(MONSTERA, MINI_MONSTERA, SPLIT_LEAF)
 
-internal fun lowConfidenceFixture(): ScanResult = identified(
-    MONSTERA.copy(score = 0.55),
-    MINI_MONSTERA.copy(score = 0.30),
-    SPLIT_LEAF.copy(score = 0.10),
-)
+internal fun lowConfidenceFixture(): ScanResult =
+    identified(
+        MONSTERA.copy(score = 0.55),
+        MINI_MONSTERA.copy(score = 0.30),
+        SPLIT_LEAF.copy(score = 0.10),
+    )
 
 internal fun gardenFixture(): ScanResult = identified(HYDRANGEA)
 
@@ -96,13 +102,18 @@ internal class FakeScanRepository(
 ) : ScanRepository {
     val requests = mutableListOf<List<ByteArray>>()
 
-    override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult {
+    override suspend fun identify(
+        photos: List<ByteArray>,
+        onPhotosSent: () -> Unit,
+    ): ScanResult {
         requests += photos
         return onIdentify(onPhotosSent)
     }
 }
 
-internal class ScanHarness(val repository: FakeScanRepository) {
+internal class ScanHarness(
+    val repository: FakeScanRepository,
+) {
     val keptScans = InMemoryKeptScanStore()
 
     private val store = ViewModelStore()

@@ -12,7 +12,10 @@ internal const val ERROR_MESSAGE = "We couldn't reach your devices. Check your c
 internal const val ERROR_ACTION = "Retry"
 
 @Composable
-internal fun ErrorScreenUnderTest(darkTheme: Boolean, withAction: Boolean) {
+internal fun ErrorScreenUnderTest(
+    darkTheme: Boolean,
+    withAction: Boolean,
+) {
     PliuskisTheme(darkTheme = darkTheme) {
         Surface {
             if (withAction) {
@@ -29,7 +32,6 @@ internal fun ErrorScreenUnderTest(darkTheme: Boolean, withAction: Boolean) {
  * Rendering of AC1 (icon, title, message) and AC2 (labelled action button).
  */
 class Story1ErrorScreenSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi()
 

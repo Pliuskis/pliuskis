@@ -24,7 +24,6 @@ private const val API_WITH_RUNTIME_PERMISSION = 33
 
 @RunWith(AndroidJUnit4::class)
 class Story5ReadyNotificationTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val notificationManager = context.getSystemService(NotificationManager::class.java)
@@ -37,12 +36,25 @@ class Story5ReadyNotificationTest {
                 Manifest.permission.POST_NOTIFICATIONS,
             )
         }
-        notificationManager.cancelAll()
+        clearNotifications()
     }
 
     @After
     fun tearDown() {
+        clearNotifications()
+    }
+
+    private fun clearNotifications() {
         notificationManager.cancelAll()
+        waitUntil { notificationManager.activeNotifications.isEmpty() }
+        assertEquals("Old notifications must be gone", 0, notificationManager.activeNotifications.size)
+    }
+
+    private fun waitUntil(condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + WAIT_MILLIS
+        while (!condition() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(POLL_MILLIS)
+        }
     }
 
     private fun announce(vararg scanIds: String) {
@@ -51,10 +63,7 @@ class Story5ReadyNotificationTest {
     }
 
     private fun waitForNotifications(count: Int): List<Notification> {
-        val deadline = System.currentTimeMillis() + WAIT_MILLIS
-        while (notificationManager.activeNotifications.size < count && System.currentTimeMillis() < deadline) {
-            Thread.sleep(POLL_MILLIS)
-        }
+        waitUntil { notificationManager.activeNotifications.size >= count }
         return notificationManager.activeNotifications.map { it.notification }
     }
 
@@ -62,7 +71,10 @@ class Story5ReadyNotificationTest {
         val channel = notificationManager.getNotificationChannel(notification.channelId)
         assertNotNull("The notification must be on a channel", channel)
         assertEquals("Scan results", channel.name.toString())
-        assertEquals("Your plant scan is ready", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(
+            "Your plant scan is ready",
+            notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
         assertEquals("Tap to see the result.", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         assertTrue("Tapping it must open the app", notification.contentIntent is PendingIntent)
     }

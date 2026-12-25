@@ -63,10 +63,11 @@ fun InfoScreen(
             actionLabel = actionLabel,
             onAction = onAction,
             // At least the window's height, so content that fits stays centered.
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight),
         )
     }
 }
@@ -85,7 +86,7 @@ private fun InfoContent(
     Column(
         modifier = modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         InfoIcon(icon = icon, tone = tone)
         Spacer(modifier = Modifier.height(Spacing.lg))
@@ -94,9 +95,10 @@ private fun InfoContent(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier
-                .widthIn(max = MaxTextWidth)
-                .semantics { heading() }
+            modifier =
+                Modifier
+                    .widthIn(max = MaxTextWidth)
+                    .semantics { heading() },
         )
         Spacer(modifier = Modifier.height(Spacing.xs))
         Text(
@@ -104,7 +106,7 @@ private fun InfoContent(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = MaxTextWidth)
+            modifier = Modifier.widthIn(max = MaxTextWidth),
         )
         if (actionLabel != null && onAction != null) {
             Spacer(modifier = Modifier.height(Spacing.xl))
@@ -116,23 +118,30 @@ private fun InfoContent(
 }
 
 @Composable
-private fun InfoIcon(icon: ImageVector, tone: InfoTone) {
-    val (container: Color, content: Color) = when (tone) {
-        InfoTone.Neutral -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        InfoTone.Error -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-    }
+private fun InfoIcon(
+    icon: ImageVector,
+    tone: InfoTone,
+) {
+    val (container: Color, content: Color) =
+        when (tone) {
+            InfoTone.Neutral ->
+                MaterialTheme.colorScheme.primaryContainer to
+                    MaterialTheme.colorScheme.onPrimaryContainer
+            InfoTone.Error -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        }
     Box(
-        modifier = Modifier
-            .size(IconContainerSize)
-            .background(color = container, shape = CircleShape),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .size(IconContainerSize)
+                .background(color = container, shape = CircleShape),
+        contentAlignment = Alignment.Center,
     ) {
         // Decorative: the title already says what this screen is about.
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = content,
-            modifier = Modifier.size(IconSize)
+            modifier = Modifier.size(IconSize),
         )
     }
 }

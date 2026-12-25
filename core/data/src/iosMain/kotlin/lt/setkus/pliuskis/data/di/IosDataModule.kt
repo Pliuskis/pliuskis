@@ -66,7 +66,7 @@ fun iosDataModule(
     awsIot: AwsIotSettings? = null,
 ): Module = iosDataModuleWith(transport, pathSource, awsIot, scanEngine = null)
 
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LongMethod")
 internal fun iosDataModuleWith(
     transport: MqttTransport,
     pathSource: NetworkPathSource,
@@ -74,64 +74,78 @@ internal fun iosDataModuleWith(
     scanEngine: HttpClientEngine?,
     appAttestService: AppAttestService = DeviceCheckAppAttestService(),
     appAttestKeyStore: AppAttestKeyStore = KeychainAppAttestKeyStore(),
-): Module = module {
-    val scanClient = { if (scanEngine == null) scanHttpClient(Darwin) else scanHttpClient(scanEngine) }
-    if (awsIot == null) {
-        single<IotManager> { IosMqttClientManager(transport, get()) }
-    } else {
-        single {
-            AwsIotCredentialsCache(
-                settings = awsIot,
-                identity = CognitoIdentityClient(awsIot, get<SignInSettings>().userPoolId, cognitoHttpClient(Darwin)),
-                tokenStore = get(),
-                authenticator = get(),
-                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+): Module =
+    module {
+        val scanClient = { if (scanEngine == null) scanHttpClient(Darwin) else scanHttpClient(scanEngine) }
+        if (awsIot == null) {
+            single<IotManager> { IosMqttClientManager(transport, get()) }
+        } else {
+            single {
+                AwsIotCredentialsCache(
+                    settings = awsIot,
+                    identity =
+                        CognitoIdentityClient(
+                            awsIot,
+                            get<SignInSettings>().userPoolId,
+                            cognitoHttpClient(Darwin),
+                        ),
+                    tokenStore = get(),
+                    authenticator = get(),
+                    scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                )
+            }
+            single<IotManager> {
+                val settings: MqttSettings = get()
+                val credentials: AwsIotCredentialsCache = get()
+                IosMqttClientManager(
+                    transport = transport,
+                    settings = settings,
+                    clientIdForAttempt = { credentials.clientIdForAttempt(settings.clientId) },
+                    onRefused = credentials::invalidateCredentials,
+                ).also { manager -> credentials.onSignOut(manager::closeConnection) }
+            }
+        }
+        single<NetworkConnectivity> { IosNetworkConnectivity(pathSource) }
+        careCardBindings(
+            { careCardClient(scanEngine) },
+        ) { fileCareCardCopies(careCardDirectory(applicationSupportPath())) }
+        single<TokenStore> { CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get()) }
+        single<AuthorizationBrowser> { WebAuthenticationBrowser() }
+        single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
+        single<AppleAuthorization> { NativeAppleAuthorization() }
+        single<AppleTokenRevoker> {
+            LambdaAppleTokenRevoker(
+                get(),
+                AppleRevokeClient.APP_ID,
+                cognitoHttpClient(Darwin),
             )
         }
-        single<IotManager> {
-            val settings: MqttSettings = get()
-            val credentials: AwsIotCredentialsCache = get()
-            IosMqttClientManager(
-                transport = transport,
-                settings = settings,
-                clientIdForAttempt = { credentials.clientIdForAttempt(settings.clientId) },
-                onRefused = credentials::invalidateCredentials,
-            ).also { manager -> credentials.onSignOut(manager::closeConnection) }
+        single {
+            ScanApiRepository(
+                settings = get(),
+                http = scanClient(),
+                tokenStore = get(),
+                authenticator = get(),
+                integrity = IosAppAttestProof(appAttestService, appAttestKeyStore),
+            )
         }
+        single<ScanRepository> { get<ScanApiRepository>() }
+        single(createdAtStart = true) {
+            AppAttestWarmUp(get(), { get<ScanApiRepository>() }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+                .also { it.start() }
+        } onClose { warmUp -> warmUp?.stop() }
+        single<WrongPlantReportSender> {
+            WrongPlantReportApiSender(
+                settings = get(),
+                http = scanClient(),
+                tokenStore = get(),
+                authenticator = get(),
+            )
+        }
+        single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(applicationSupportPath())) }
+        single<ScanConnectivity> { NetworkScanConnectivity(get()) }
+        single<ScanClock> { SystemScanClock }
     }
-    single<NetworkConnectivity> { IosNetworkConnectivity(pathSource) }
-    careCardBindings({ careCardClient(scanEngine) }) { fileCareCardCopies(careCardDirectory(applicationSupportPath())) }
-    single<TokenStore> { CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get()) }
-    single<AuthorizationBrowser> { WebAuthenticationBrowser() }
-    single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
-    single<AppleAuthorization> { NativeAppleAuthorization() }
-    single<AppleTokenRevoker> { LambdaAppleTokenRevoker(get(), AppleRevokeClient.APP_ID, cognitoHttpClient(Darwin)) }
-    single {
-        ScanApiRepository(
-            settings = get(),
-            http = scanClient(),
-            tokenStore = get(),
-            authenticator = get(),
-            integrity = IosAppAttestProof(appAttestService, appAttestKeyStore),
-        )
-    }
-    single<ScanRepository> { get<ScanApiRepository>() }
-    single(createdAtStart = true) {
-        AppAttestWarmUp(get(), { get<ScanApiRepository>() }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
-            .also { it.start() }
-    } onClose { warmUp -> warmUp?.stop() }
-    single<WrongPlantReportSender> {
-        WrongPlantReportApiSender(
-            settings = get(),
-            http = scanClient(),
-            tokenStore = get(),
-            authenticator = get(),
-        )
-    }
-    single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(applicationSupportPath())) }
-    single<ScanConnectivity> { NetworkScanConnectivity(get()) }
-    single<ScanClock> { SystemScanClock }
-}
 
 private fun careCardClient(engine: HttpClientEngine?): HttpClient =
     if (engine == null) {

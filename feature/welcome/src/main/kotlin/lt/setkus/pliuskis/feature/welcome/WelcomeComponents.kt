@@ -50,41 +50,45 @@ internal fun CameraStepLayout(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter
+        modifier =
+            modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = ContentMaxWidth)
-                .fillMaxSize()
-                .padding(start = Spacing.screenMargin, top = Spacing.xs, end = Spacing.screenMargin)
+            modifier =
+                Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxSize()
+                    .padding(start = Spacing.screenMargin, top = Spacing.xs, end = Spacing.screenMargin),
         ) {
             IconButton(onClick = onBack) {
                 Icon(imageVector = PliuskisIcons.Back, contentDescription = stringResource(R.string.welcome_back))
             }
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = Spacing.xs)
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = Spacing.xs),
             ) {
                 Spacer(modifier = Modifier.weight(1f))
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    content = content
+                    content = content,
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = Spacing.lg, bottom = Spacing.md),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = Spacing.lg, bottom = Spacing.md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    content = actions
+                    content = actions,
                 )
             }
         }
@@ -92,12 +96,17 @@ internal fun CameraStepLayout(
 }
 
 @Composable
-internal fun IconBadge(icon: ImageVector, container: Color, onContainer: Color) {
+internal fun IconBadge(
+    icon: ImageVector,
+    container: Color,
+    onContainer: Color,
+) {
     Box(
-        modifier = Modifier
-            .size(BadgeSize)
-            .background(container, shape = CircleShape),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .size(BadgeSize)
+                .background(container, shape = CircleShape),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(imageVector = icon, contentDescription = null, tint = onContainer, modifier = Modifier.size(BadgeIconSize))
     }
@@ -110,7 +119,7 @@ internal fun StepTitle(text: String) {
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
-        modifier = Modifier.semantics { heading() }
+        modifier = Modifier.semantics { heading() },
     )
 }
 
@@ -120,17 +129,22 @@ internal fun StepMessage(text: String) {
         text = text,
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
     )
 }
 
 @Composable
-internal fun PrimaryAction(text: String, onClick: () -> Unit, icon: ImageVector? = null) {
+internal fun PrimaryAction(
+    text: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+) {
     Button(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = PrimaryButtonHeight)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = PrimaryButtonHeight),
     ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(Spacing.lg))

@@ -4,10 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -42,7 +42,6 @@ private const val PRIVACY_URL = "https://setkus.lt/pliuskis-privacy-policy/"
 
 @RunWith(AndroidJUnit4::class)
 class Story1LandingScreenTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -50,11 +49,12 @@ class Story1LandingScreenTest {
     private var appleClicks = 0
     private val openedUris = mutableListOf<String>()
 
-    private val recordingUriHandler = object : UriHandler {
-        override fun openUri(uri: String) {
-            openedUris += uri
+    private val recordingUriHandler =
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                openedUris += uri
+            }
         }
-    }
 
     private fun render(state: SignInState) {
         composeTestRule.setContent {

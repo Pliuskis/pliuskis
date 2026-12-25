@@ -28,16 +28,16 @@ private const val TABLET_HEIGHT_DP = 900f
 /** The list-detail layout on a landscape tablet, where list and detail show side by side. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 class DevicesListDetailSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_C.copy(orientation = ScreenOrientation.LANDSCAPE))
 
-    private val devices = Success(
-        listOf(
-            DeviceListItem(name = "Basil", id = "a", type = DeviceType.PLANT, online = true),
-            DeviceListItem(name = "Tomato", id = "b", type = DeviceType.UNKNOWN, online = false)
+    private val devices =
+        Success(
+            listOf(
+                DeviceListItem(name = "Basil", id = "a", type = DeviceType.PLANT, online = true),
+                DeviceListItem(name = "Tomato", id = "b", type = DeviceType.UNKNOWN, online = false),
+            ),
         )
-    )
 
     private fun snapshot(initialSelectedId: String?) {
         paparazzi.snapshot {
@@ -53,10 +53,14 @@ class DevicesListDetailSnapshotTest {
                             }
                         },
                         // Paparazzi doesn't report window metrics to the adaptive library, so give it the tablet's.
-                        scaffoldDirective = calculatePaneScaffoldDirective(
-                            WindowAdaptiveInfo(WindowSizeClass.compute(TABLET_WIDTH_DP, TABLET_HEIGHT_DP), Posture())
-                        ),
-                        initialSelectedId = initialSelectedId
+                        scaffoldDirective =
+                            calculatePaneScaffoldDirective(
+                                WindowAdaptiveInfo(
+                                    WindowSizeClass.compute(TABLET_WIDTH_DP, TABLET_HEIGHT_DP),
+                                    Posture(),
+                                ),
+                            ),
+                        initialSelectedId = initialSelectedId,
                     )
                 }
             }

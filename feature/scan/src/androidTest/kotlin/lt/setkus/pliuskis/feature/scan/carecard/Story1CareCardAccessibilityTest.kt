@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story1CareCardAccessibilityTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -34,7 +33,7 @@ class Story1CareCardAccessibilityTest {
                 "Keep it out of their reach.",
                 "Unknown for children, treat as toxic.",
             ),
-            composeTestRule.tile("Pets and children").texts()
+            composeTestRule.tile("Pets and children").texts(),
         )
     }
 
@@ -49,7 +48,7 @@ class Story1CareCardAccessibilityTest {
                 "To check, feel the soil 3 cm down.",
                 "About every 7 to 10 days in summer, every 14 to 21 days in winter.",
             ),
-            composeTestRule.tile("Water").texts()
+            composeTestRule.tile("Water").texts(),
         )
     }
 
@@ -59,22 +58,23 @@ class Story1CareCardAccessibilityTest {
 
         assertEquals(
             listOf("What it is", "A climbing plant with split leaves."),
-            composeTestRule.tile("What it is").texts()
+            composeTestRule.tile("What it is").texts(),
         )
         assertEquals(
             listOf("Where to put it", "Bright light, no midday sun."),
-            composeTestRule.tile("Where to put it").texts()
+            composeTestRule.tile("Where to put it").texts(),
         )
         assertEquals(
             listOf("How easy it is", "Easy", "Forgives a missed watering."),
-            composeTestRule.tile("How easy it is").texts()
+            composeTestRule.tile("How easy it is").texts(),
         )
     }
 
     @Test
     fun testStory1_adviceNoticeIsOneMergedNodeWithTitleAndText() {
-        val body = "We don't have advice for this exact plant yet. " +
-            "This is advice for its genus, so check your plant more often at first."
+        val body =
+            "We don't have advice for this exact plant yet. " +
+                "This is advice for its genus, so check your plant more often at first."
         composeTestRule.showCareCard(Story1CareCardFixtures.calathea)
 
         assertEquals(listOf("Advice for Goeppertia plants", body), composeTestRule.tile(body).texts())
@@ -114,9 +114,12 @@ class Story1CareCardAccessibilityTest {
 
     private fun assertNoPercent(card: Story1TestCard) {
         composeTestRule.showCareCard(card)
-        val texts = composeTestRule.unmergedTexts().fetchSemanticsNodes()
-            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
-            .map { it.text }
+        val texts =
+            composeTestRule
+                .unmergedTexts()
+                .fetchSemanticsNodes()
+                .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                .map { it.text }
         assertTrue(texts.isNotEmpty())
         assertTrue("percent sign in $texts", texts.none { '%' in it })
     }

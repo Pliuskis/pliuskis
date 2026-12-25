@@ -17,11 +17,12 @@ internal class CheckedAtFormatter(
     fun format(checkedAtMillis: Long): String {
         val checked = Instant.ofEpochMilli(checkedAtMillis).atZone(zone)
         val today = Instant.ofEpochMilli(nowMillis()).atZone(zone).toLocalDate()
-        val formatter = when {
-            checked.toLocalDate() == today -> timeFormatter
-            checked.year == today.year -> dateTimeFormatter
-            else -> dateYearFormatter
-        }
+        val formatter =
+            when {
+                checked.toLocalDate() == today -> timeFormatter
+                checked.year == today.year -> dateTimeFormatter
+                else -> dateYearFormatter
+            }
         return checked.format(formatter)
     }
 }

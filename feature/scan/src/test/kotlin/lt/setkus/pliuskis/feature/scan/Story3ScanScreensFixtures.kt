@@ -10,8 +10,10 @@ internal object Story3ScanScreensFixtures {
 
     private val twoPhotos = listOf(photo, photo)
 
-    private fun analysing(steps: ScanSteps, slow: Boolean): ScanState =
-        ScanState.Analysing(photos = twoPhotos, steps = steps, slow = slow)
+    private fun analysing(
+        steps: ScanSteps,
+        slow: Boolean,
+    ): ScanState = ScanState.Analysing(photos = twoPhotos, steps = steps, slow = slow)
 
     fun uploading(): ScanState =
         analysing(ScanSteps(StepStatus.ACTIVE, StepStatus.WAITING, StepStatus.WAITING), slow = false)
@@ -22,8 +24,7 @@ internal object Story3ScanScreensFixtures {
     fun checkingCare(): ScanState =
         analysing(ScanSteps(StepStatus.DONE, StepStatus.DONE, StepStatus.ACTIVE), slow = false)
 
-    fun slow(): ScanState =
-        analysing(ScanSteps(StepStatus.DONE, StepStatus.ACTIVE, StepStatus.WAITING), slow = true)
+    fun slow(): ScanState = analysing(ScanSteps(StepStatus.DONE, StepStatus.ACTIVE, StepStatus.WAITING), slow = true)
 
     fun keptOffline(): ScanState = ScanState.Kept(KeptVariant.OFFLINE, photoCount = 2, firstPhoto = photo)
 

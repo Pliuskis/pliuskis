@@ -27,8 +27,9 @@ import lt.setkus.pliuskis.data.scan.ScanCredentials
 private const val REPORT_PATH = "/wrong-plant-reports"
 private const val EXECUTE_API_SERVICE = "execute-api"
 
-internal class WrongPlantReportRejectedException(status: Int) :
-    Exception("The wrong-plant report API answered HTTP $status")
+internal class WrongPlantReportRejectedException(
+    status: Int,
+) : Exception("The wrong-plant report API answered HTTP $status")
 
 internal class WrongPlantReportApiSender(
     private val settings: ScanApiSettings,
@@ -37,13 +38,14 @@ internal class WrongPlantReportApiSender(
     private val now: () -> Long = ::epochSecondsNow,
     authenticator: Authenticator? = null,
 ) : WrongPlantReportSender {
-    private val credentials = ScanCredentials(
-        identity = CognitoIdentityClient(settings.identityPoolId, settings.region, settings.userPoolId, http),
-        tokenStore = tokenStore,
-        signedInAllowed = settings.userPoolId.isNotBlank(),
-        now = now,
-        authenticator = authenticator,
-    )
+    private val credentials =
+        ScanCredentials(
+            identity = CognitoIdentityClient(settings.identityPoolId, settings.region, settings.userPoolId, http),
+            tokenStore = tokenStore,
+            signedInAllowed = settings.userPoolId.isNotBlank(),
+            now = now,
+            authenticator = authenticator,
+        )
 
     override suspend fun send(report: WrongPlantReport) {
         check(settings.isComplete) { "The scan API is not configured" }
@@ -55,13 +57,14 @@ internal class WrongPlantReportApiSender(
         val body = wrongPlantJson.encodeToString(report.toJson()).encodeToByteArray()
         val url = Url("${settings.apiUrl.trimEnd('/')}$REPORT_PATH")
         val host = if (url.port == url.protocol.defaultPort) url.host else "${url.host}:${url.port}"
-        val headers = sigV4Headers(
-            request = SignableRequest(method = "POST", host = host, path = url.encodedPath, body = body),
-            credentials = credentials.current(),
-            region = settings.region,
-            service = EXECUTE_API_SERVICE,
-            signingTimeEpochSeconds = now(),
-        )
+        val headers =
+            sigV4Headers(
+                request = SignableRequest(method = "POST", host = host, path = url.encodedPath, body = body),
+                credentials = credentials.current(),
+                region = settings.region,
+                service = EXECUTE_API_SERVICE,
+                signingTimeEpochSeconds = now(),
+            )
         return http.post(url) {
             headers.forEach { (name, value) -> header(name, value) }
             setBody(ByteArrayContent(body, ContentType.Application.Json))

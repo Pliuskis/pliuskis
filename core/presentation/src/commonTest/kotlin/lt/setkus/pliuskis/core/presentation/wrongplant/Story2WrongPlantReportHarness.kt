@@ -33,30 +33,34 @@ import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 import lt.setkus.pliuskis.core.wrongplant.WrongPlantReport
 import lt.setkus.pliuskis.core.wrongplant.WrongPlantReportSender
 
-internal val POTHOS = CareCardTarget(
-    speciesId = "epipremnum-aureum",
-    commonName = "Pothos",
-    latinName = "Epipremnum aureum",
-    basicCareOnly = false,
-)
+internal val POTHOS =
+    CareCardTarget(
+        speciesId = "epipremnum-aureum",
+        commonName = "Pothos",
+        latinName = "Epipremnum aureum",
+        basicCareOnly = false,
+    )
 
-internal fun confidentReportFixture(): ScanResult = ScanResult.Identified(
-    scanId = "scan-confident",
-    provider = IdentificationProvider.PLANT_ID,
-    reranked = false,
-    candidates = listOf(MONSTERA, MINI_MONSTERA, SPLIT_LEAF),
-)
+internal fun confidentReportFixture(): ScanResult =
+    ScanResult.Identified(
+        scanId = "scan-confident",
+        provider = IdentificationProvider.PLANT_ID,
+        reranked = false,
+        candidates = listOf(MONSTERA, MINI_MONSTERA, SPLIT_LEAF),
+    )
 
-internal fun lowConfidenceReportFixture(): ScanResult = ScanResult.Identified(
-    scanId = "scan-low",
-    provider = IdentificationProvider.PLANT_ID,
-    reranked = false,
-    candidates = listOf(
-        MONSTERA.copy(score = 0.55),
-        MINI_MONSTERA.copy(score = 0.30),
-        SPLIT_LEAF.copy(score = 0.10),
-    ),
-)
+internal fun lowConfidenceReportFixture(): ScanResult =
+    ScanResult.Identified(
+        scanId = "scan-low",
+        provider = IdentificationProvider.PLANT_ID,
+        reranked = false,
+        candidates =
+            listOf(
+                MONSTERA.copy(score = 0.55),
+                MINI_MONSTERA.copy(score = 0.30),
+                SPLIT_LEAF.copy(score = 0.10),
+            ),
+    )
 
 internal fun noPlantReportFixture(): ScanResult =
     ScanResult.NoPlant(scanId = "scan-none", provider = IdentificationProvider.PLANT_ID)
@@ -135,18 +139,22 @@ internal class ReportHarness(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun runReportTest(online: Boolean = true, block: suspend TestScope.(ReportHarness) -> Unit) {
+internal fun runReportTest(
+    online: Boolean = true,
+    block: suspend TestScope.(ReportHarness) -> Unit,
+) {
     val dispatcher = StandardTestDispatcher()
     Dispatchers.setMain(dispatcher)
     try {
         runTest(dispatcher) {
-            val harness = ReportHarness(
-                repository = FakeScanRepository(),
-                sender = RecordingSender(),
-                keptScans = InMemoryKeptScanStore(),
-                online = online,
-                scope = this,
-            )
+            val harness =
+                ReportHarness(
+                    repository = FakeScanRepository(),
+                    sender = RecordingSender(),
+                    keptScans = InMemoryKeptScanStore(),
+                    online = online,
+                    scope = this,
+                )
             try {
                 block(harness)
             } finally {
@@ -158,7 +166,11 @@ internal fun runReportTest(online: Boolean = true, block: suspend TestScope.(Rep
     }
 }
 
-internal fun ScanViewModel.shouldShowReport(keepPhotos: Boolean, report: String, correction: String) {
+internal fun ScanViewModel.shouldShowReport(
+    keepPhotos: Boolean,
+    report: String,
+    correction: String,
+) {
     val state = wrongPlantReport.value
     state.keepPhotos shouldBe keepPhotos
     state.report.name shouldBe report

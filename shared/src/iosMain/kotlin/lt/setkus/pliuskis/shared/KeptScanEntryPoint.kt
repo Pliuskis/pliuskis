@@ -20,18 +20,19 @@ import org.koin.dsl.module
 import org.koin.dsl.onClose
 import org.koin.mp.KoinPlatform
 
-internal val sharedKeptScanModule = module {
-    single<ScanReadyAnnouncer> { ReadyScanAnnouncements() }
-    single {
-        KeptScanSender(
-            store = get(),
-            repository = get(),
-            connectivity = get(),
-            announcer = get(),
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-        )
-    } onClose { it?.stop() }
-}
+internal val sharedKeptScanModule =
+    module {
+        single<ScanReadyAnnouncer> { ReadyScanAnnouncements() }
+        single {
+            KeptScanSender(
+                store = get(),
+                repository = get(),
+                connectivity = get(),
+                announcer = get(),
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            )
+        } onClose { it?.stop() }
+    }
 
 enum class KeptScanSendOutcome {
     SENT,
@@ -41,16 +42,21 @@ enum class KeptScanSendOutcome {
     OFFLINE,
 }
 
-class KeptScanSendRound(val outcome: KeptScanSendOutcome, val readyScanIds: List<String>)
+class KeptScanSendRound(
+    val outcome: KeptScanSendOutcome,
+    val readyScanIds: List<String>,
+)
 
 class ReadyScans internal constructor(
     private val store: KeptScanStore,
     private val newViewModel: () -> ScanViewModel,
 ) {
     @Throws(CancellationException::class)
-    suspend fun open(scanId: String?): ScanViewModel? = store.all()
-        .firstOrNull { it.state is KeptScanState.Ready && (scanId == null || it.id == scanId) }
-        ?.let { ready -> newViewModel().also { it.openReady(ready.id) } }
+    suspend fun open(scanId: String?): ScanViewModel? =
+        store
+            .all()
+            .firstOrNull { it.state is KeptScanState.Ready && (scanId == null || it.id == scanId) }
+            ?.let { ready -> newViewModel().also { it.openReady(ready.id) } }
 }
 
 fun createReadyScanViewModel(scanId: String): ScanViewModel = createScanViewModel().also { it.openReady(scanId) }

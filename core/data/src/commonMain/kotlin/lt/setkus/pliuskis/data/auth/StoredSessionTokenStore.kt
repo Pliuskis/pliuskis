@@ -39,15 +39,15 @@ internal class StoredSessionTokenStore(
     private val storage: SecureSessionStorage,
     private val io: CoroutineDispatcher,
 ) : TokenStore {
-
     private val mutex = Mutex()
     private val tokens = MutableStateFlow<AuthTokens?>(null)
     private var loaded = false
 
-    override fun observe(): Flow<AuthTokens?> = flow {
-        load()
-        emitAll(tokens)
-    }
+    override fun observe(): Flow<AuthTokens?> =
+        flow {
+            load()
+            emitAll(tokens)
+        }
 
     override suspend fun save(tokens: AuthTokens) {
         mutex.withLock {
@@ -79,14 +79,19 @@ private val sessionJson = Json { ignoreUnknownKeys = true }
 
 /** The stored form of [AuthTokens]. Not a data class, so its `toString` can't print a token. */
 @Serializable
-private class StoredSession(val idToken: String, val accessToken: String, val refreshToken: String)
+private class StoredSession(
+    val idToken: String,
+    val accessToken: String,
+    val refreshToken: String,
+)
 
 internal fun encodeSession(tokens: AuthTokens): String =
     sessionJson.encodeToString(StoredSession(tokens.idToken, tokens.accessToken, tokens.refreshToken))
 
 /** The tokens of a stored [session], or null when it can't be read (then the user signs in again). */
 internal fun decodeSession(session: String): AuthTokens? =
-    Either.catch { sessionJson.decodeFromString<StoredSession>(session) }
+    Either
+        .catch { sessionJson.decodeFromString<StoredSession>(session) }
         .onLeft { Logger.withTag("TokenStore").w { "The stored session can't be read; signing in again" } }
         .getOrNull()
         ?.let { AuthTokens(it.idToken, it.accessToken, it.refreshToken) }

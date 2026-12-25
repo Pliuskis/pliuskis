@@ -49,7 +49,10 @@ internal class AppFakeScanRepository : ScanRepository {
     val requests: List<List<ByteArray>>
         get() = recorded.map { it.photos }
 
-    override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult {
+    override suspend fun identify(
+        photos: List<ByteArray>,
+        onPhotosSent: () -> Unit,
+    ): ScanResult {
         val request = Request(photos, onPhotosSent, CompletableDeferred())
         recorded += request
         return request.answer.await()
@@ -68,7 +71,9 @@ internal class AppFakeScanRepository : ScanRepository {
     }
 }
 
-internal class AppFakeScanConnectivity(online: Boolean) : ScanConnectivity {
+internal class AppFakeScanConnectivity(
+    online: Boolean,
+) : ScanConnectivity {
     private val online = MutableStateFlow(online)
 
     override val isOnline: Flow<Boolean> = this.online
@@ -77,12 +82,21 @@ internal class AppFakeScanConnectivity(online: Boolean) : ScanConnectivity {
 internal class AppInMemoryKeptScans : KeptScanStore {
     private val entries = CopyOnWriteArrayList<KeptScan>()
 
-    override suspend fun add(photos: List<ByteArray>, keptAtMillis: Long): KeptScan =
-        KeptScan("app-kept-${entries.size + 1}", photos, keptAtMillis, KeptScanState.Waiting).also { entries += it }
+    override suspend fun add(
+        photos: List<ByteArray>,
+        keptAtMillis: Long,
+    ): KeptScan =
+        KeptScan("app-kept-${entries.size + 1}", photos, keptAtMillis, KeptScanState.Waiting).also {
+            entries +=
+                it
+        }
 
     override suspend fun all(): List<KeptScan> = entries.toList()
 
-    override suspend fun markReady(id: String, outcome: KeptScanOutcome) {
+    override suspend fun markReady(
+        id: String,
+        outcome: KeptScanOutcome,
+    ) {
         val index = entries.indexOfFirst { it.id == id }
         if (index >= 0) entries[index] = entries[index].copy(state = KeptScanState.Ready(outcome))
     }
@@ -96,13 +110,14 @@ internal fun appScanFakesModule(
     repository: AppFakeScanRepository,
     connectivity: AppFakeScanConnectivity,
     keptScans: AppInMemoryKeptScans,
-): Module = module {
-    single<ScanRepository> { repository }
-    single<ScanConnectivity> { connectivity }
-    single<KeptScanStore> { keptScans }
-    single<ScanClock> { ScanClock { 0L } }
-    single { ScanAttempts() }
-}
+): Module =
+    module {
+        single<ScanRepository> { repository }
+        single<ScanConnectivity> { connectivity }
+        single<KeptScanStore> { keptScans }
+        single<ScanClock> { ScanClock { 0L } }
+        single { ScanAttempts() }
+    }
 
 internal class AppSequencedCameraCapture : CameraCapture {
     private val colors = listOf(android.graphics.Color.RED, android.graphics.Color.BLUE, android.graphics.Color.GREEN)
@@ -135,25 +150,28 @@ internal fun appCenterPixel(jpeg: ByteArray): Int {
 }
 
 internal object AppScanAnswers {
-    private val monstera = ScanCandidate(
-        speciesId = "monstera-deliciosa",
-        latinName = "Monstera deliciosa",
-        commonName = "Monstera",
-        otherCommonNames = emptyList(),
-        score = 0.90,
-        gardenPlant = false,
-        referencePhotos = listOf("https://example.invalid/m1.jpg"),
-    )
+    private val monstera =
+        ScanCandidate(
+            speciesId = "monstera-deliciosa",
+            latinName = "Monstera deliciosa",
+            commonName = "Monstera",
+            otherCommonNames = emptyList(),
+            score = 0.90,
+            gardenPlant = false,
+            referencePhotos = listOf("https://example.invalid/m1.jpg"),
+        )
 
-    val identified: ScanResult = ScanResult.Identified(
-        scanId = "6f1c2d1e-4b7a-4c55-9d8e-0a1b2c3d4e5f",
-        provider = IdentificationProvider.PLANT_ID,
-        reranked = false,
-        candidates = listOf(monstera),
-    )
+    val identified: ScanResult =
+        ScanResult.Identified(
+            scanId = "6f1c2d1e-4b7a-4c55-9d8e-0a1b2c3d4e5f",
+            provider = IdentificationProvider.PLANT_ID,
+            reranked = false,
+            candidates = listOf(monstera),
+        )
 
-    val noPlant: ScanResult = ScanResult.NoPlant(
-        scanId = "1c1c1c1c-2222-4333-8444-555566667777",
-        provider = IdentificationProvider.PLANT_ID,
-    )
+    val noPlant: ScanResult =
+        ScanResult.NoPlant(
+            scanId = "1c1c1c1c-2222-4333-8444-555566667777",
+            provider = IdentificationProvider.PLANT_ID,
+        )
 }

@@ -9,7 +9,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story2AppSettingsIntentTest {
-
     @Test
     fun testStory2_settingsIntentOpensAppDetails() {
         val intent = appSettingsIntent("lt.setkus.pliuskis")

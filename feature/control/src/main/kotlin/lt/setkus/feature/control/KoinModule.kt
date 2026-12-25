@@ -9,20 +9,19 @@ import lt.setkus.pliuskis.core.systemstate.SystemState
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-val controlModule = module {
-    // ControlPane passes the selected device id: koinViewModel(key = "control-<id>") { parametersOf(deviceId) }.
-    viewModel { params ->
-        val connectUseCase: ConnectUseCase = get()
-        newControlViewModel(
-            deviceId = params.get(),
-            // The connect call suspends without blocking, so it is safe on the main thread.
-            connect = { connectUseCase(Unit).first() },
-            systemStatusUseCase = get(),
-            getSystemStatusUseUseCase = get(),
-            executeCommandUseCase = get(),
-            observeReconnects = get(),
-            mapper = get()
-        )
+val controlModule =
+    module {
+        viewModel { params ->
+            val connectUseCase: ConnectUseCase = get()
+            newControlViewModel(
+                deviceId = params.get(),
+                connect = { connectUseCase(Unit).first() },
+                systemStatusUseCase = get(),
+                getSystemStatusUseUseCase = get(),
+                executeCommandUseCase = get(),
+                observeReconnects = get(),
+                mapper = get(),
+            )
+        }
+        single<(SystemState) -> DeviceStatus> { DeviceStatusMapper() }
     }
-    single<(SystemState) -> DeviceStatus> { DeviceStatusMapper() }
-}

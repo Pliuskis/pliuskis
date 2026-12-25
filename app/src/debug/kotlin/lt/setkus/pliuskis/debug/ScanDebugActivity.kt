@@ -18,9 +18,9 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisBackground
 import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
-import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
 import lt.setkus.pliuskis.core.presentation.carecard.newCareCardViewModel
@@ -38,7 +38,6 @@ import org.koin.android.ext.android.get
 private const val SCENARIO_EXTRA = "scenario"
 
 class ScanDebugActivity : ComponentActivity() {
-
     private val scenario by lazy { DebugScanScenario.of(intent.getStringExtra(SCENARIO_EXTRA)) }
 
     private val scanViewModel: ScanViewModel by viewModels {
@@ -80,31 +79,35 @@ class ScanDebugActivity : ComponentActivity() {
         }
     }
 
-    private fun identifyPlant(): IdentifyPlantUseCase = if (scenario == DebugScanScenario.LIVE) {
-        get()
-    } else {
-        IdentifyPlantUseCase(DebugScanRepository(scenario))
-    }
+    private fun identifyPlant(): IdentifyPlantUseCase =
+        if (scenario == DebugScanScenario.LIVE) {
+            get()
+        } else {
+            IdentifyPlantUseCase(DebugScanRepository(scenario))
+        }
 
-    private fun newDebugCareCardViewModel(target: CareCardTarget): CareCardViewModel = newCareCardViewModel(
-        target = target,
-        openCareCard = openCareCard(),
-        connectivity = connectivity(),
-    )
+    private fun newDebugCareCardViewModel(target: CareCardTarget): CareCardViewModel =
+        newCareCardViewModel(
+            target = target,
+            openCareCard = openCareCard(),
+            connectivity = connectivity(),
+        )
 
-    private fun openCareCard(): OpenCareCardUseCase = if (scenario == DebugScanScenario.LIVE) {
-        get()
-    } else {
-        OpenCareCardUseCase(DebugCareCardRepository(), DebugOnline)
-    }
+    private fun openCareCard(): OpenCareCardUseCase =
+        if (scenario == DebugScanScenario.LIVE) {
+            get()
+        } else {
+            OpenCareCardUseCase(DebugCareCardRepository(), DebugOnline)
+        }
 
     private fun keptScans(): KeptScanStore = if (scenario == DebugScanScenario.LIVE) get() else DebugKeptScanStore()
 
-    private fun sendWrongPlantReport(): SendWrongPlantReportUseCase = if (scenario == DebugScanScenario.LIVE) {
-        get()
-    } else {
-        SendWrongPlantReportUseCase(DebugReportSender())
-    }
+    private fun sendWrongPlantReport(): SendWrongPlantReportUseCase =
+        if (scenario == DebugScanScenario.LIVE) {
+            get()
+        } else {
+            SendWrongPlantReportUseCase(DebugReportSender())
+        }
 
     private fun connectivity(): ScanConnectivity = if (scenario == DebugScanScenario.LIVE) get() else DebugOnline
 

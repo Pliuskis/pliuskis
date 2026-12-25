@@ -39,7 +39,7 @@ fun PliuskisTopAppBar(
             }
         },
         scrollBehavior = scrollBehavior,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -59,7 +59,7 @@ fun PliuskisLargeTopAppBar(
         title = { AppBarTitle(title) },
         actions = actions,
         scrollBehavior = scrollBehavior,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -69,6 +69,6 @@ private fun AppBarTitle(title: String) {
         text = title,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.semantics { heading() }
+        modifier = Modifier.semantics { heading() },
     )
 }

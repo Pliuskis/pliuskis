@@ -15,12 +15,13 @@ import lt.setkus.pliuskis.data.systemstate.AwsSystemStateRequest
 import lt.setkus.pliuskis.data.systemstate.SubscribeSystemStatusTopic
 import org.koin.dsl.module
 
-val dataModule = module {
-    factory<SystemStateRequestable> { AwsSystemStateRequest(get()) }
-    factory<Connectable> { ConnectMqttSource(get()) }
-    factory<Reconnectable> { ConnectMqttSource(get()) }
-    factory<DeviceSubscribable> { SubscribeDeviceTopics(get()) }
-    factory<SystemStateSubscribable> { SubscribeSystemStatusTopic(get()) }
-    factory<CommandExecutable<String>> { MqttExecuteWaterCommand(get()) }
-    single<PlantCatalogue> { BundledPlantCatalogue() }
-}
+val dataModule =
+    module {
+        factory<SystemStateRequestable> { AwsSystemStateRequest(get()) }
+        factory<Connectable> { ConnectMqttSource(get()) }
+        factory<Reconnectable> { ConnectMqttSource(get()) }
+        factory<DeviceSubscribable> { SubscribeDeviceTopics(get()) }
+        factory<SystemStateSubscribable> { SubscribeSystemStatusTopic(get()) }
+        factory<CommandExecutable<String>> { MqttExecuteWaterCommand(get()) }
+        single<PlantCatalogue> { BundledPlantCatalogue() }
+    }

@@ -75,7 +75,6 @@ private class FakeActivityResultRegistry : ActivityResultRegistry() {
 
 @RunWith(AndroidJUnit4::class)
 class Story2WelcomeFlowTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -84,9 +83,10 @@ class Story2WelcomeFlowTest {
     private var settingsOpened = 0
 
     private fun launch(cameraGranted: Boolean = false) {
-        val owner = object : ActivityResultRegistryOwner {
-            override val activityResultRegistry: ActivityResultRegistry = registry
-        }
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry: ActivityResultRegistry = registry
+            }
         composeTestRule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
                 PliuskisTheme(darkTheme = false) {

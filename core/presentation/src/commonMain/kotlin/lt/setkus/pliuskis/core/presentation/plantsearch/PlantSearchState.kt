@@ -12,5 +12,7 @@ sealed interface PlantSearchState {
 
     data object NoMatch : PlantSearchState
 
-    data class Suggestions(val rows: List<PlantSuggestionRow>) : PlantSearchState
+    data class Suggestions(
+        val rows: List<PlantSuggestionRow>,
+    ) : PlantSearchState
 }

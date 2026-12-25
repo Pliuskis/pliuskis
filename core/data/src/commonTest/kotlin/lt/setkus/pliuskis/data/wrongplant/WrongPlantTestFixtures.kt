@@ -20,27 +20,29 @@ val EPIPREMNUM = ReportedPlant(speciesId = "epipremnum-aureum", latinName = "Epi
 val PHOTO_1 = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0x01)
 val PHOTO_2 = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE1.toByte(), 0x02, 0x03)
 
-fun plainReport(provider: IdentificationProvider) = WrongPlantReport(
-    scanId = "scan-1",
-    provider = provider,
-    suggestions = listOf(MONSTERA),
-    correction = null,
-    keepPhotos = false,
-    photos = emptyList(),
-)
+fun plainReport(provider: IdentificationProvider) =
+    WrongPlantReport(
+        scanId = "scan-1",
+        provider = provider,
+        suggestions = listOf(MONSTERA),
+        correction = null,
+        keepPhotos = false,
+        photos = emptyList(),
+    )
 
 fun testWrongPlantSender(
     backend: FakeScanBackend,
     tokenStore: TokenStore,
     authenticator: Authenticator? = null,
     http: HttpClient = HttpClient(backend.engine),
-): WrongPlantReportSender = WrongPlantReportApiSender(
-    settings = testScanApiSettings(),
-    http = http,
-    tokenStore = tokenStore,
-    now = backend.clock::now,
-    authenticator = authenticator,
-)
+): WrongPlantReportSender =
+    WrongPlantReportApiSender(
+        settings = testScanApiSettings(),
+        http = http,
+        tokenStore = tokenStore,
+        now = backend.clock::now,
+        authenticator = authenticator,
+    )
 
 fun testSendUseCase(
     backend: FakeScanBackend,

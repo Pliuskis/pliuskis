@@ -27,18 +27,23 @@ import org.koin.core.context.stopKoin
 import platform.Foundation.NSData
 import kotlin.reflect.KClass
 
-private val settings = MqttSettings(
-    clientId = "story10test",
-    host = "localhost",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val settings =
+    MqttSettings(
+        clientId = "story10test",
+        host = "localhost",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 /** A broker that refuses every connection: each connect attempt ends at once with a disconnect. */
 private class RefusingMqttTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         listener?.onDisconnected()
     }
 
@@ -48,7 +53,10 @@ private class RefusingMqttTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 /**
@@ -58,7 +66,10 @@ private class RefusingMqttTransport : MqttTransport {
 private class SharedHarness {
     private val store = ViewModelStore()
 
-    fun <VM : ViewModel> keep(viewModelClass: KClass<VM>, create: () -> VM): VM =
+    fun <VM : ViewModel> keep(
+        viewModelClass: KClass<VM>,
+        create: () -> VM,
+    ): VM =
         ViewModelProvider.create(
             store,
             viewModelFactory { addInitializer(viewModelClass) { create() } },
@@ -99,45 +110,34 @@ private fun runWithShared(block: suspend TestScope.(SharedHarness) -> Unit) {
  * Swift.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story10SharedEntryPointTest : FunSpec({
+class Story10SharedEntryPointTest :
+    FunSpec({
 
-    // AC50 (Kotlin side)
-    // GIVEN initShared(settings) has started Koin
-    // WHEN a DevicesViewModel is created through createDevicesViewModel()
-    // THEN its first state is Loading
-    test("testStory10_devicesViewModelFromFactoryStartsLoading") {
-        runWithShared { harness ->
-            val target = harness.keep(DevicesViewModel::class) { createDevicesViewModel() }
+        test("testStory10_devicesViewModelFromFactoryStartsLoading") {
+            runWithShared { harness ->
+                val target = harness.keep(DevicesViewModel::class) { createDevicesViewModel() }
 
-            target.devices.value shouldBe DevicesListScreenState.Loading
-        }
-    }
-
-    // AC49
-    // GIVEN the iOS graph's transport refuses the connection (connect fails)
-    // WHEN the device list is collected
-    // THEN it shows Loading, then Error, and the flow does not throw
-    test("testStory10_devicesViewModelWithoutIosMqttClientEndsInErrorState") {
-        runWithShared { harness ->
-            val target = harness.keep(DevicesViewModel::class) { createDevicesViewModel() }
-
-            target.devices.test {
-                awaitItem() shouldBe DevicesListScreenState.Loading
-                awaitItem().shouldBeInstanceOf<DevicesListScreenState.Error>()
-                cancelAndIgnoreRemainingEvents()
+                target.devices.value shouldBe DevicesListScreenState.Loading
             }
         }
-    }
 
-    // AC50 (Kotlin side)
-    // GIVEN initShared(settings) has started Koin
-    // WHEN a ControlViewModel is created through createControlViewModel(deviceId)
-    // THEN its first state is Loading
-    test("testStory10_controlViewModelFromFactoryStartsLoading") {
-        runWithShared { harness ->
-            val target = harness.keep(ControlViewModel::class) { createControlViewModel("pico-1") }
+        test("testStory10_devicesViewModelWithoutIosMqttClientEndsInErrorState") {
+            runWithShared { harness ->
+                val target = harness.keep(DevicesViewModel::class) { createDevicesViewModel() }
 
-            target.controlUiState.value shouldBe ControlUiState.Loading
+                target.devices.test {
+                    awaitItem() shouldBe DevicesListScreenState.Loading
+                    awaitItem().shouldBeInstanceOf<DevicesListScreenState.Error>()
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
         }
-    }
-})
+
+        test("testStory10_controlViewModelFromFactoryStartsLoading") {
+            runWithShared { harness ->
+                val target = harness.keep(ControlViewModel::class) { createControlViewModel("pico-1") }
+
+                target.controlUiState.value shouldBe ControlUiState.Loading
+            }
+        }
+    })

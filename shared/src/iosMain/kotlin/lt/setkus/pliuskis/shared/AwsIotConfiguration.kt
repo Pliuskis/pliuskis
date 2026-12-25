@@ -18,11 +18,12 @@ private const val IOT_ENDPOINT_KEY = "AmazonIotEndpoint"
 internal fun awsIotSettingsFromInfoPlist(
     tokenPlacement: SecurityTokenPlacement,
     bundle: NSBundle = NSBundle.mainBundle,
-): AwsIotSettings = AwsIotSettings(
-    identityPoolId = bundle.infoString(IDENTITY_POOL_ID_KEY),
-    region = bundle.infoString(REGION_KEY),
-    endpoint = bundle.infoString(IOT_ENDPOINT_KEY),
-    tokenPlacement = tokenPlacement,
-)
+): AwsIotSettings =
+    AwsIotSettings(
+        identityPoolId = bundle.infoString(IDENTITY_POOL_ID_KEY),
+        region = bundle.infoString(REGION_KEY),
+        endpoint = bundle.infoString(IOT_ENDPOINT_KEY),
+        tokenPlacement = tokenPlacement,
+    )
 
 private fun NSBundle.infoString(key: String): String = objectForInfoDictionaryKey(key) as? String ?: ""

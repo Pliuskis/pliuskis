@@ -35,7 +35,7 @@ fun AccountMenu(
                     onClick = {
                         expanded = false
                         onMyDevices()
-                    }
+                    },
                 )
             }
             DropdownMenuItem(
@@ -43,7 +43,7 @@ fun AccountMenu(
                 onClick = {
                     expanded = false
                     onSignOut()
-                }
+                },
             )
             DropdownMenuItem(
                 text = {
@@ -52,7 +52,7 @@ fun AccountMenu(
                 onClick = {
                     expanded = false
                     onDeleteAccount()
-                }
+                },
             )
         }
     }

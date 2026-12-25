@@ -20,7 +20,11 @@ private val PartOverlap = 96.dp
 
 private const val MAX_HEIGHT_TO_WIDTH = 1000f / 360f
 
-internal fun Paparazzi.snapshotCareCard(card: Story1TestCard, darkTheme: Boolean = false, parts: Int = 1) {
+internal fun Paparazzi.snapshotCareCard(
+    card: Story1TestCard,
+    darkTheme: Boolean = false,
+    parts: Int = 1,
+) {
     repeat(parts) { part ->
         snapshot(name = if (parts == 1) null else "part${part + 1}") {
             PagePart(part = part, parts = parts) {
@@ -31,7 +35,11 @@ internal fun Paparazzi.snapshotCareCard(card: Story1TestCard, darkTheme: Boolean
 }
 
 @Composable
-internal fun PagePart(part: Int, parts: Int, content: @Composable () -> Unit) {
+internal fun PagePart(
+    part: Int,
+    parts: Int,
+    content: @Composable () -> Unit,
+) {
     Layout(content = content, modifier = Modifier.clipToBounds()) { measurables, constraints ->
         val width = constraints.maxWidth
         val page = measurables.single()
@@ -50,7 +58,10 @@ internal fun PagePart(part: Int, parts: Int, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CareCardSnapshotContent(card: Story1TestCard, darkTheme: Boolean) {
+private fun CareCardSnapshotContent(
+    card: Story1TestCard,
+    darkTheme: Boolean,
+) {
     PliuskisTheme(darkTheme = darkTheme) {
         PliuskisBackground {
             CareCardScreen(target = card.target, state = card.state, onBack = {}, onRetry = {})
@@ -59,7 +70,6 @@ private fun CareCardSnapshotContent(card: Story1TestCard, darkTheme: Boolean) {
 }
 
 class Story1CareCardSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = Phone, renderingMode = RenderingMode.SHRINK)
 
@@ -95,7 +105,6 @@ class Story1CareCardSnapshotTest {
 }
 
 class Story1CareCardLargeFontSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = Phone.copy(fontScale = 2f), renderingMode = RenderingMode.SHRINK)
 

@@ -16,18 +16,21 @@ import org.junit.Test
  * Record with `./gradlew feature:devices:recordPaparazziDebug`, verify with `verifyPaparazziDebug`.
  */
 class Story3DeviceListScreenSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi()
 
-    private val devices = Success(
-        listOf(
-            DeviceListItem(name = "Basil", id = "a", type = DeviceType.PLANT, online = true),
-            DeviceListItem(name = "Tomato", id = "b", type = DeviceType.UNKNOWN, online = false)
+    private val devices =
+        Success(
+            listOf(
+                DeviceListItem(name = "Basil", id = "a", type = DeviceType.PLANT, online = true),
+                DeviceListItem(name = "Tomato", id = "b", type = DeviceType.UNKNOWN, online = false),
+            ),
         )
-    )
 
-    private fun snapshot(state: DevicesListScreenState, darkTheme: Boolean = false) {
+    private fun snapshot(
+        state: DevicesListScreenState,
+        darkTheme: Boolean = false,
+    ) {
         paparazzi.snapshot {
             PliuskisTheme(darkTheme = darkTheme) {
                 PliuskisBackground { DeviceListScreen(onDeviceClick = { _, _ -> }, devices = state, onRetry = {}) }

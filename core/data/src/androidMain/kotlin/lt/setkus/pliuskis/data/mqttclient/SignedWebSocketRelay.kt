@@ -34,7 +34,11 @@ private val END_OF_HEAD = "\r\n\r\n".encodeToByteArray()
 /**
  * The AWS IoT endpoint the release client connects to: `wss://<host>:<port>/mqtt` ([tls]) or, in tests, `ws://`.
  */
-internal data class AwsIotWebSocketTarget(val host: String, val port: Int, val tls: Boolean) {
+internal data class AwsIotWebSocketTarget(
+    val host: String,
+    val port: Int,
+    val tls: Boolean,
+) {
     companion object {
         /** The target of release [settings]: their host (the AWS IoT endpoint) and port, over TLS. */
         fun of(settings: MqttSettings): AwsIotWebSocketTarget =
@@ -47,22 +51,27 @@ internal data class AwsIotWebSocketTarget(val host: String, val port: Int, val t
  * relay opens the attempt's signed URL. [upstreamAnswered] says whether AWS IoT sent anything back (the upgrade's HTTP
  * answer, 101 or an error status), which tells a refusal from a network error.
  */
-internal class RelayAttempt(private val localPort: Int, private val path: String) {
+internal class RelayAttempt(
+    private val localPort: Int,
+    private val path: String,
+) {
     @Volatile
     var upstreamAnswered = false
         internal set
 
     /** HiveMQ's transport for this attempt: plain WebSocket to the relay on this device; TLS is the relay's. */
-    fun transportConfig(): MqttClientTransportConfig = MqttClientTransportConfig.builder()
-        .serverHost(InetAddress.getLoopbackAddress())
-        .serverPort(localPort)
-        .webSocketConfig()
-        .serverPath(path)
-        .subprotocol(MQTT_SUBPROTOCOL)
-        .applyWebSocketConfig()
-        .socketConnectTimeout(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS)
-        .mqttConnectTimeout(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS)
-        .build()
+    fun transportConfig(): MqttClientTransportConfig =
+        MqttClientTransportConfig
+            .builder()
+            .serverHost(InetAddress.getLoopbackAddress())
+            .serverPort(localPort)
+            .webSocketConfig()
+            .serverPath(path)
+            .subprotocol(MQTT_SUBPROTOCOL)
+            .applyWebSocketConfig()
+            .socketConnectTimeout(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS)
+            .mqttConnectTimeout(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS)
+            .build()
 }
 
 /**
@@ -81,9 +90,13 @@ internal class RelayAttempt(private val localPort: Int, private val path: String
  *
  * It never logs a URL, a query or a path.
  */
-internal class SignedWebSocketRelay(private val upstream: AwsIotWebSocketTarget) : Closeable {
-
-    private class Registered(val signedUrl: String, val attempt: RelayAttempt)
+internal class SignedWebSocketRelay(
+    private val upstream: AwsIotWebSocketTarget,
+) : Closeable {
+    private class Registered(
+        val signedUrl: String,
+        val attempt: RelayAttempt,
+    )
 
     private val log = Logger.withTag("MqttRelay")
     private val random = SecureRandom()
@@ -110,10 +123,11 @@ internal class SignedWebSocketRelay(private val upstream: AwsIotWebSocketTarget)
 
     @Synchronized
     private fun listeningPort(): Int {
-        val socket = server ?: ServerSocket(0, 0, InetAddress.getLoopbackAddress()).also { opened ->
-            server = opened
-            Thread({ accept(opened) }, "pliuskis-mqtt-relay").apply { isDaemon = true }.start()
-        }
+        val socket =
+            server ?: ServerSocket(0, 0, InetAddress.getLoopbackAddress()).also { opened ->
+                server = opened
+                Thread({ accept(opened) }, "pliuskis-mqtt-relay").apply { isDaemon = true }.start()
+            }
         return socket.localPort
     }
 
@@ -139,7 +153,11 @@ internal class SignedWebSocketRelay(private val upstream: AwsIotWebSocketTarget)
         }
     }
 
-    private fun forward(client: Socket, head: RequestHead, entry: Registered) {
+    private fun forward(
+        client: Socket,
+        head: RequestHead,
+        entry: Registered,
+    ) {
         openUpstream().use { remote ->
             remote.getOutputStream().apply {
                 write(head.rewritten(entry.signedUrl, hostHeader()).encodeToByteArray())
@@ -188,9 +206,17 @@ internal class SignedWebSocketRelay(private val upstream: AwsIotWebSocketTarget)
 }
 
 /** The HTTP request head HiveMQ sent: its request line's target and its header lines. */
-private class RequestHead(val method: String, val target: String, val version: String, val headers: List<String>) {
+private class RequestHead(
+    val method: String,
+    val target: String,
+    val version: String,
+    val headers: List<String>,
+) {
     /** The head with the target replaced by the signed URL's path and query, and `Host` by [host]. */
-    fun rewritten(signedUrl: String, host: String): String {
+    fun rewritten(
+        signedUrl: String,
+        host: String,
+    ): String {
         val signedTarget = "/" + signedUrl.substringAfter("://").substringAfter('/')
         val otherHeaders = headers.filterNot { it.substringBefore(':').trim().equals("Host", ignoreCase = true) }
         val lines = listOf("$method $signedTarget $version", "Host: $host") + otherHeaders
@@ -216,25 +242,37 @@ private fun readRequestHead(input: InputStream): RequestHead? {
 }
 
 /** Copies [from] to [to] until either ends; [onFirstBytes] runs when the first bytes arrive. */
-private fun copy(from: InputStream, to: OutputStream, onFirstBytes: () -> Unit = {}) {
+private fun copy(
+    from: InputStream,
+    to: OutputStream,
+    onFirstBytes: () -> Unit = {},
+) {
     val buffer = ByteArray(BUFFER_BYTES)
     var read = readQuietly(from, buffer)
     if (read > 0) onFirstBytes()
     while (read > 0) {
-        val written = runCatching {
-            to.write(buffer, 0, read)
-            to.flush()
-        }.isSuccess
+        val written =
+            runCatching {
+                to.write(buffer, 0, read)
+                to.flush()
+            }.isSuccess
         read = if (written) readQuietly(from, buffer) else -1
     }
 }
 
-private fun copyThenClose(from: InputStream, to: OutputStream, closeWhenDone: Socket) {
+private fun copyThenClose(
+    from: InputStream,
+    to: OutputStream,
+    closeWhenDone: Socket,
+) {
     copy(from, to)
     closeWhenDone.closeQuietly()
 }
 
-private fun readQuietly(from: InputStream, buffer: ByteArray): Int = runCatching { from.read(buffer) }.getOrDefault(-1)
+private fun readQuietly(
+    from: InputStream,
+    buffer: ByteArray,
+): Int = runCatching { from.read(buffer) }.getOrDefault(-1)
 
 private fun ByteArray.endsWith(suffix: ByteArray): Boolean =
     size >= suffix.size && suffix.indices.all { this[size - suffix.size + it] == suffix[it] }

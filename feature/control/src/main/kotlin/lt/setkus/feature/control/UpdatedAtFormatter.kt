@@ -17,7 +17,6 @@ class UpdatedAtFormatter(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     locale: Locale = Locale.getDefault(),
 ) : (Instant) -> String {
-
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", locale)
     private val dateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, HH:mm", locale)
 

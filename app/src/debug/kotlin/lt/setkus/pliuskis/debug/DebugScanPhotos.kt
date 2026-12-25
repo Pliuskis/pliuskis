@@ -19,8 +19,10 @@ internal fun debugSamplePhoto(): ByteArray {
     return bitmap.encoded(Bitmap.CompressFormat.PNG, PNG_QUALITY)
 }
 
-internal fun readScanPhoto(resolver: ContentResolver, uri: Uri): ByteArray? =
-    resolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)?.let(::jpegWithinLimit)
+internal fun readScanPhoto(
+    resolver: ContentResolver,
+    uri: Uri,
+): ByteArray? = resolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)?.let(::jpegWithinLimit)
 
 private tailrec fun jpegWithinLimit(bitmap: Bitmap): ByteArray {
     val jpeg = bitmap.encoded(Bitmap.CompressFormat.JPEG, JPEG_QUALITY)
@@ -32,13 +34,16 @@ private tailrec fun jpegWithinLimit(bitmap: Bitmap): ByteArray {
                 bitmap,
                 (bitmap.width * SCALE_STEP).toInt(),
                 (bitmap.height * SCALE_STEP).toInt(),
-                true
-            )
+                true,
+            ),
         )
     }
 }
 
-private fun Bitmap.encoded(format: Bitmap.CompressFormat, quality: Int): ByteArray =
+private fun Bitmap.encoded(
+    format: Bitmap.CompressFormat,
+    quality: Int,
+): ByteArray =
     ByteArrayOutputStream().use { output ->
         compress(format, quality, output)
         output.toByteArray()

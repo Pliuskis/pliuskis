@@ -13,12 +13,13 @@ import lt.setkus.pliuskis.data.mqttclient.TlsMode
 private const val DEVICE_ID = "pico-1"
 private const val WATER_TOPIC = "devices/pico-1/command"
 
-private val settings = MqttSettings(
-    clientId = "waterresult",
-    host = "localhost",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val settings =
+    MqttSettings(
+        clientId = "waterresult",
+        host = "localhost",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 /**
  * The water button's result on iOS follows the broker, as on Android: the real iOS graph (`initShared` with the iOS
@@ -26,56 +27,51 @@ private val settings = MqttSettings(
  * command, and "Try again" when the connection is gone.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class WaterResultOnIosTest : FunSpec({
+class WaterResultOnIosTest :
+    FunSpec({
 
-    // GIVEN the control screen of pico-1 is open and connected
-    // WHEN the user taps water and the broker acknowledges the command
-    // THEN the watering state is STARTED
-    test("waterWhileConnectedEndsInStarted") {
-        val broker = RetainingBrokerTransport()
-        runWithBroker(settings, broker) {
-            val store = ViewModelStore()
-            try {
-                val target = keepControlViewModel(store, DEVICE_ID)
-                backgroundScope.launch { target.controlUiState.collect {} }
-                runCurrent()
-                broker.acceptConnection()
-                runCurrent()
+        test("waterWhileConnectedEndsInStarted") {
+            val broker = RetainingBrokerTransport()
+            runWithBroker(settings, broker) {
+                val store = ViewModelStore()
+                try {
+                    val target = keepControlViewModel(store, DEVICE_ID)
+                    backgroundScope.launch { target.controlUiState.collect {} }
+                    runCurrent()
+                    broker.acceptConnection()
+                    runCurrent()
 
-                target.waterPlant()
-                runCurrent()
+                    target.waterPlant()
+                    runCurrent()
 
-                broker.publishesOn(WATER_TOPIC).size shouldBe 1
-                target.wateringState.value shouldBe WateringState.STARTED
-            } finally {
-                store.clear()
+                    broker.publishesOn(WATER_TOPIC).size shouldBe 1
+                    target.wateringState.value shouldBe WateringState.STARTED
+                } finally {
+                    store.clear()
+                }
             }
         }
-    }
 
-    // GIVEN the control screen of pico-1 was connected and the connection is gone (Wi-Fi off, broker down)
-    // WHEN the user taps water
-    // THEN the watering state is FAILED, not STARTED
-    test("waterAfterTheConnectionDroppedEndsInFailed") {
-        val broker = RetainingBrokerTransport()
-        runWithBroker(settings, broker) {
-            val store = ViewModelStore()
-            try {
-                val target = keepControlViewModel(store, DEVICE_ID)
-                backgroundScope.launch { target.controlUiState.collect {} }
-                runCurrent()
-                broker.acceptConnection()
-                runCurrent()
-                broker.dropConnection()
-                runCurrent()
+        test("waterAfterTheConnectionDroppedEndsInFailed") {
+            val broker = RetainingBrokerTransport()
+            runWithBroker(settings, broker) {
+                val store = ViewModelStore()
+                try {
+                    val target = keepControlViewModel(store, DEVICE_ID)
+                    backgroundScope.launch { target.controlUiState.collect {} }
+                    runCurrent()
+                    broker.acceptConnection()
+                    runCurrent()
+                    broker.dropConnection()
+                    runCurrent()
 
-                target.waterPlant()
-                runCurrent()
+                    target.waterPlant()
+                    runCurrent()
 
-                target.wateringState.value shouldBe WateringState.FAILED
-            } finally {
-                store.clear()
+                    target.wateringState.value shouldBe WateringState.FAILED
+                } finally {
+                    store.clear()
+                }
             }
         }
-    }
-})
+    })

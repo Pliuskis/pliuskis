@@ -21,42 +21,53 @@ import lt.setkus.pliuskis.data.scan.keptScanDirectory
 
 private const val SCRIPTED_READY_SCAN_ID = "scripted-ready"
 
-class ScriptedReadyScans private constructor(private val store: KeptScanStore) {
+class ScriptedReadyScans private constructor(
+    private val store: KeptScanStore,
+) {
     val readyScans: ReadyScans = ReadyScans(store, ::scriptedViewModel)
 
     @Throws(CancellationException::class)
-    suspend fun seedIdentified(photo: ByteArray, candidates: List<ScanCandidate>): String = seed(
-        photo,
-        KeptScanOutcome.Answer(
-            ScanResult.Identified(SCRIPTED_READY_SCAN_ID, IdentificationProvider.PLANT_ID, false, candidates),
-        ),
-    )
+    suspend fun seedIdentified(
+        photo: ByteArray,
+        candidates: List<ScanCandidate>,
+    ): String =
+        seed(
+            photo,
+            KeptScanOutcome.Answer(
+                ScanResult.Identified(SCRIPTED_READY_SCAN_ID, IdentificationProvider.PLANT_ID, false, candidates),
+            ),
+        )
 
     @Throws(CancellationException::class)
-    suspend fun seedNoPlant(photo: ByteArray): String = seed(
-        photo,
-        KeptScanOutcome.Answer(ScanResult.NoPlant(SCRIPTED_READY_SCAN_ID, IdentificationProvider.PLANT_ID)),
-    )
+    suspend fun seedNoPlant(photo: ByteArray): String =
+        seed(
+            photo,
+            KeptScanOutcome.Answer(ScanResult.NoPlant(SCRIPTED_READY_SCAN_ID, IdentificationProvider.PLANT_ID)),
+        )
 
     @Throws(CancellationException::class)
     suspend fun reset() {
         store.all().forEach { store.delete(it.id) }
     }
 
-    private suspend fun seed(photo: ByteArray, outcome: KeptScanOutcome): String {
+    private suspend fun seed(
+        photo: ByteArray,
+        outcome: KeptScanOutcome,
+    ): String {
         val kept = store.add(listOf(photo), store.all().size.toLong())
         store.markReady(kept.id, outcome)
         return kept.id
     }
 
-    private fun scriptedViewModel(): ScanViewModel = newScanViewModel(
-        identifyPlant = IdentifyPlantUseCase(UnansweredScans),
-        scanAttempts = scanAttempts(),
-        keptScans = store,
-        connectivity = OnlineScans,
-        clock = { 0L },
-        sendWrongPlantReport = SendWrongPlantReportUseCase(ScriptedReportSender()),
-    )
+    private fun scriptedViewModel(): ScanViewModel =
+        newScanViewModel(
+            identifyPlant = IdentifyPlantUseCase(UnansweredScans),
+            scanAttempts = scanAttempts(),
+            keptScans = store,
+            connectivity = OnlineScans,
+            clock = { 0L },
+            sendWrongPlantReport = SendWrongPlantReportUseCase(ScriptedReportSender()),
+        )
 
     companion object {
         fun inMemory(): ScriptedReadyScans = ScriptedReadyScans(InMemoryKeptScans())
@@ -67,8 +78,10 @@ class ScriptedReadyScans private constructor(private val store: KeptScanStore) {
 }
 
 private object UnansweredScans : ScanRepository {
-    override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult =
-        awaitCancellation()
+    override suspend fun identify(
+        photos: List<ByteArray>,
+        onPhotosSent: () -> Unit,
+    ): ScanResult = awaitCancellation()
 }
 
 internal object OnlineScans : ScanConnectivity {

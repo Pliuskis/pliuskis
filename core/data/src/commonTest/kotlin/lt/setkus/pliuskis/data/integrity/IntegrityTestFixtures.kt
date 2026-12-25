@@ -64,46 +64,57 @@ class ChallengeBackend(
     val challengeCalls: List<IntegrityCall> get() = calls.filter { it.url == CHALLENGE_URL }
     val scanCalls: List<IntegrityCall> get() = calls.filter { it.url == SCAN_URL }
 
-    val engine = MockEngine { request ->
-        if (request.url.host.startsWith("cognito-identity.")) {
-            val action = request.headers["X-Amz-Target"].orEmpty().substringAfterLast('.')
-            val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
-            val identity = "eu-north-1:5b5b5b5b-0000-4000-8000-00000000usr1"
-            val content = if (action == "GetId") {
-                """{"IdentityId":"$identity"}"""
+    val engine =
+        MockEngine { request ->
+            if (request.url.host.startsWith("cognito-identity.")) {
+                val action = request.headers["X-Amz-Target"].orEmpty().substringAfterLast('.')
+                val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+                val identity = "eu-north-1:5b5b5b5b-0000-4000-8000-00000000usr1"
+                val content =
+                    if (action == "GetId") {
+                        """{"IdentityId":"$identity"}"""
+                    } else {
+                        """{"IdentityId":"${body["IdentityId"]?.jsonPrimitive?.content}","Credentials":""" +
+                            """{"AccessKeyId":"AKIDSIGNEDIN",""" +
+                            """"SecretKey":"wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",""" +
+                            """"SessionToken":"SIGNEDINSESSIONTOKEN","Expiration":${clock.now() + 3600}}}"""
+                    }
+                respond(content, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-amz-json-1.1"))
             } else {
-                """{"IdentityId":"${body["IdentityId"]?.jsonPrimitive?.content}","Credentials":""" +
-                    """{"AccessKeyId":"AKIDSIGNEDIN","SecretKey":"wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",""" +
-                    """"SessionToken":"SIGNEDINSESSIONTOKEN","Expiration":${clock.now() + 3600}}}"""
-            }
-            respond(content, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-amz-json-1.1"))
-        } else {
-            calls += IntegrityCall(
-                method = request.method,
-                url = request.url.toString(),
-                body = request.body.toByteArray(),
-                headers = request.headers.entries().associate { (name, values) -> name to values.joinToString(",") },
-            )
-            if (request.url.toString() == CHALLENGE_URL) {
-                challengeFailure?.let { throw it(request) }
-                val challenge = if (challenges.isEmpty()) "ch-x" else challenges.removeAt(0)
-                respond(
-                    content = if (challengeStatus == 200) """{"challenge":"$challenge"}""" else "{}",
-                    status = HttpStatusCode.fromValue(challengeStatus),
-                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                )
-            } else {
-                respond(
-                    content = scanBody,
-                    status = HttpStatusCode.fromValue(scanStatus),
-                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                )
+                calls +=
+                    IntegrityCall(
+                        method = request.method,
+                        url = request.url.toString(),
+                        body = request.body.toByteArray(),
+                        headers =
+                            request.headers.entries().associate { (name, values) ->
+                                name to
+                                    values.joinToString(",")
+                            },
+                    )
+                if (request.url.toString() == CHALLENGE_URL) {
+                    challengeFailure?.let { throw it(request) }
+                    val challenge = if (challenges.isEmpty()) "ch-x" else challenges.removeAt(0)
+                    respond(
+                        content = if (challengeStatus == 200) """{"challenge":"$challenge"}""" else "{}",
+                        status = HttpStatusCode.fromValue(challengeStatus),
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                } else {
+                    respond(
+                        content = scanBody,
+                        status = HttpStatusCode.fromValue(scanStatus),
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                }
             }
         }
-    }
 }
 
-internal fun repositoryOver(backend: ChallengeBackend, integrity: IntegrityProof?): ScanApiRepository =
+internal fun repositoryOver(
+    backend: ChallengeBackend,
+    integrity: IntegrityProof?,
+): ScanApiRepository =
     ScanApiRepository(
         settings = testScanApiSettings(),
         http = HttpClient(backend.engine),

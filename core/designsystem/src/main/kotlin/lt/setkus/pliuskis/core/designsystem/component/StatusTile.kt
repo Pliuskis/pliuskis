@@ -61,7 +61,7 @@ fun StatusTile(
     Card(
         modifier = modifier.clearAndSetSemantics { contentDescription = "$label, $value, $caption" },
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(modifier = Modifier.padding(Spacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -69,7 +69,7 @@ fun StatusTile(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(LabelIconSize)
+                    modifier = Modifier.size(LabelIconSize),
                 )
                 Spacer(modifier = Modifier.width(Spacing.xs))
                 Text(
@@ -77,7 +77,7 @@ fun StatusTile(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(modifier = Modifier.height(Spacing.xs))
@@ -85,7 +85,7 @@ fun StatusTile(
                 text = value,
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                maxLines = 1,
             )
             if (progress != null) {
                 Spacer(modifier = Modifier.height(Spacing.xs))
@@ -96,9 +96,10 @@ fun StatusTile(
                     strokeCap = StrokeCap.Round,
                     gapSize = 0.dp,
                     drawStopIndicator = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(ProgressHeight)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(ProgressHeight),
                 )
             }
             Spacer(modifier = Modifier.height(Spacing.sm))
@@ -107,15 +108,16 @@ fun StatusTile(
                 style = MaterialTheme.typography.labelLarge,
                 color = accent,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 @Composable
-private fun StatusTone.accentColor(): Color = when (this) {
-    StatusTone.Positive -> MaterialTheme.colorScheme.primary
-    StatusTone.Informative -> MaterialTheme.colorScheme.secondary
-    StatusTone.Attention -> MaterialTheme.colorScheme.tertiary
-}
+private fun StatusTone.accentColor(): Color =
+    when (this) {
+        StatusTone.Positive -> MaterialTheme.colorScheme.primary
+        StatusTone.Informative -> MaterialTheme.colorScheme.secondary
+        StatusTone.Attention -> MaterialTheme.colorScheme.tertiary
+    }

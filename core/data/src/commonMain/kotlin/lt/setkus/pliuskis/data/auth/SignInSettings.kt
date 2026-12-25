@@ -22,6 +22,8 @@ class SignInSettings(
 
     /** False when a value is missing, for example in a build without a configured stack. */
     val isComplete: Boolean
-        get() = listOf(userPoolId, appClientId, loginDomain, redirectUri).none(String::isBlank) &&
-            userPoolId.contains('_') && redirectUri.contains(':')
+        get() =
+            listOf(userPoolId, appClientId, loginDomain, redirectUri).none(String::isBlank) &&
+                userPoolId.contains('_') &&
+                redirectUri.contains(':')
 }

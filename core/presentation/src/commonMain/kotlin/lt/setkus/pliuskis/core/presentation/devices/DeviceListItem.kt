@@ -10,7 +10,7 @@ data class DeviceListItem(
     val name: String,
     val id: String,
     val type: DeviceType,
-    val online: Boolean
+    val online: Boolean,
 )
 
 /** Maps a domain [Device] to its list item. Android and the `shared` module use it; Swift gets the items only. */
@@ -21,5 +21,5 @@ fun fromDomainModel(device: Device): DeviceListItem =
         device.info.name,
         device.info.deviceId,
         device.info.type,
-        device.online
+        device.online,
     )

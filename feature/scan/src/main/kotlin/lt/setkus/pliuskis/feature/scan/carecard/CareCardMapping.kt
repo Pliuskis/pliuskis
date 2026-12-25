@@ -28,44 +28,59 @@ internal data class SafetyTileModel(
 private const val MAX_PARTIAL_GROUPS = 2
 
 internal fun safetyTileModel(safety: CareSafety): SafetyTileModel {
-    val levels = listOf(
-        SafetyGroup.CATS to safety.cats,
-        SafetyGroup.DOGS to safety.dogs,
-        SafetyGroup.CHILDREN to safety.children,
-    )
+    val levels =
+        listOf(
+            SafetyGroup.CATS to safety.cats,
+            SafetyGroup.DOGS to safety.dogs,
+            SafetyGroup.CHILDREN to safety.children,
+        )
+
     fun groupsWith(level: SafetyLevel) = levels.filter { it.second == level }.map { it.first }
     val toxic = groupsWith(SafetyLevel.TOXIC)
     val unknown = groupsWith(SafetyLevel.UNKNOWN)
     val safe = groupsWith(SafetyLevel.SAFE)
     val summary = safety.summary
-    val look = when (summary) {
-        SafetySummary.TOXIC, SafetySummary.UNKNOWN -> SafetyLook.WARNING
-        SafetySummary.SAFE -> SafetyLook.POSITIVE
-        SafetySummary.SAFE_FOR_PETS -> SafetyLook.NEUTRAL
-    }
-    val showSafe = summary in listOf(SafetySummary.TOXIC, SafetySummary.UNKNOWN) &&
-        safe.size in 1..MAX_PARTIAL_GROUPS
+    val look =
+        when (summary) {
+            SafetySummary.TOXIC, SafetySummary.UNKNOWN -> SafetyLook.WARNING
+            SafetySummary.SAFE -> SafetyLook.POSITIVE
+            SafetySummary.SAFE_FOR_PETS -> SafetyLook.NEUTRAL
+        }
+    val showSafe =
+        summary in listOf(SafetySummary.TOXIC, SafetySummary.UNKNOWN) &&
+            safe.size in 1..MAX_PARTIAL_GROUPS
     val showUnknown = summary == SafetySummary.TOXIC && unknown.size in 1..MAX_PARTIAL_GROUPS
     val showGenus = safety.appliesTo == SafetyScope.GENUS && unknown.size < levels.size
     return SafetyTileModel(look, summary, toxic, unknown, safe, showSafe, showUnknown, showGenus)
 }
 
 internal sealed interface AdviceNotice {
-    data class ForGenus(val latinName: String?) : AdviceNotice
+    data class ForGenus(
+        val latinName: String?,
+    ) : AdviceNotice
 
     data object General : AdviceNotice
 }
 
-internal fun adviceNotice(advice: CareAdvice, latinName: String?): AdviceNotice? = when (advice) {
-    CareAdvice.SPECIES -> null
-    CareAdvice.GENUS -> AdviceNotice.ForGenus(latinName)
-    CareAdvice.GENERAL -> AdviceNotice.General
-}
+internal fun adviceNotice(
+    advice: CareAdvice,
+    latinName: String?,
+): AdviceNotice? =
+    when (advice) {
+        CareAdvice.SPECIES -> null
+        CareAdvice.GENUS -> AdviceNotice.ForGenus(latinName)
+        CareAdvice.GENERAL -> AdviceNotice.General
+    }
 
 internal sealed interface DaysLine {
-    data class Seasonal(val summer: DayRange, val winter: DayRange) : DaysLine
+    data class Seasonal(
+        val summer: DayRange,
+        val winter: DayRange,
+    ) : DaysLine
 
-    data class AllYear(val range: DayRange) : DaysLine
+    data class AllYear(
+        val range: DayRange,
+    ) : DaysLine
 }
 
 internal fun daysLine(days: WaterDays?): DaysLine? {
@@ -81,7 +96,10 @@ private fun DayRange.isValid(): Boolean = min >= 1 && max >= min
 
 internal fun checkDepthShown(depthCm: Int?): Int? = depthCm?.takeIf { it >= 1 }
 
-internal data class SourceRowModel(val texts: List<String>, val url: String?)
+internal data class SourceRowModel(
+    val texts: List<String>,
+    val url: String?,
+)
 
 internal data class SourcesModel(
     val careLine: Int?,
@@ -92,18 +110,23 @@ internal data class SourcesModel(
 internal fun sourcesModel(card: CareCard): SourcesModel? {
     val careRows = card.sources.mapNotNull { sourceRow(it.title, it.publisher, it.url) }
     val safetyRow = card.safety.source?.let { sourceRow(it.title, it.publisher, it.url) }
-    val careLine = when {
-        careRows.isNotEmpty() && card.draftedByAi -> R.string.care_card_sources_ai
-        careRows.isNotEmpty() -> R.string.care_card_sources_plain
-        card.draftedByAi -> R.string.care_card_sources_ai_unavailable
-        card.advice != CareAdvice.GENERAL -> R.string.care_card_sources_plain_unavailable
-        else -> null
-    }
+    val careLine =
+        when {
+            careRows.isNotEmpty() && card.draftedByAi -> R.string.care_card_sources_ai
+            careRows.isNotEmpty() -> R.string.care_card_sources_plain
+            card.draftedByAi -> R.string.care_card_sources_ai_unavailable
+            card.advice != CareAdvice.GENERAL -> R.string.care_card_sources_plain_unavailable
+            else -> null
+        }
     val present = careLine != null || safetyRow != null
     return if (present) SourcesModel(careLine, careRows, safetyRow) else null
 }
 
-private fun sourceRow(title: String, publisher: String, url: String): SourceRowModel? {
+private fun sourceRow(
+    title: String,
+    publisher: String,
+    url: String,
+): SourceRowModel? {
     val texts = listOf(title, publisher).map { it.trim() }.filter { it.isNotEmpty() }
     return if (texts.isEmpty()) null else SourceRowModel(texts, url.trim().takeIf { it.isOpenableLink() })
 }

@@ -41,19 +41,24 @@ import platform.posix.memcpy
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class SecItemKeychainGateway : KeychainGateway {
-
-    override fun add(query: KeychainQuery, data: ByteArray, accessibility: KeychainAccessibility): Boolean {
-        val nsData = if (data.isEmpty()) {
-            NSData()
-        } else {
-            data.usePinned { NSData.create(bytes = it.addressOf(0), length = data.size.toULong()) }
-        }
+    override fun add(
+        query: KeychainQuery,
+        data: ByteArray,
+        accessibility: KeychainAccessibility,
+    ): Boolean {
+        val nsData =
+            if (data.isEmpty()) {
+                NSData()
+            } else {
+                data.usePinned { NSData.create(bytes = it.addressOf(0), length = data.size.toULong()) }
+            }
         val dataRef = CFBridgingRetain(nsData)
-        val status = withItemQuery(
-            query,
-            kSecValueData to dataRef,
-            kSecAttrAccessible to accessibilityValue(accessibility),
-        ) { SecItemAdd(it, null) }
+        val status =
+            withItemQuery(
+                query,
+                kSecValueData to dataRef,
+                kSecAttrAccessible to accessibilityValue(accessibility),
+            ) { SecItemAdd(it, null) }
         CFRelease(dataRef)
         if (status != errSecSuccess) {
             Logger.withTag(TAG).w { "Keychain write failed with status $status" }
@@ -65,22 +70,23 @@ internal class SecItemKeychainGateway : KeychainGateway {
         withItemQuery(query) { SecItemDelete(it) }
     }
 
-    override fun copyMatching(query: KeychainQuery): ByteArray? = withItemQuery(
-        query,
-        kSecReturnData to kCFBooleanTrue,
-        kSecMatchLimit to kSecMatchLimitOne,
-    ) { dictionary ->
-        memScoped {
-            val result = alloc<CFTypeRefVar>()
-            val status = SecItemCopyMatching(dictionary, result.ptr)
-            if (status != errSecSuccess && status != errSecItemNotFound) {
-                Logger.withTag(TAG).w { "Keychain read failed with status $status" }
+    override fun copyMatching(query: KeychainQuery): ByteArray? =
+        withItemQuery(
+            query,
+            kSecReturnData to kCFBooleanTrue,
+            kSecMatchLimit to kSecMatchLimitOne,
+        ) { dictionary ->
+            memScoped {
+                val result = alloc<CFTypeRefVar>()
+                val status = SecItemCopyMatching(dictionary, result.ptr)
+                if (status != errSecSuccess && status != errSecItemNotFound) {
+                    Logger.withTag(TAG).w { "Keychain read failed with status $status" }
+                }
+                (CFBridgingRelease(result.value) as? NSData)
+                    ?.takeIf { status == errSecSuccess }
+                    ?.toByteArray()
             }
-            (CFBridgingRelease(result.value) as? NSData)
-                ?.takeIf { status == errSecSuccess }
-                ?.toByteArray()
         }
-    }
 
     private fun accessibilityValue(accessibility: KeychainAccessibility): CFTypeRef? =
         when (accessibility) {
@@ -100,11 +106,12 @@ internal class SecItemKeychainGateway : KeychainGateway {
     ): T {
         val serviceRef = CFBridgingRetain(query.service)
         val account = CFBridgingRetain(query.account)
-        val attributes = listOf(
-            kSecClass to classValue(query.itemClass),
-            kSecAttrService to serviceRef,
-            kSecAttrAccount to account,
-        ) + extra
+        val attributes =
+            listOf(
+                kSecClass to classValue(query.itemClass),
+                kSecAttrService to serviceRef,
+                kSecAttrAccount to account,
+            ) + extra
         val dictionary = CFDictionaryCreateMutable(null, attributes.size.convert(), null, null)
         attributes.forEach { (key, value) -> CFDictionaryAddValue(dictionary, key, value) }
         val result = block(dictionary)

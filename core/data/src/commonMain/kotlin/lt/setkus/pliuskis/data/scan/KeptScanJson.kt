@@ -35,25 +35,28 @@ internal class KeptAnswerJson(
 )
 
 @OptIn(ExperimentalEncodingApi::class)
-internal fun KeptScan.toJson(): KeptScanJson = KeptScanJson(
-    id = id,
-    keptAtMillis = keptAtMillis,
-    photos = photos.map { Base64.encode(it) },
-    outcome = (state as? KeptScanState.Ready)?.outcome?.toJson(),
-)
+internal fun KeptScan.toJson(): KeptScanJson =
+    KeptScanJson(
+        id = id,
+        keptAtMillis = keptAtMillis,
+        photos = photos.map { Base64.encode(it) },
+        outcome = (state as? KeptScanState.Ready)?.outcome?.toJson(),
+    )
 
 @OptIn(ExperimentalEncodingApi::class)
-internal fun KeptScanJson.toKeptScan(): KeptScan = KeptScan(
-    id = id,
-    photos = photos.map { Base64.decode(it) },
-    keptAtMillis = keptAtMillis,
-    state = outcome?.let { KeptScanState.Ready(it.toOutcome()) } ?: KeptScanState.Waiting,
-)
+internal fun KeptScanJson.toKeptScan(): KeptScan =
+    KeptScan(
+        id = id,
+        photos = photos.map { Base64.decode(it) },
+        keptAtMillis = keptAtMillis,
+        state = outcome?.let { KeptScanState.Ready(it.toOutcome()) } ?: KeptScanState.Waiting,
+    )
 
-private fun KeptScanOutcome.toJson(): KeptOutcomeJson = when (this) {
-    is KeptScanOutcome.Failure -> KeptOutcomeJson(failure = reason)
-    is KeptScanOutcome.Answer -> KeptOutcomeJson(answer = result.toJson())
-}
+private fun KeptScanOutcome.toJson(): KeptOutcomeJson =
+    when (this) {
+        is KeptScanOutcome.Failure -> KeptOutcomeJson(failure = reason)
+        is KeptScanOutcome.Answer -> KeptOutcomeJson(answer = result.toJson())
+    }
 
 private fun KeptOutcomeJson.toOutcome(): KeptScanOutcome {
     val reason = failure
@@ -65,34 +68,38 @@ private fun KeptOutcomeJson.toOutcome(): KeptScanOutcome {
     }
 }
 
-private fun ScanResult.toJson(): KeptAnswerJson = when (this) {
-    is ScanResult.Identified -> KeptAnswerJson(
-        scanId = scanId,
-        provider = provider,
-        identified = true,
-        reranked = reranked,
-        candidates = candidates.map { it.toJson() },
-    )
-    is ScanResult.NoPlant -> KeptAnswerJson(scanId = scanId, provider = provider, identified = false)
-}
+private fun ScanResult.toJson(): KeptAnswerJson =
+    when (this) {
+        is ScanResult.Identified ->
+            KeptAnswerJson(
+                scanId = scanId,
+                provider = provider,
+                identified = true,
+                reranked = reranked,
+                candidates = candidates.map { it.toJson() },
+            )
+        is ScanResult.NoPlant -> KeptAnswerJson(scanId = scanId, provider = provider, identified = false)
+    }
 
-private fun KeptAnswerJson.toScanResult(): ScanResult = if (identified) {
-    ScanResult.Identified(
-        scanId = scanId,
-        provider = provider,
-        reranked = reranked,
-        candidates = candidates.map(CandidateJson::toScanCandidate),
-    )
-} else {
-    ScanResult.NoPlant(scanId = scanId, provider = provider)
-}
+private fun KeptAnswerJson.toScanResult(): ScanResult =
+    if (identified) {
+        ScanResult.Identified(
+            scanId = scanId,
+            provider = provider,
+            reranked = reranked,
+            candidates = candidates.map(CandidateJson::toScanCandidate),
+        )
+    } else {
+        ScanResult.NoPlant(scanId = scanId, provider = provider)
+    }
 
-private fun ScanCandidate.toJson(): CandidateJson = CandidateJson(
-    speciesId = speciesId,
-    latinName = latinName,
-    commonName = commonName,
-    otherCommonNames = otherCommonNames,
-    score = score,
-    gardenPlant = gardenPlant,
-    referencePhotos = referencePhotos,
-)
+private fun ScanCandidate.toJson(): CandidateJson =
+    CandidateJson(
+        speciesId = speciesId,
+        latinName = latinName,
+        commonName = commonName,
+        otherCommonNames = otherCommonNames,
+        score = score,
+        gardenPlant = gardenPlant,
+        referencePhotos = referencePhotos,
+    )

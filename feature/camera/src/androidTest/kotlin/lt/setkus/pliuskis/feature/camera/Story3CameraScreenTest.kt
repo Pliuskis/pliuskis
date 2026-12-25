@@ -58,7 +58,6 @@ private fun removePhoto(position: Int): String = "Remove photo $position"
 
 @RunWith(AndroidJUnit4::class)
 class Story3CameraScreenTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -66,10 +65,14 @@ class Story3CameraScreenTest {
     private val scanAttempts = ScanAttempts()
     private val identified: MutableList<List<ByteArray>> = CopyOnWriteArrayList()
 
-    private fun launch(camera: CameraCapture = FakeCameraCapture(), startingPhoto: Uri? = null) {
-        val owner = object : ActivityResultRegistryOwner {
-            override val activityResultRegistry: ActivityResultRegistry = registry
-        }
+    private fun launch(
+        camera: CameraCapture = FakeCameraCapture(),
+        startingPhoto: Uri? = null,
+    ) {
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry: ActivityResultRegistry = registry
+            }
         composeTestRule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
                 PliuskisTheme(darkTheme = false) {

@@ -19,25 +19,26 @@ private val READ_AT = Instant.fromEpochSeconds(1_795_111_368L)
  * Record with `./gradlew feature:control:recordPaparazziDebug`, verify with `verifyPaparazziDebug`.
  */
 class ControlScreenSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi()
 
-    private val thriving = DeviceStatus(
-        humidity = HumidityStatus.GOOD,
-        waterLevel = WaterLevelStatus.ENOUGH,
-        updatedAt = READ_AT,
-        soilMoisturePercent = 72,
-        waterLevelPercent = 100,
-    )
+    private val thriving =
+        DeviceStatus(
+            humidity = HumidityStatus.GOOD,
+            waterLevel = WaterLevelStatus.ENOUGH,
+            updatedAt = READ_AT,
+            soilMoisturePercent = 72,
+            waterLevelPercent = 100,
+        )
 
-    private val thirsty = DeviceStatus(
-        humidity = HumidityStatus.THIRSTY,
-        waterLevel = WaterLevelStatus.LOW,
-        updatedAt = READ_AT,
-        soilMoisturePercent = 30,
-        waterLevelPercent = 20,
-    )
+    private val thirsty =
+        DeviceStatus(
+            humidity = HumidityStatus.THIRSTY,
+            waterLevel = WaterLevelStatus.LOW,
+            updatedAt = READ_AT,
+            soilMoisturePercent = 30,
+            waterLevelPercent = 20,
+        )
 
     private fun snapshot(
         state: ControlUiState,
@@ -54,7 +55,7 @@ class ControlScreenSnapshotTest {
                         onBackClick = {},
                         onWaterButtonClick = {},
                         onRetry = {},
-                        updatedAtText = { "23:40" }
+                        updatedAtText = { "23:40" },
                     )
                 }
             }

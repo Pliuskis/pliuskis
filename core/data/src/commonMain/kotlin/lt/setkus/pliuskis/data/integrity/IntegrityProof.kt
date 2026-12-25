@@ -3,7 +3,11 @@ package lt.setkus.pliuskis.data.integrity
 interface IntegrityBackend {
     suspend fun fetchChallenge(): String
 
-    suspend fun submitAttestation(keyId: String, challenge: String, attestation: String)
+    suspend fun submitAttestation(
+        keyId: String,
+        challenge: String,
+        attestation: String,
+    )
 }
 
 fun interface IntegrityProof {
@@ -27,4 +31,6 @@ fun interface IntegrityProof {
     }
 }
 
-class IntegrityKeyInvalidException(message: String) : Exception(message)
+class IntegrityKeyInvalidException(
+    message: String,
+) : Exception(message)

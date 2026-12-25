@@ -29,10 +29,11 @@ internal class Story3CareCardRobot(
         rule.waitForIdle()
     }
 
-    fun isProgressShown(): Boolean = rule
-        .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
-        .fetchSemanticsNodes()
-        .isNotEmpty()
+    fun isProgressShown(): Boolean =
+        rule
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .fetchSemanticsNodes()
+            .isNotEmpty()
 
     fun assertNoProgressIndicator() {
         assertTrue("A progress indicator is on screen", !isProgressShown())
