@@ -1,5 +1,5 @@
 # Care card: ask for a card, keep it, show it offline
-**Last verified**: 2026-12-25 (PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
+**Last verified**: 2026-12-25 (plius_114_watering_dates STORY-1 / PLIUS-114, the watering dates; PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
 **Scope**: the shared Kotlin logic behind a plant's care card on Android and iOS (the request, the copies on the phone,
 the states and the safety summary) and the Android care card screen. The iOS app still opens the care card placeholder
 (PLIUS-103; see [plant-identification.md](plant-identification.md)).
@@ -76,6 +76,21 @@ chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and pa
   `Story3CareCard*Test` and `Story3OpenCareCardTest` (opening from the scan flow, Back, retry, kept copy, recreation,
   scroll position) in `androidTest`; Paparazzi `Story1CareCard*SnapshotTest` and `Story2CareCard*SnapshotTest`; in `app`
   `Story3DebugCareCardEntryTest` (Debug entry). The existing `Story7*` and `Story3*` scan tests wait for the real card.
+
+## Watering dates (`core/domain`, package `watering`)
+`nextWatering(water, lastWatered, spot)` works out the next watering date for both apps. `water` is the card's
+`WaterAdvice`, `lastWatered` a calendar date (`LocalDate`), `spot` a `PlantSpot` (light, warmth, pot size, drainage hole;
+each also has `UNKNOWN`).
+- **Season**: a last-watering date from 1 April to 30 September uses the summer range, otherwise the winter range.
+- **Interval**: the three answers each count 0 (drier: bright, warm, small), 1 (middle or unknown) or 2 (wetter: low, cool,
+  large). The interval is `min + round((max - min) * sum / 6)`, so it is always inside the season's range, brightest +
+  warmest + smallest gives `min`, dimmest + coolest + largest gives `max`, and a drier answer is never later.
+- **Drainage**: `NO` adds `WateringWarning.NO_DRAINAGE` and never changes the date.
+- **Check depth**: the card's `checkDepthCm` when it is 1 or more, otherwise 3.
+- **No sourced range**: no water advice, no `days`, or a season range with `min < 1` or `max < min` gives
+  `NoSourcedRange` and no date; the other season still works.
+- The result holds meanings, not display text. There is no Swift API for it yet (`shared` exports only `core:presentation`).
+- Tests: `Story1Watering*Test` in `core/domain/src/commonTest`.
 
 ## Key files
 - `core/domain/.../core/carecard/`: `CareCard`, `CareSafety`, `CareCardRepository`, `OpenCareCardUseCase`
