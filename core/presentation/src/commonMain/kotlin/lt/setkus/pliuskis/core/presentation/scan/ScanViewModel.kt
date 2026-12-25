@@ -143,15 +143,17 @@ class ScanViewModel internal constructor(
         viewModelScope.launch { keptScans.takeReady { true }?.let { show(it) } }
     }
 
-    fun confirm(): CareCardTarget? = (_state.value as? ScanState.Identified)?.let { identified ->
-        identified.candidate.toCareCardTarget(basicCareOnly = identified.gardenPlant)
-    }
+    fun confirm(): CareCardTarget? =
+        (_state.value as? ScanState.Identified)?.let { identified ->
+            identified.candidate.toCareCardTarget(basicCareOnly = identified.gardenPlant)
+        }
 
-    fun choose(speciesId: String): CareCardTarget? = (_state.value as? ScanState.LowConfidence)
-        ?.options
-        ?.firstOrNull { it.candidate.speciesId == speciesId }
-        ?.candidate
-        ?.toCareCardTarget(basicCareOnly = false)
+    fun choose(speciesId: String): CareCardTarget? =
+        (_state.value as? ScanState.LowConfidence)
+            ?.options
+            ?.firstOrNull { it.candidate.speciesId == speciesId }
+            ?.candidate
+            ?.toCareCardTarget(basicCareOnly = false)
 
     private fun show(state: ScanState) {
         resetReport()
@@ -166,64 +168,80 @@ class ScanViewModel internal constructor(
     private fun buildReport(correction: ReportedPlant?): WrongPlantReport? {
         val keepPhotos = _wrongPlantReport.value.keepPhotos
         return when (val current = _state.value) {
-            is ScanState.Identified -> WrongPlantReport(
-                scanId = current.scanId,
-                provider = current.provider,
-                suggestions = listOf(current.candidate.toReportedPlant()),
-                correction = correction,
-                keepPhotos = keepPhotos,
-                photos = current.photos,
-            )
-            is ScanState.LowConfidence -> WrongPlantReport(
-                scanId = current.scanId,
-                provider = current.provider,
-                suggestions = current.options.map { it.candidate.toReportedPlant() },
-                correction = correction,
-                keepPhotos = keepPhotos,
-                photos = current.photos,
-            )
+            is ScanState.Identified ->
+                WrongPlantReport(
+                    scanId = current.scanId,
+                    provider = current.provider,
+                    suggestions = listOf(current.candidate.toReportedPlant()),
+                    correction = correction,
+                    keepPhotos = keepPhotos,
+                    photos = current.photos,
+                )
+            is ScanState.LowConfidence ->
+                WrongPlantReport(
+                    scanId = current.scanId,
+                    provider = current.provider,
+                    suggestions = current.options.map { it.candidate.toReportedPlant() },
+                    correction = correction,
+                    keepPhotos = keepPhotos,
+                    photos = current.photos,
+                )
             else -> null
         }
     }
 
     private suspend fun deliver(report: WrongPlantReport): Boolean =
-        reportQueue.withLock { sendReportUseCase(report).first().isRight() }
+        reportQueue.withLock {
+            sendReportUseCase(report).first().isRight()
+        }
 
     private fun start(photos: List<ByteArray>) {
         resetReport()
         scanJob?.cancel()
         val token = Any()
         attempt = token
-        val request = ScanRequest(
-            photos = photos,
-            onPhotosSent = { viewModelScope.launch { if (attempt === token) _state.update { it.afterPhotosSent() } } },
-        )
-        scanJob = viewModelScope.launch {
-            val ended = if (connectivity.isOnline.first()) {
-                _state.value = ScanState.Analysing(photos, ScanSteps.UPLOADING, slow = false)
-                val slowTimer = launch {
-                    delay(SLOW_AFTER_MILLIS)
-                    _state.update { it.markedSlow() }
+        val request =
+            ScanRequest(
+                photos = photos,
+                onPhotosSent = {
+                    viewModelScope.launch {
+                        if (attempt ===
+                            token
+                        ) {
+                            _state.update { it.afterPhotosSent() }
+                        }
+                    }
+                },
+            )
+        scanJob =
+            viewModelScope.launch {
+                val ended =
+                    if (connectivity.isOnline.first()) {
+                        _state.value = ScanState.Analysing(photos, ScanSteps.UPLOADING, slow = false)
+                        val slowTimer =
+                            launch {
+                                delay(SLOW_AFTER_MILLIS)
+                                _state.update { it.markedSlow() }
+                            }
+                        val result = identifyPlantUseCase(request).first()
+                        slowTimer.cancel()
+                        result.fold(
+                            ifLeft = { failure ->
+                                val variant = failure.keptVariant()
+                                variant?.let { keptScans.keep(photos, it, clock) } ?: failureState(photos, failure)
+                            },
+                            ifRight = { answer -> resultState(photos, answer) },
+                        )
+                    } else {
+                        keptScans.keep(photos, KeptVariant.OFFLINE, clock)
+                    }
+                if (ended is ScanState.Identified || ended is ScanState.LowConfidence) {
+                    _state.value = ScanState.Analysing(photos, ScanSteps.CHECKING_CARE, slow = false)
+                    delay(checkingCareMillis)
                 }
-                val result = identifyPlantUseCase(request).first()
-                slowTimer.cancel()
-                result.fold(
-                    ifLeft = { failure ->
-                        val variant = failure.keptVariant()
-                        variant?.let { keptScans.keep(photos, it, clock) } ?: failureState(photos, failure)
-                    },
-                    ifRight = { answer -> resultState(photos, answer) },
-                )
-            } else {
-                keptScans.keep(photos, KeptVariant.OFFLINE, clock)
+                show(ended)
+                scanAttempts.record(ended.outcome())
             }
-            if (ended is ScanState.Identified || ended is ScanState.LowConfidence) {
-                _state.value = ScanState.Analysing(photos, ScanSteps.CHECKING_CARE, slow = false)
-                delay(checkingCareMillis)
-            }
-            show(ended)
-            scanAttempts.record(ended.outcome())
-        }
     }
 }
 
@@ -238,67 +256,80 @@ fun newScanViewModel(
     clock: ScanClock,
     sendWrongPlantReport: SendWrongPlantReportUseCase,
     checkingCareMillis: Long = CHECKING_CARE_MILLIS,
-): ScanViewModel = ScanViewModel(
-    identifyPlant,
-    scanAttempts,
-    keptScans,
-    connectivity,
-    clock,
-    sendWrongPlantReport,
-    checkingCareMillis,
-)
+): ScanViewModel =
+    ScanViewModel(
+        identifyPlant,
+        scanAttempts,
+        keptScans,
+        connectivity,
+        clock,
+        sendWrongPlantReport,
+        checkingCareMillis,
+    )
 
-private fun ScanState.afterPhotosSent(): ScanState = (this as? ScanState.Analysing)
-    ?.takeIf { it.steps == ScanSteps.UPLOADING }
-    ?.let { ScanState.Analysing(it.photos, ScanSteps.FINDING_MATCHES, it.slow) }
-    ?: this
+private fun ScanState.afterPhotosSent(): ScanState =
+    (this as? ScanState.Analysing)
+        ?.takeIf { it.steps == ScanSteps.UPLOADING }
+        ?.let { ScanState.Analysing(it.photos, ScanSteps.FINDING_MATCHES, it.slow) }
+        ?: this
 
 private fun ScanState.markedSlow(): ScanState =
     (this as? ScanState.Analysing)?.let { ScanState.Analysing(it.photos, it.steps, slow = true) } ?: this
 
-private fun ScanState.outcome(): ScanAttemptOutcome = when (this) {
-    is ScanState.NoPlantFound -> ScanAttemptOutcome.NO_PLANT_FOUND
-    is ScanState.Error -> ScanAttemptOutcome.FAILED
-    is ScanState.Kept -> ScanAttemptOutcome.OFFLINE
-    else -> ScanAttemptOutcome.IDENTIFIED
-}
+private fun ScanState.outcome(): ScanAttemptOutcome =
+    when (this) {
+        is ScanState.NoPlantFound -> ScanAttemptOutcome.NO_PLANT_FOUND
+        is ScanState.Error -> ScanAttemptOutcome.FAILED
+        is ScanState.Kept -> ScanAttemptOutcome.OFFLINE
+        else -> ScanAttemptOutcome.IDENTIFIED
+    }
 
-internal fun resultState(photos: List<ByteArray>, result: ScanResult): ScanState {
+internal fun resultState(
+    photos: List<ByteArray>,
+    result: ScanResult,
+): ScanState {
     val first = (result as? ScanResult.Identified)?.candidates?.firstOrNull()
     val candidates = (result as? ScanResult.Identified)?.candidates.orEmpty()
     return when {
         first == null -> ScanState.NoPlantFound(photos, photos.first())
-        ConfidenceBand.of(first.score) == ConfidenceBand.VERY_LIKELY -> ScanState.Identified(
-            photos = photos,
-            userPhoto = photos.first(),
-            candidate = first,
-            band = ConfidenceBand.VERY_LIKELY,
-            gardenPlant = first.gardenPlant,
-            scanId = result.scanId,
-            provider = result.provider,
-        )
-        else -> ScanState.LowConfidence(
-            photos = photos,
-            userPhoto = photos.first(),
-            options = candidates.take(MAX_OPTIONS).map { ScanOption(it, ConfidenceBand.of(it.score)) },
-            scanId = result.scanId,
-            provider = result.provider,
-        )
+        ConfidenceBand.of(first.score) == ConfidenceBand.VERY_LIKELY ->
+            ScanState.Identified(
+                photos = photos,
+                userPhoto = photos.first(),
+                candidate = first,
+                band = ConfidenceBand.VERY_LIKELY,
+                gardenPlant = first.gardenPlant,
+                scanId = result.scanId,
+                provider = result.provider,
+            )
+        else ->
+            ScanState.LowConfidence(
+                photos = photos,
+                userPhoto = photos.first(),
+                options = candidates.take(MAX_OPTIONS).map { ScanOption(it, ConfidenceBand.of(it.score)) },
+                scanId = result.scanId,
+                provider = result.provider,
+            )
     }
 }
 
-private fun failureState(photos: List<ByteArray>, failure: Throwable): ScanState = when (failure) {
-    is PhotoTooLargeException -> ScanState.Error(photos, ScanError.PHOTO_TOO_LARGE)
-    is UnsupportedPhotoException -> ScanState.Error(photos, ScanError.UNSUPPORTED_PHOTO)
-    is AppNotGenuineException -> ScanState.Error(photos, ScanError.UNAVAILABLE_ON_DEVICE)
-    else -> ScanState.Error(photos, ScanError.FAILED)
-}
+private fun failureState(
+    photos: List<ByteArray>,
+    failure: Throwable,
+): ScanState =
+    when (failure) {
+        is PhotoTooLargeException -> ScanState.Error(photos, ScanError.PHOTO_TOO_LARGE)
+        is UnsupportedPhotoException -> ScanState.Error(photos, ScanError.UNSUPPORTED_PHOTO)
+        is AppNotGenuineException -> ScanState.Error(photos, ScanError.UNAVAILABLE_ON_DEVICE)
+        else -> ScanState.Error(photos, ScanError.FAILED)
+    }
 
-private fun ScanCandidate.toCareCardTarget(basicCareOnly: Boolean): CareCardTarget = CareCardTarget(
-    speciesId = speciesId,
-    commonName = commonName,
-    latinName = latinName,
-    basicCareOnly = basicCareOnly,
-)
+private fun ScanCandidate.toCareCardTarget(basicCareOnly: Boolean): CareCardTarget =
+    CareCardTarget(
+        speciesId = speciesId,
+        commonName = commonName,
+        latinName = latinName,
+        basicCareOnly = basicCareOnly,
+    )
 
 private fun ScanCandidate.toReportedPlant(): ReportedPlant = ReportedPlant(speciesId, latinName)

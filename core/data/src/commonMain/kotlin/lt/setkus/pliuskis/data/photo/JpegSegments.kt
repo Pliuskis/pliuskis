@@ -16,7 +16,6 @@ private val APP_MARKERS = MARKER_APP0..MARKER_APP15
 private val KEPT_APP_MARKERS = setOf(MARKER_APP0, MARKER_APP2, MARKER_APP14)
 
 internal object JpegSegments {
-
     fun withoutMetadata(jpeg: ByteArray): ByteArray? {
         val kept = mutableListOf(0 until MARKER_SIZE)
         var offset = MARKER_SIZE
@@ -50,11 +49,12 @@ internal object JpegSegments {
 
     private fun ByteArray.segmentEnd(offset: Int): Int? {
         val lengthAt = offset + MARKER_SIZE
-        val length = if (lengthAt + LENGTH_SIZE <= size) {
-            (unsigned(lengthAt) shl BITS_PER_BYTE) or unsigned(lengthAt + 1)
-        } else {
-            0
-        }
+        val length =
+            if (lengthAt + LENGTH_SIZE <= size) {
+                (unsigned(lengthAt) shl BITS_PER_BYTE) or unsigned(lengthAt + 1)
+            } else {
+                0
+            }
         val end = lengthAt + length
         return end.takeIf { length >= LENGTH_SIZE && it <= size }
     }

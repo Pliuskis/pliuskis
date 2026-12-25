@@ -23,10 +23,10 @@ class DeleteAccountUseCase(
     private val appleAuthorization: AppleAuthorization,
     private val appleTokenRevoker: AppleTokenRevoker,
 ) : BaseUseCase<Unit, Unit> {
-
-    override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> = flow {
-        emit(Either.catch { deleteAccount() })
-    }
+    override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> =
+        flow {
+            emit(Either.catch { deleteAccount() })
+        }
 
     private suspend fun deleteAccount() {
         val stored = checkNotNull(tokenStore.observe().first()) { "No signed-in user to delete" }

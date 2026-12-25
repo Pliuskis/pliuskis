@@ -27,17 +27,24 @@ private const val FLASH_OFF_PATH =
 
 private const val OPEN_IN_FULL_PATH = "M21,11V3h-8l3.29,3.29l-10,10L3,13v8h8l-3.29,-3.29l10,-10L21,11z"
 
-private fun icon(name: String, build: ImageVector.Builder.() -> Unit): ImageVector =
-    ImageVector.Builder(
-        name = name,
-        defaultWidth = VIEWPORT.dp,
-        defaultHeight = VIEWPORT.dp,
-        viewportWidth = VIEWPORT,
-        viewportHeight = VIEWPORT,
-    ).apply(build).build()
+private fun icon(
+    name: String,
+    build: ImageVector.Builder.() -> Unit,
+): ImageVector =
+    ImageVector
+        .Builder(
+            name = name,
+            defaultWidth = VIEWPORT.dp,
+            defaultHeight = VIEWPORT.dp,
+            viewportWidth = VIEWPORT,
+            viewportHeight = VIEWPORT,
+        ).apply(build)
+        .build()
 
-private fun filledIcon(name: String, pathData: String): ImageVector =
-    icon(name) { addPath(pathData = addPathNodes(pathData), fill = SolidColor(Color.Black)) }
+private fun filledIcon(
+    name: String,
+    pathData: String,
+): ImageVector = icon(name) { addPath(pathData = addPathNodes(pathData), fill = SolidColor(Color.Black)) }
 
 internal object CameraIcons {
     val FlashOn: ImageVector by lazy { filledIcon("Camera.FlashOn", FLASH_ON_PATH) }

@@ -25,7 +25,6 @@ private const val WAIT_MILLIS = 5_000L
 
 @RunWith(AndroidJUnit4::class)
 class Story3WrongPlantCorrectionTest {
-
     @get:Rule
     val koinRule = Story3SearchKoinRule()
 
@@ -45,12 +44,17 @@ class Story3WrongPlantCorrectionTest {
         harness.waitForText(SEARCH_HELP_TEXT)
     }
 
-    private fun typeAndChoose(query: String, heading: String, latinName: String) {
+    private fun typeAndChoose(
+        query: String,
+        heading: String,
+        latinName: String,
+    ) {
         composeTestRule.onNode(hasSetTextAction()).performTextInput(query)
         composeTestRule.waitForIdle()
-        val row = hasClickAction() and (
-            hasContentDescription("$heading, $latinName") or (hasText(heading) and hasText(latinName))
-        )
+        val row =
+            hasClickAction() and (
+                hasContentDescription("$heading, $latinName") or (hasText(heading) and hasText(latinName))
+            )
         composeTestRule.waitUntil(WAIT_MILLIS) { composeTestRule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onAllNodes(row).onFirst().performClick()
         composeTestRule.waitForIdle()

@@ -17,22 +17,23 @@ import lt.setkus.pliuskis.core.systemstate.RequestSystemStateUseCase
 import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 import org.koin.dsl.module
 
-val coreModule = module {
-    factory { RequestSystemStateUseCase(get()) }
-    factory { ConnectUseCase(get()) }
-    factory { ObserveReconnectsUseCase(get()) }
-    factory { ObserveDevicesUseCase(get()) }
-    factory { GetSystemStatusUseUseCase(get()) }
-    factory { ExecuteWaterCommandUseCase(get()) }
+val coreModule =
+    module {
+        factory { RequestSystemStateUseCase(get()) }
+        factory { ConnectUseCase(get()) }
+        factory { ObserveReconnectsUseCase(get()) }
+        factory { ObserveDevicesUseCase(get()) }
+        factory { GetSystemStatusUseUseCase(get()) }
+        factory { ExecuteWaterCommandUseCase(get()) }
 
-    factory { RestoreSessionUseCase(get(), get()) }
-    factory { ObserveSessionUseCase(get()) }
-    factory { SignInUseCase(get(), get()) }
-    factory { SignOutUseCase(get(), get()) }
-    factory { DeleteAccountUseCase(get(), get(), get(), get()) }
+        factory { RestoreSessionUseCase(get(), get()) }
+        factory { ObserveSessionUseCase(get()) }
+        factory { SignInUseCase(get(), get()) }
+        factory { SignOutUseCase(get(), get()) }
+        factory { DeleteAccountUseCase(get(), get(), get(), get()) }
 
-    factory { IdentifyPlantUseCase(get()) }
-    factory { SearchPlantsByNameUseCase(get()) }
-    factory { SendWrongPlantReportUseCase(get()) }
-    factory { OpenCareCardUseCase(get(), get()) }
-}
+        factory { IdentifyPlantUseCase(get()) }
+        factory { SearchPlantsByNameUseCase(get()) }
+        factory { SendWrongPlantReportUseCase(get()) }
+        factory { OpenCareCardUseCase(get(), get()) }
+    }

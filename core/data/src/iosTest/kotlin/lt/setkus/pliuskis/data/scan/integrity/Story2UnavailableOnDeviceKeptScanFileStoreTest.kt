@@ -10,17 +10,18 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 
-class Story2UnavailableOnDeviceKeptScanFileStoreTest : FunSpec({
-    test("testStory2_theFileStoreReadsTheUnavailableOnDeviceFailureBackUnchangedFromANewInstance") {
-        runTest {
-            val folder = NSTemporaryDirectory() + "kept-scans-unavailable-" + NSUUID().UUIDString
-            NSFileManager.defaultManager.createDirectoryAtPath(folder, true, null, null)
-            try {
-                FileKeptScanStore(folder)
-                    .checkUnavailableOnDeviceFailureSurvivesANewInstance { FileKeptScanStore(folder) }
-            } finally {
-                NSFileManager.defaultManager.removeItemAtPath(folder, null)
+class Story2UnavailableOnDeviceKeptScanFileStoreTest :
+    FunSpec({
+        test("testStory2_theFileStoreReadsTheUnavailableOnDeviceFailureBackUnchangedFromANewInstance") {
+            runTest {
+                val folder = NSTemporaryDirectory() + "kept-scans-unavailable-" + NSUUID().UUIDString
+                NSFileManager.defaultManager.createDirectoryAtPath(folder, true, null, null)
+                try {
+                    FileKeptScanStore(folder)
+                        .checkUnavailableOnDeviceFailureSurvivesANewInstance { FileKeptScanStore(folder) }
+                } finally {
+                    NSFileManager.defaultManager.removeItemAtPath(folder, null)
+                }
             }
         }
-    }
-})
+    })

@@ -32,7 +32,7 @@ typealias DeviceDetailPane = @Composable (
     deviceId: String,
     deviceName: String,
     showBack: Boolean,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) -> Unit
 
 /**
@@ -53,7 +53,7 @@ internal fun DevicesListDetailRoute(
         onRetry = viewModel::retry,
         detailPane = detailPane,
         modifier = modifier,
-        topBarActions = topBarActions
+        topBarActions = topBarActions,
     )
 }
 
@@ -73,13 +73,15 @@ internal fun DevicesListDetail(
     initialSelectedId: String? = null,
     topBarActions: @Composable RowScope.() -> Unit = {},
 ) {
-    val navigator = rememberListDetailPaneScaffoldNavigator(
-        scaffoldDirective = scaffoldDirective,
-        initialDestinationHistory = listOfNotNull(
-            ThreePaneScaffoldDestinationItem<String>(ListDetailPaneScaffoldRole.List),
-            initialSelectedId?.let { ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.Detail, it) }
+    val navigator =
+        rememberListDetailPaneScaffoldNavigator(
+            scaffoldDirective = scaffoldDirective,
+            initialDestinationHistory =
+                listOfNotNull(
+                    ThreePaneScaffoldDestinationItem<String>(ListDetailPaneScaffoldRole.List),
+                    initialSelectedId?.let { ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.Detail, it) },
+                ),
         )
-    )
     val listVisible = navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
     val detailVisible = navigator.scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded
     val twoPane = listVisible && detailVisible
@@ -99,7 +101,7 @@ internal fun DevicesListDetail(
                     onRetry = onRetry,
                     selectedDeviceId = selectedId,
                     twoPane = twoPane,
-                    topBarActions = topBarActions
+                    topBarActions = topBarActions,
                 )
             }
         },
@@ -112,12 +114,12 @@ internal fun DevicesListDetail(
                         selectedId,
                         devices.nameOf(selectedId),
                         !listVisible,
-                        { scope.launch { navigator.navigateBack() } }
+                        { scope.launch { navigator.navigateBack() } },
                     )
                 }
             }
         },
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -127,10 +129,14 @@ private fun NoDeviceSelected() {
     InfoScreen(
         icon = PliuskisIcons.Plant,
         title = stringResource(id = R.string.devices_choose_title),
-        message = stringResource(id = R.string.devices_choose_message)
+        message = stringResource(id = R.string.devices_choose_message),
     )
 }
 
 /** The device's name from the list, or empty while the list is still loading (e.g. right after process death). */
 private fun DevicesListScreenState.nameOf(deviceId: String): String =
-    (this as? DevicesListScreenState.Success)?.devices?.firstOrNull { it.id == deviceId }?.name.orEmpty()
+    (this as? DevicesListScreenState.Success)
+        ?.devices
+        ?.firstOrNull { it.id == deviceId }
+        ?.name
+        .orEmpty()

@@ -21,7 +21,9 @@ import com.hivemq.client.mqtt.mqtt3.message.unsubscribe.Mqtt3UnsubscribeBuilder
 private const val NOT_USED = "not used by the connect tests of this fake"
 
 /** Fake CONNACK that carries only a return code. */
-class FakeMqtt3ConnAck(private val returnCode: Mqtt3ConnAckReturnCode) : Mqtt3ConnAck {
+class FakeMqtt3ConnAck(
+    private val returnCode: Mqtt3ConnAckReturnCode,
+) : Mqtt3ConnAck {
     override fun getReturnCode(): Mqtt3ConnAckReturnCode = returnCode
 
     override fun isSessionPresent(): Boolean = false

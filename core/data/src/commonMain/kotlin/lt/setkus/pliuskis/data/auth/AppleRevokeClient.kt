@@ -5,7 +5,9 @@ package lt.setkus.pliuskis.data.auth
  * issued to, so the app tells the revoke endpoint which one: the iOS app's native sheet gives codes of the App ID
  * (bundle ID), Android's browser flow codes of the stack's Services ID.
  */
-internal enum class AppleRevokeClient(val wireName: String) {
+internal enum class AppleRevokeClient(
+    val wireName: String,
+) {
     /** The iOS app's App ID (the native Sign in with Apple sheet). */
     APP_ID("app_id"),
 

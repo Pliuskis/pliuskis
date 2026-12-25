@@ -48,33 +48,35 @@ internal suspend fun withAppAttestGraph(
     backend.clock.epochSeconds = epochSecondsNow()
     val tokenStore = InMemoryTokenStore(initialTokens)
     val authenticator = StaticAuthenticator()
-    val iosModule = if (service != null && keyStore != null) {
-        iosDataModuleWith(
-            transport = FakeMqttTransport(),
-            pathSource = FakeNetworkPathSource(),
-            awsIot = null,
-            scanEngine = backend.engine,
-            appAttestService = service,
-            appAttestKeyStore = keyStore,
-        )
-    } else {
-        iosDataModuleWith(
-            transport = FakeMqttTransport(),
-            pathSource = FakeNetworkPathSource(),
-            awsIot = null,
-            scanEngine = backend.engine,
-        )
-    }
-    val app = koinApplication {
-        modules(
-            module { single { testScanApiSettings() } },
-            iosModule,
-            module {
-                single<TokenStore> { tokenStore }
-                single<Authenticator> { authenticator }
-            },
-        )
-    }
+    val iosModule =
+        if (service != null && keyStore != null) {
+            iosDataModuleWith(
+                transport = FakeMqttTransport(),
+                pathSource = FakeNetworkPathSource(),
+                awsIot = null,
+                scanEngine = backend.engine,
+                appAttestService = service,
+                appAttestKeyStore = keyStore,
+            )
+        } else {
+            iosDataModuleWith(
+                transport = FakeMqttTransport(),
+                pathSource = FakeNetworkPathSource(),
+                awsIot = null,
+                scanEngine = backend.engine,
+            )
+        }
+    val app =
+        koinApplication {
+            modules(
+                module { single { testScanApiSettings() } },
+                iosModule,
+                module {
+                    single<TokenStore> { tokenStore }
+                    single<Authenticator> { authenticator }
+                },
+            )
+        }
     try {
         block(AppAttestGraph(app.koin, tokenStore, authenticator))
     } finally {

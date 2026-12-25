@@ -13,8 +13,8 @@ class SignInUseCase(
     private val authenticator: Authenticator,
     private val tokenStore: TokenStore,
 ) : BaseUseCase<AuthProvider, Unit> {
-
-    override fun invoke(param: AuthProvider): Flow<Either<Throwable, Unit>> = flow {
-        emit(Either.catch { tokenStore.save(authenticator.signIn(param)) })
-    }
+    override fun invoke(param: AuthProvider): Flow<Either<Throwable, Unit>> =
+        flow {
+            emit(Either.catch { tokenStore.save(authenticator.signIn(param)) })
+        }
 }

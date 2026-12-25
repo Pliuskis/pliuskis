@@ -28,103 +28,109 @@ private fun ProgressHarness.finishWithFailure(failure: Throwable) {
     settle()
 }
 
-class Story1ScanProgressCameraOutcomesTest : FunSpec({
-    test("testStory1_identifiedRecordsOneIdentifiedOutcomeAndClearsTheCamera") {
-        runProgressTest { harness ->
-            harness.scanAttempts.record(ScanAttemptOutcome.FAILED)
-            val camera = harness.openCamera(PHOTO_1, PHOTO_2)
-            val before = harness.scanAttempts.state.value
-
-            harness.finishWith(confidentFixture())
-
-            harness.state.shouldBeInstanceOf<ScanState.Identified>()
-            harness.scanAttempts.state.value shouldBe
-                ScanAttemptsState(failedInARow = 0, tipsWaiting = false, photoClears = before.photoClears + 1)
-            camera.photos.shouldBeEmpty()
-        }
-    }
-
-    test("testStory1_lowConfidenceRecordsOneIdentifiedOutcome") {
-        runProgressTest { harness ->
-            harness.scanAttempts.record(ScanAttemptOutcome.FAILED)
-            val before = harness.scanAttempts.state.value
-
-            harness.finishWith(lowConfidenceFixture())
-
-            harness.state.shouldBeInstanceOf<ScanState.LowConfidence>()
-            harness.scanAttempts.state.value shouldBe
-                ScanAttemptsState(failedInARow = 0, tipsWaiting = false, photoClears = before.photoClears + 1)
-        }
-    }
-
-    test("testStory1_noPlantFoundRecordsOneNoPlantFoundOutcome") {
-        runProgressTest { harness ->
-            harness.finishWith(noPlantFixture())
-
-            harness.state.shouldBeInstanceOf<ScanState.NoPlantFound>()
-            harness.scanAttempts.state.value shouldBe ScanAttemptsState(failedInARow = 1, photoClears = 1)
-        }
-    }
-
-    test("testStory1_everyErrorReasonRecordsOneFailedOutcome") {
-        val failures = mapOf(
-            ScanError.PHOTO_TOO_LARGE to PhotoTooLargeException(),
-            ScanError.UNSUPPORTED_PHOTO to UnsupportedPhotoException(),
-            ScanError.FAILED to IllegalStateException("boom"),
-        )
-        failures.forEach { (reason, failure) ->
+class Story1ScanProgressCameraOutcomesTest :
+    FunSpec({
+        test("testStory1_identifiedRecordsOneIdentifiedOutcomeAndClearsTheCamera") {
             runProgressTest { harness ->
-                harness.finishWithFailure(failure)
+                harness.scanAttempts.record(ScanAttemptOutcome.FAILED)
+                val camera = harness.openCamera(PHOTO_1, PHOTO_2)
+                val before = harness.scanAttempts.state.value
 
-                harness.state.shouldBeInstanceOf<ScanState.Error>().reason shouldBe reason
+                harness.finishWith(confidentFixture())
+
+                harness.state.shouldBeInstanceOf<ScanState.Identified>()
+                harness.scanAttempts.state.value shouldBe
+                    ScanAttemptsState(failedInARow = 0, tipsWaiting = false, photoClears = before.photoClears + 1)
+                camera.photos.shouldBeEmpty()
+            }
+        }
+
+        test("testStory1_lowConfidenceRecordsOneIdentifiedOutcome") {
+            runProgressTest { harness ->
+                harness.scanAttempts.record(ScanAttemptOutcome.FAILED)
+                val before = harness.scanAttempts.state.value
+
+                harness.finishWith(lowConfidenceFixture())
+
+                harness.state.shouldBeInstanceOf<ScanState.LowConfidence>()
+                harness.scanAttempts.state.value shouldBe
+                    ScanAttemptsState(failedInARow = 0, tipsWaiting = false, photoClears = before.photoClears + 1)
+            }
+        }
+
+        test("testStory1_noPlantFoundRecordsOneNoPlantFoundOutcome") {
+            runProgressTest { harness ->
+                harness.finishWith(noPlantFixture())
+
+                harness.state.shouldBeInstanceOf<ScanState.NoPlantFound>()
                 harness.scanAttempts.state.value shouldBe ScanAttemptsState(failedInARow = 1, photoClears = 1)
             }
         }
-    }
 
-    test("testStory1_queuedOfflineRecordsOfflineSoTheCameraKeepsItsPhotosAndTheFailedCountIsUntouched") {
-        runProgressTest { harness ->
-            val camera = harness.openCamera(PHOTO_1, PHOTO_2)
+        test("testStory1_everyErrorReasonRecordsOneFailedOutcome") {
+            val failures =
+                mapOf(
+                    ScanError.PHOTO_TOO_LARGE to PhotoTooLargeException(),
+                    ScanError.UNSUPPORTED_PHOTO to UnsupportedPhotoException(),
+                    ScanError.FAILED to IllegalStateException("boom"),
+                )
+            failures.forEach { (reason, failure) ->
+                runProgressTest { harness ->
+                    harness.finishWithFailure(failure)
 
-            harness.finishWithFailure(ScanNetworkException())
-
-            harness.state.shouldBeInstanceOf<ScanState.Kept>()
-            camera.photos shouldBe PHOTOS.contents()
-            harness.scanAttempts.state.value shouldBe ScanAttemptsState()
+                    harness.state.shouldBeInstanceOf<ScanState.Error>().reason shouldBe reason
+                    harness.scanAttempts.state.value shouldBe ScanAttemptsState(failedInARow = 1, photoClears = 1)
+                }
+            }
         }
-    }
 
-    test("testStory1_twoScansEndingInNoPlantFoundShowTheCameraTips") {
-        runProgressTest { harness ->
-            val camera = harness.openCamera(PHOTO_1, PHOTO_2)
+        test("testStory1_queuedOfflineRecordsOfflineSoTheCameraKeepsItsPhotosAndTheFailedCountIsUntouched") {
+            runProgressTest { harness ->
+                val camera = harness.openCamera(PHOTO_1, PHOTO_2)
 
-            harness.finishWith(noPlantFixture())
+                harness.finishWithFailure(ScanNetworkException())
 
-            camera.state.tipsVisible shouldBe false
-
-            harness.finishWith(noPlantFixture())
-
-            camera.state.tipsVisible shouldBe true
+                harness.state.shouldBeInstanceOf<ScanState.Kept>()
+                camera.photos shouldBe PHOTOS.contents()
+                harness.scanAttempts.state.value shouldBe ScanAttemptsState()
+            }
         }
-    }
 
-    test("testStory1_retryFromFailedErrorThatEndsInNoPlantFoundRecordsOneMoreOutcome") {
-        runProgressTest { harness ->
-            val camera = harness.openCamera(PHOTO_1, PHOTO_2)
-            harness.finishWithFailure(IllegalStateException("boom"))
-            harness.state.shouldBeInstanceOf<ScanState.Error>().reason shouldBe ScanError.FAILED
-            harness.scanAttempts.state.value shouldBe ScanAttemptsState(failedInARow = 1, photoClears = 1)
+        test("testStory1_twoScansEndingInNoPlantFoundShowTheCameraTips") {
+            runProgressTest { harness ->
+                val camera = harness.openCamera(PHOTO_1, PHOTO_2)
 
-            harness.retry()
-            harness.repository.requests.size shouldBe 2
-            harness.repository.requests.last().sent()
-            harness.repository.requests.last().answer(noPlantFixture())
-            harness.settle()
+                harness.finishWith(noPlantFixture())
 
-            harness.state.shouldBeInstanceOf<ScanState.NoPlantFound>()
-            harness.scanAttempts.state.value shouldBe
-                ScanAttemptsState(failedInARow = 2, tipsWaiting = true, photoClears = 2)
-            camera.state.tipsVisible shouldBe true
+                camera.state.tipsVisible shouldBe false
+
+                harness.finishWith(noPlantFixture())
+
+                camera.state.tipsVisible shouldBe true
+            }
         }
-    }
-})
+
+        test("testStory1_retryFromFailedErrorThatEndsInNoPlantFoundRecordsOneMoreOutcome") {
+            runProgressTest { harness ->
+                val camera = harness.openCamera(PHOTO_1, PHOTO_2)
+                harness.finishWithFailure(IllegalStateException("boom"))
+                harness.state.shouldBeInstanceOf<ScanState.Error>().reason shouldBe ScanError.FAILED
+                harness.scanAttempts.state.value shouldBe ScanAttemptsState(failedInARow = 1, photoClears = 1)
+
+                harness.retry()
+                harness.repository.requests.size shouldBe 2
+                harness.repository.requests
+                    .last()
+                    .sent()
+                harness.repository.requests
+                    .last()
+                    .answer(noPlantFixture())
+                harness.settle()
+
+                harness.state.shouldBeInstanceOf<ScanState.NoPlantFound>()
+                harness.scanAttempts.state.value shouldBe
+                    ScanAttemptsState(failedInARow = 2, tipsWaiting = true, photoClears = 2)
+                camera.state.tipsVisible shouldBe true
+            }
+        }
+    })

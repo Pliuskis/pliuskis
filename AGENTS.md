@@ -311,7 +311,9 @@ Kotlin.
 
 ### Code Quality
 
-Convention plugin `pliuskis.code.quality` applies Detekt and Ktlint to all modules. Kotlin style follows the official Kotlin code style (`kotlin.code.style=official` in `gradle.properties`).
+Convention plugin `pliuskis.code.quality` applies Detekt and Ktlint to all modules. Ktlint checks the `.kt` sources of
+every source set (Android modules included) and the `.kts` scripts, but nothing under `build/`; `.editorconfig` lets
+`@Composable` functions start with a capital letter. Kotlin style follows the official Kotlin code style (`kotlin.code.style=official` in `gradle.properties`).
 
 ## Related repos
 

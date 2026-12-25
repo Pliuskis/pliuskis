@@ -20,19 +20,19 @@ private const val DEVICE_ID_SEGMENT = 1
  * (`online`/`offline`, the latter also set by the broker as the device's Last Will).
  */
 class SubscribeDeviceTopics(
-    private val manager: IotManager
+    private val manager: IotManager,
 ) : DeviceSubscribable {
-
     private val log = Logger.withTag("SubscribeDeviceTopics")
 
-    override fun subscribeDevices(): Flow<DeviceEvent> = merge(
-        events(INFO_TOPIC_FILTER, DeviceEvent::Info),
-        events(AVAILABILITY_TOPIC_FILTER, DeviceEvent::Availability)
-    )
+    override fun subscribeDevices(): Flow<DeviceEvent> =
+        merge(
+            events(INFO_TOPIC_FILTER, DeviceEvent::Info),
+            events(AVAILABILITY_TOPIC_FILTER, DeviceEvent::Availability),
+        )
 
     private fun events(
         topicFilter: String,
-        toEvent: (deviceId: String, payload: String) -> DeviceEvent
+        toEvent: (deviceId: String, payload: String) -> DeviceEvent,
     ): Flow<DeviceEvent> =
         manager.subscribe(topicFilter).mapNotNull { message ->
             deviceIdOf(message.topic)?.let { deviceId -> toEvent(deviceId, message.payload) }
@@ -40,9 +40,10 @@ class SubscribeDeviceTopics(
 
     private fun deviceIdOf(topic: String): String? {
         val segments = topic.split("/")
-        val deviceId = segments
-            .getOrNull(DEVICE_ID_SEGMENT)
-            ?.takeIf { segments.size == TOPIC_SEGMENT_COUNT && it.isNotEmpty() }
+        val deviceId =
+            segments
+                .getOrNull(DEVICE_ID_SEGMENT)
+                ?.takeIf { segments.size == TOPIC_SEGMENT_COUNT && it.isNotEmpty() }
         if (deviceId == null) {
             log.w("Ignoring message on malformed device topic: $topic")
         }

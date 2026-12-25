@@ -45,37 +45,44 @@ private const val MAX_POLLS = 500
 
 private const val POLL_MILLIS = 20L
 
-private val keptSettings = MqttSettings(
-    clientId = "story2keptscan",
-    host = "localhost",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val keptSettings =
+    MqttSettings(
+        clientId = "story2keptscan",
+        host = "localhost",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 private val KEPT_PHOTO_ONE = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1)
 private val KEPT_PHOTO_TWO = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 2)
 
-private val KEPT_MONSTERA = ScanCandidate(
-    speciesId = "monstera-deliciosa",
-    latinName = "Monstera deliciosa",
-    commonName = "Monstera",
-    otherCommonNames = emptyList(),
-    score = 0.90,
-    gardenPlant = false,
-    referencePhotos = listOf("https://example.invalid/m1.jpg"),
-)
+private val KEPT_MONSTERA =
+    ScanCandidate(
+        speciesId = "monstera-deliciosa",
+        latinName = "Monstera deliciosa",
+        commonName = "Monstera",
+        otherCommonNames = emptyList(),
+        score = 0.90,
+        gardenPlant = false,
+        referencePhotos = listOf("https://example.invalid/m1.jpg"),
+    )
 
-private fun answer(scanId: String): ScanResult = ScanResult.Identified(
-    scanId = scanId,
-    provider = IdentificationProvider.PLANT_ID,
-    reranked = false,
-    candidates = listOf(KEPT_MONSTERA),
-)
+private fun answer(scanId: String): ScanResult =
+    ScanResult.Identified(
+        scanId = scanId,
+        provider = IdentificationProvider.PLANT_ID,
+        reranked = false,
+        candidates = listOf(KEPT_MONSTERA),
+    )
 
 private class KeptNoBrokerTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         listener?.onDisconnected()
     }
 
@@ -85,7 +92,10 @@ private class KeptNoBrokerTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 private class MemoryKeptScanStore : KeptScanStore {
@@ -93,14 +103,20 @@ private class MemoryKeptScanStore : KeptScanStore {
 
     private var counter = 0
 
-    override suspend fun add(photos: List<ByteArray>, keptAtMillis: Long): KeptScan {
+    override suspend fun add(
+        photos: List<ByteArray>,
+        keptAtMillis: Long,
+    ): KeptScan {
         counter += 1
         return KeptScan("kept-$counter", photos, keptAtMillis, KeptScanState.Waiting).also { entries += it }
     }
 
     override suspend fun all(): List<KeptScan> = entries.sortedBy { it.keptAtMillis }
 
-    override suspend fun markReady(id: String, outcome: KeptScanOutcome) {
+    override suspend fun markReady(
+        id: String,
+        outcome: KeptScanOutcome,
+    ) {
         val index = entries.indexOfFirst { it.id == id }
         if (index >= 0) entries[index] = entries[index].copy(state = KeptScanState.Ready(outcome))
     }
@@ -110,7 +126,9 @@ private class MemoryKeptScanStore : KeptScanStore {
     }
 }
 
-private class SwitchConnectivity(online: Boolean) : ScanConnectivity {
+private class SwitchConnectivity(
+    online: Boolean,
+) : ScanConnectivity {
     override val isOnline: Flow<Boolean> = MutableStateFlow(online)
 }
 
@@ -122,10 +140,15 @@ private class AnnouncedScans : ScanReadyAnnouncer {
     }
 }
 
-private class AnsweringRepository(private val result: ScanResult) : ScanRepository {
+private class AnsweringRepository(
+    private val result: ScanResult,
+) : ScanRepository {
     val requests = CompletableDeferred<List<ByteArray>>()
 
-    override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult {
+    override suspend fun identify(
+        photos: List<ByteArray>,
+        onPhotosSent: () -> Unit,
+    ): ScanResult {
         requests.complete(photos)
         onPhotosSent()
         return result
@@ -135,10 +158,11 @@ private class AnsweringRepository(private val result: ScanResult) : ScanReposito
 private class KeptSharedHarness {
     private val viewModels = ViewModelStore()
 
-    fun scanViewModel(): ScanViewModel = ViewModelProvider.create(
-        viewModels,
-        viewModelFactory { addInitializer(ScanViewModel::class) { createScanViewModel() } },
-    )[ScanViewModel::class]
+    fun scanViewModel(): ScanViewModel =
+        ViewModelProvider.create(
+            viewModels,
+            viewModelFactory { addInitializer(ScanViewModel::class) { createScanViewModel() } },
+        )[ScanViewModel::class]
 
     fun clear() = viewModels.clear()
 }
@@ -178,58 +202,69 @@ private fun runWithSharedKept(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story2KeptScanSharedApiTest : FunSpec({
-    test("testStory2_swiftReadsTheKeptScanStateWithVariantPhotoCountAndFirstPhoto") {
-        runWithSharedKept(MemoryKeptScanStore(), online = false) { harness ->
-            val viewModel = harness.scanViewModel()
+class Story2KeptScanSharedApiTest :
+    FunSpec({
+        test("testStory2_swiftReadsTheKeptScanStateWithVariantPhotoCountAndFirstPhoto") {
+            runWithSharedKept(MemoryKeptScanStore(), online = false) { harness ->
+                val viewModel = harness.scanViewModel()
 
-            viewModel.scan(listOf(KEPT_PHOTO_ONE, KEPT_PHOTO_TWO))
-            testScheduler.advanceUntilIdle()
-
-            val kept = viewModel.state.value.shouldBeInstanceOf<ScanState.Kept>()
-            kept.variant shouldBe KeptVariant.OFFLINE
-            kept.photoCount shouldBe 2
-            kept.firstPhoto.toList() shouldBe KEPT_PHOTO_ONE.toList()
-        }
-    }
-
-    test("testStory2_swiftGetsTheOldestUnopenedReadyResultAsAScanViewModelInItsResultState") {
-        val store = MemoryKeptScanStore()
-        runWithSharedKept(store, online = false) {
-            val older = store.add(listOf(KEPT_PHOTO_ONE), 1_000)
-            store.markReady(older.id, KeptScanOutcome.Answer(answer("older")))
-            val newer = store.add(listOf(KEPT_PHOTO_TWO), 2_000)
-            store.markReady(newer.id, KeptScanOutcome.Answer(answer("newer")))
-
-            val first = createOldestReadyScanViewModel()
-            testScheduler.advanceUntilIdle()
-            val byId = createReadyScanViewModel(newer.id)
-            testScheduler.advanceUntilIdle()
-
-            first.state.value.shouldBeInstanceOf<ScanState.Identified>().userPhoto.toList() shouldBe
-                KEPT_PHOTO_ONE.toList()
-            byId.state.value.shouldBeInstanceOf<ScanState.Identified>().userPhoto.toList() shouldBe
-                KEPT_PHOTO_TWO.toList()
-        }
-    }
-
-    test("testStory2_swiftStartsTheSendingAndAWaitingScanBecomesReadyAndIsAnnouncedOnce") {
-        val store = MemoryKeptScanStore()
-        val announcer = AnnouncedScans()
-        runWithSharedKept(store, online = true, announcer = announcer) {
-            val waiting = store.add(listOf(KEPT_PHOTO_ONE, KEPT_PHOTO_TWO), 1_000)
-
-            startKeptScanSending()
-            var attempts = 0
-            while (announcer.ids.isEmpty() && attempts < MAX_POLLS) {
+                viewModel.scan(listOf(KEPT_PHOTO_ONE, KEPT_PHOTO_TWO))
                 testScheduler.advanceUntilIdle()
-                withContext(Dispatchers.Default) { delay(POLL_MILLIS) }
-                attempts += 1
-            }
-            testScheduler.advanceUntilIdle()
 
-            announcer.ids shouldBe listOf(waiting.id)
-            store.all().single().state.shouldBeInstanceOf<KeptScanState.Ready>()
+                val kept = viewModel.state.value.shouldBeInstanceOf<ScanState.Kept>()
+                kept.variant shouldBe KeptVariant.OFFLINE
+                kept.photoCount shouldBe 2
+                kept.firstPhoto.toList() shouldBe KEPT_PHOTO_ONE.toList()
+            }
         }
-    }
-})
+
+        test("testStory2_swiftGetsTheOldestUnopenedReadyResultAsAScanViewModelInItsResultState") {
+            val store = MemoryKeptScanStore()
+            runWithSharedKept(store, online = false) {
+                val older = store.add(listOf(KEPT_PHOTO_ONE), 1_000)
+                store.markReady(older.id, KeptScanOutcome.Answer(answer("older")))
+                val newer = store.add(listOf(KEPT_PHOTO_TWO), 2_000)
+                store.markReady(newer.id, KeptScanOutcome.Answer(answer("newer")))
+
+                val first = createOldestReadyScanViewModel()
+                testScheduler.advanceUntilIdle()
+                val byId = createReadyScanViewModel(newer.id)
+                testScheduler.advanceUntilIdle()
+
+                first.state.value
+                    .shouldBeInstanceOf<ScanState.Identified>()
+                    .userPhoto
+                    .toList() shouldBe
+                    KEPT_PHOTO_ONE.toList()
+                byId.state.value
+                    .shouldBeInstanceOf<ScanState.Identified>()
+                    .userPhoto
+                    .toList() shouldBe
+                    KEPT_PHOTO_TWO.toList()
+            }
+        }
+
+        test("testStory2_swiftStartsTheSendingAndAWaitingScanBecomesReadyAndIsAnnouncedOnce") {
+            val store = MemoryKeptScanStore()
+            val announcer = AnnouncedScans()
+            runWithSharedKept(store, online = true, announcer = announcer) {
+                val waiting = store.add(listOf(KEPT_PHOTO_ONE, KEPT_PHOTO_TWO), 1_000)
+
+                startKeptScanSending()
+                var attempts = 0
+                while (announcer.ids.isEmpty() && attempts < MAX_POLLS) {
+                    testScheduler.advanceUntilIdle()
+                    withContext(Dispatchers.Default) { delay(POLL_MILLIS) }
+                    attempts += 1
+                }
+                testScheduler.advanceUntilIdle()
+
+                announcer.ids shouldBe listOf(waiting.id)
+                store
+                    .all()
+                    .single()
+                    .state
+                    .shouldBeInstanceOf<KeptScanState.Ready>()
+            }
+        }
+    })

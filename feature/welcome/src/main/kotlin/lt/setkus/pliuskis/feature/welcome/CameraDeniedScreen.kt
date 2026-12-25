@@ -27,22 +27,23 @@ internal fun CameraDeniedScreen(
             PrimaryAction(
                 text = stringResource(R.string.choose_from_gallery),
                 onClick = onChooseFromGallery,
-                icon = PliuskisIcons.Gallery
+                icon = PliuskisIcons.Gallery,
             )
             OutlinedButton(
                 onClick = onOpenSettings,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = PrimaryButtonHeight)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = PrimaryButtonHeight),
             ) {
                 Text(text = stringResource(R.string.open_settings), style = MaterialTheme.typography.titleMedium)
             }
-        }
+        },
     ) {
         IconBadge(
             icon = PliuskisIcons.CameraOff,
             container = MaterialTheme.colorScheme.surfaceContainerHighest,
-            onContainer = MaterialTheme.colorScheme.onSurfaceVariant
+            onContainer = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(Spacing.lg))
         StepTitle(text = stringResource(R.string.camera_denied_title))

@@ -14,16 +14,17 @@ internal class AppAttestWarmUp(
     private var job: Job? = null
 
     fun start() {
-        job = scope.launch {
-            var signedIn = false
-            tokenStore.observe().collect { tokens ->
-                val nowSignedIn = tokens != null
-                if (nowSignedIn && !signedIn) {
-                    scope.launch { runCatching { repository().prepareIntegrity() } }
+        job =
+            scope.launch {
+                var signedIn = false
+                tokenStore.observe().collect { tokens ->
+                    val nowSignedIn = tokens != null
+                    if (nowSignedIn && !signedIn) {
+                        scope.launch { runCatching { repository().prepareIntegrity() } }
+                    }
+                    signedIn = nowSignedIn
                 }
-                signedIn = nowSignedIn
             }
-        }
     }
 
     fun stop() {

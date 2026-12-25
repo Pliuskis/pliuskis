@@ -37,61 +37,69 @@ import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import kotlin.coroutines.cancellation.CancellationException
 
-internal val sharedViewModelModule = module {
-    factory {
-        DevicesViewModel(
-            connect = get(),
-            observeDevices = get(),
-            mapper = ::fromDomainModel,
-        )
+internal val sharedViewModelModule =
+    module {
+        factory {
+            DevicesViewModel(
+                connect = get(),
+                observeDevices = get(),
+                mapper = ::fromDomainModel,
+            )
+        }
+        factory { params ->
+            val connectUseCase: ConnectUseCase = get()
+            newControlViewModel(
+                deviceId = params.get(),
+                connect = { connectUseCase(Unit).first() },
+                systemStatusUseCase = get(),
+                getSystemStatusUseUseCase = get(),
+                executeCommandUseCase = get(),
+                observeReconnects = get(),
+                mapper = DeviceStatusMapper(),
+            )
+        }
+        factory { NetworkStatusViewModel(connectivity = get()) }
+        factory { newSignInViewModel(signIn = get()) }
+        factory {
+            newSessionViewModel(
+                restoreSession = get(),
+                observeSession = get(),
+                signOut = get(),
+                deleteAccount = get(),
+            )
+        }
+        factory {
+            newScanViewModel(
+                identifyPlant = get(),
+                scanAttempts = get(),
+                keptScans = get(),
+                connectivity = get(),
+                clock = get(),
+                sendWrongPlantReport = get(),
+            )
+        }
+        factory { newPlantSearchViewModel(search = get<SearchPlantsByNameUseCase>()) }
+        factory { params ->
+            newCareCardViewModel(
+                target = params.get(),
+                openCareCard = get<OpenCareCardUseCase>(),
+                connectivity = get(),
+            )
+        }
     }
-    factory { params ->
-        val connectUseCase: ConnectUseCase = get()
-        newControlViewModel(
-            deviceId = params.get(),
-            connect = { connectUseCase(Unit).first() },
-            systemStatusUseCase = get(),
-            getSystemStatusUseUseCase = get(),
-            executeCommandUseCase = get(),
-            observeReconnects = get(),
-            mapper = DeviceStatusMapper(),
-        )
-    }
-    factory { NetworkStatusViewModel(connectivity = get()) }
-    factory { newSignInViewModel(signIn = get()) }
-    factory {
-        newSessionViewModel(
-            restoreSession = get(),
-            observeSession = get(),
-            signOut = get(),
-            deleteAccount = get(),
-        )
-    }
-    factory {
-        newScanViewModel(
-            identifyPlant = get(),
-            scanAttempts = get(),
-            keptScans = get(),
-            connectivity = get(),
-            clock = get(),
-            sendWrongPlantReport = get(),
-        )
-    }
-    factory { newPlantSearchViewModel(search = get<SearchPlantsByNameUseCase>()) }
-    factory { params ->
-        newCareCardViewModel(
-            target = params.get(),
-            openCareCard = get<OpenCareCardUseCase>(),
-            connectivity = get(),
-        )
-    }
-}
 
-fun initShared(settings: MqttSettings, transport: MqttTransport) {
+fun initShared(
+    settings: MqttSettings,
+    transport: MqttTransport,
+) {
     startShared(settings, transport, awsIot = null)
 }
 
-fun initSharedOverAwsIot(settings: MqttSettings, transport: MqttTransport, tokenPlacement: SecurityTokenPlacement) {
+fun initSharedOverAwsIot(
+    settings: MqttSettings,
+    transport: MqttTransport,
+    tokenPlacement: SecurityTokenPlacement,
+) {
     startShared(settings, transport, awsIotSettingsFromInfoPlist(tokenPlacement))
 }
 
@@ -101,7 +109,11 @@ fun signedAwsIotWebSocketUrl(): String {
     return credentials?.signedUrlNow() ?: throw StaleAwsCredentialsException()
 }
 
-private fun startShared(settings: MqttSettings, transport: MqttTransport, awsIot: AwsIotSettings?) {
+private fun startShared(
+    settings: MqttSettings,
+    transport: MqttTransport,
+    awsIot: AwsIotSettings?,
+) {
     if (KoinPlatform.getKoinOrNull() == null) {
         startKoin {
             modules(
@@ -125,8 +137,7 @@ private fun startShared(settings: MqttSettings, transport: MqttTransport, awsIot
 
 fun createDevicesViewModel(): DevicesViewModel = KoinPlatform.getKoin().get()
 
-fun createControlViewModel(deviceId: String): ControlViewModel =
-    KoinPlatform.getKoin().get { parametersOf(deviceId) }
+fun createControlViewModel(deviceId: String): ControlViewModel = KoinPlatform.getKoin().get { parametersOf(deviceId) }
 
 fun createNetworkStatusViewModel(): NetworkStatusViewModel = KoinPlatform.getKoin().get()
 
@@ -139,4 +150,6 @@ fun createScanViewModel(): ScanViewModel = KoinPlatform.getKoin().get()
 fun createPlantSearchViewModel(): PlantSearchViewModel = KoinPlatform.getKoin().get()
 
 fun createCareCardViewModel(target: CareCardTarget): CareCardViewModel =
-    KoinPlatform.getKoin().get { parametersOf(target) }
+    KoinPlatform.getKoin().get {
+        parametersOf(target)
+    }

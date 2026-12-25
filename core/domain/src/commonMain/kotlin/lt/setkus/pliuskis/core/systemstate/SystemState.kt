@@ -11,5 +11,5 @@ data class SystemState(
     // Wire format {"epochSeconds", "nanosecondsOfSecond"}.
     // kotlinx-datetime 0.7 dropped its serializer; kotlinx.serialization now ships it for kotlin.time.Instant.
     @Serializable(with = InstantComponentSerializer::class)
-    val timestamp: Instant
+    val timestamp: Instant,
 )

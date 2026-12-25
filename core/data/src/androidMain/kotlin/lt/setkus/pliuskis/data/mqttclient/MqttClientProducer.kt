@@ -11,7 +11,8 @@ import com.hivemq.client.mqtt.mqtt3.Mqtt3Client
  */
 fun createMqttClient(settings: MqttSettings): Mqtt3Client {
     require(settings.tlsMode == TlsMode.NONE) { "TlsMode.WEBSOCKET_SIGV4 is connected by AwsIotMqttClientManager" }
-    return MqttClient.builder()
+    return MqttClient
+        .builder()
         .identifier(settings.clientId)
         .serverHost(settings.host)
         .serverPort(settings.port)

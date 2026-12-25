@@ -13,19 +13,22 @@ import kotlinx.serialization.encoding.Encoder
 data class DeviceDomainModel(
     val name: String,
     val deviceId: String,
-    val type: DeviceType
+    val type: DeviceType,
 )
 
 @Serializable(with = DeviceTypeSerializer::class)
 enum class DeviceType {
     @SerialName("plant")
     PLANT,
-    UNKNOWN;
+    UNKNOWN,
+    ;
+
     val serialName: String
-        get() = when (this) {
-            PLANT -> "plant"
-            UNKNOWN -> "unknown"
-        }
+        get() =
+            when (this) {
+                PLANT -> "plant"
+                UNKNOWN -> "unknown"
+            }
 }
 
 object DeviceTypeSerializer : KSerializer<DeviceType> {
@@ -39,7 +42,10 @@ object DeviceTypeSerializer : KSerializer<DeviceType> {
         } ?: DeviceType.UNKNOWN
     }
 
-    override fun serialize(encoder: Encoder, value: DeviceType) {
+    override fun serialize(
+        encoder: Encoder,
+        value: DeviceType,
+    ) {
         encoder.encodeString(value.serialName)
     }
 }

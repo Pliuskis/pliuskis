@@ -24,7 +24,11 @@ interface MqttTransport {
      * Opens the connection: CONNECT with a clean session. Reports [MqttTransportListener.onConnecting] first. Turns
      * the automatic reconnect on again after a [disconnect].
      */
-    fun connect(host: String, port: Int, clientId: String)
+    fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    )
 
     /**
      * Closes the connection (or stops the attempt) and turns the automatic reconnect off until the next [connect]:
@@ -45,7 +49,10 @@ interface MqttTransport {
      * may still never reach the broker: CocoaMQTT also queues while disconnected and drops the queue on a clean-session
      * reconnect, so only the PUBACK says the broker took it.
      */
-    fun publish(topic: String, payload: NSData): Int
+    fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int
 }
 
 /** What the [MqttTransport] reports to Kotlin. CocoaMQTT calls it on the main queue. */
@@ -69,7 +76,10 @@ interface MqttTransportListener {
     fun onConnectionRefused()
 
     /** A PUBLISH arrived on [topic]; [payload] holds its raw bytes. */
-    fun onMessage(topic: String, payload: NSData)
+    fun onMessage(
+        topic: String,
+        payload: NSData,
+    )
 
     /** The broker answered PUBACK for the message that [MqttTransport.publish] returned [messageId] for. */
     fun onPublishAcknowledged(messageId: Int)

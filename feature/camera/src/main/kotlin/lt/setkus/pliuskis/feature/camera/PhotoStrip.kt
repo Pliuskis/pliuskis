@@ -46,11 +46,15 @@ private val DashStroke = 1.5.dp
 private const val THUMBNAIL_MIN_PIXELS = 256
 
 @Composable
-internal fun PhotoStrip(photos: List<ByteArray>, capacity: Int, onRemovePhoto: (Int) -> Unit) {
+internal fun PhotoStrip(
+    photos: List<ByteArray>,
+    capacity: Int,
+    onRemovePhoto: (Int) -> Unit,
+) {
     Row(
         modifier = Modifier.padding(top = Spacing.xs, end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         repeat(capacity) { index ->
             val photo = photos.getOrNull(index)
@@ -64,47 +68,54 @@ internal fun PhotoStrip(photos: List<ByteArray>, capacity: Int, onRemovePhoto: (
         Text(
             text = stringResource(R.string.camera_photo_counter, photos.size, capacity),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
 @Composable
-private fun Thumbnail(photo: ByteArray, position: Int, onRemove: (Int) -> Unit) {
+private fun Thumbnail(
+    photo: ByteArray,
+    position: Int,
+    onRemove: (Int) -> Unit,
+) {
     val bitmap = remember(photo) { decodeThumbnail(photo) }
     Box(modifier = Modifier.size(ThumbnailSize)) {
         Box(
-            modifier = Modifier
-                .size(ThumbnailSize)
-                .clip(RoundedCornerShape(ThumbnailCorner))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            modifier =
+                Modifier
+                    .size(ThumbnailSize)
+                    .clip(RoundedCornerShape(ThumbnailCorner))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(ThumbnailSize)
+                    modifier = Modifier.size(ThumbnailSize),
                 )
             }
         }
         IconButton(
             onClick = { onRemove(position) },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = RemoveOffset, y = -RemoveOffset)
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = RemoveOffset, y = -RemoveOffset),
         ) {
             Box(
-                modifier = Modifier
-                    .size(RemoveBadgeSize)
-                    .background(Color.White, CircleShape),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier
+                        .size(RemoveBadgeSize)
+                        .background(Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(R.string.camera_remove_photo, position),
                     tint = Color.Black,
-                    modifier = Modifier.size(RemoveIconSize)
+                    modifier = Modifier.size(RemoveIconSize),
                 )
             }
         }
@@ -115,14 +126,15 @@ private fun Thumbnail(photo: ByteArray, position: Int, onRemove: (Int) -> Unit) 
 private fun EmptySlot() {
     val color = MaterialTheme.colorScheme.outline
     Box(
-        modifier = Modifier
-            .size(ThumbnailSize)
-            .drawBehind {
-                val dash = DashLength.toPx()
-                val dashes = PathEffect.dashPathEffect(floatArrayOf(dash, dash))
-                val outline = Stroke(width = DashStroke.toPx(), pathEffect = dashes)
-                drawRoundRect(color = color, cornerRadius = CornerRadius(ThumbnailCorner.toPx()), style = outline)
-            }
+        modifier =
+            Modifier
+                .size(ThumbnailSize)
+                .drawBehind {
+                    val dash = DashLength.toPx()
+                    val dashes = PathEffect.dashPathEffect(floatArrayOf(dash, dash))
+                    val outline = Stroke(width = DashStroke.toPx(), pathEffect = dashes)
+                    drawRoundRect(color = color, cornerRadius = CornerRadius(ThumbnailCorner.toPx()), style = outline)
+                },
     )
 }
 

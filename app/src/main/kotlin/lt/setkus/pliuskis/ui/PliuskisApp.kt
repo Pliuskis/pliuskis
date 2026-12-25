@@ -64,10 +64,11 @@ fun PliuskisApp(
         val isOffline by appState.isOffline.collectAsStateWithLifecycle()
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .semantics { testTagsAsResourceId = true }
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .semantics { testTagsAsResourceId = true }
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 AnimatedVisibility(visible = isOffline, enter = expandVertically(), exit = shrinkVertically()) {
@@ -92,9 +93,9 @@ fun PliuskisApp(
                             AccountMenu(
                                 onSignOut = sessionViewModel::signOut,
                                 onDeleteAccount = sessionViewModel::requestAccountDeletion,
-                                onMyDevices = if (withMyDevices) appState::openMyDevices else null
+                                onMyDevices = if (withMyDevices) appState::openMyDevices else null,
                             )
-                        }
+                        },
                     )
                     ScreenForSession(appState = appState, session = session)
                     ReadyScanOpener(appState = appState, opening = readyScanOpening)
@@ -102,21 +103,25 @@ fun PliuskisApp(
             }
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
             )
         }
         AccountDeletionDialog(
             state = accountDeletion,
             onConfirm = sessionViewModel::confirmAccountDeletion,
-            onCancel = sessionViewModel::cancelAccountDeletion
+            onCancel = sessionViewModel::cancelAccountDeletion,
         )
     }
 }
 
 @Composable
-private fun ScreenForSession(appState: PliuskisAppState, session: SessionState) {
+private fun ScreenForSession(
+    appState: PliuskisAppState,
+    session: SessionState,
+) {
     val context = LocalContext.current
     var shownDestination by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(session) {
