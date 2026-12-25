@@ -36,7 +36,11 @@ class CareCardViewModel internal constructor(
     init {
         check()
         viewModelScope.launch {
-            connectivity.isOnline.distinctUntilChanged().drop(1).filter { it }.collect { onBackOnline() }
+            connectivity.isOnline
+                .distinctUntilChanged()
+                .drop(1)
+                .filter { it }
+                .collect { onBackOnline() }
         }
     }
 
@@ -51,13 +55,14 @@ class CareCardViewModel internal constructor(
     private fun isChecking(): Boolean = checkJob?.isActive == true
 
     private fun check() {
-        checkJob = viewModelScope.launch {
-            do {
-                backOnlineDuringCheck = false
-                _state.update { it.whileChecking() }
-                openCareCard(target.speciesId).collect { result -> _state.update { it.after(result) } }
-            } while (backOnlineDuringCheck && _state.value.canCheckAgain())
-        }
+        checkJob =
+            viewModelScope.launch {
+                do {
+                    backOnlineDuringCheck = false
+                    _state.update { it.whileChecking() }
+                    openCareCard(target.speciesId).collect { result -> _state.update { it.after(result) } }
+                } while (backOnlineDuringCheck && _state.value.canCheckAgain())
+            }
     }
 }
 
@@ -69,29 +74,33 @@ fun newCareCardViewModel(
     connectivity: ScanConnectivity,
 ): CareCardViewModel = CareCardViewModel(target, openCareCard, connectivity)
 
-private fun CareCardState.canCheckAgain(): Boolean = when (this) {
-    CareCardState.Loading -> false
-    is CareCardState.Content -> freshness == CardFreshness.OFFLINE || freshness == CardFreshness.NOT_CHECKED
-    is CareCardState.Error -> true
-}
+private fun CareCardState.canCheckAgain(): Boolean =
+    when (this) {
+        CareCardState.Loading -> false
+        is CareCardState.Content -> freshness == CardFreshness.OFFLINE || freshness == CardFreshness.NOT_CHECKED
+        is CareCardState.Error -> true
+    }
 
-private fun CareCardState.whileChecking(): CareCardState = when (this) {
-    is CareCardState.Content -> copy(freshness = CardFreshness.CHECKING)
-    else -> CareCardState.Loading
-}
+private fun CareCardState.whileChecking(): CareCardState =
+    when (this) {
+        is CareCardState.Content -> copy(freshness = CardFreshness.CHECKING)
+        else -> CareCardState.Loading
+    }
 
-private fun CareCardState.after(result: Either<Throwable, CareCardUpdate>): CareCardState = result.fold(
-    ifLeft = { failure -> afterFailure(offline = failure is CareCardNetworkException) },
-    ifRight = { update ->
-        CareCardState.Content(
-            card = update.card,
-            freshness = if (update.current) CardFreshness.CURRENT else CardFreshness.CHECKING,
-            checkedAtMillis = update.checkedAtMillis,
-        )
-    },
-)
+private fun CareCardState.after(result: Either<Throwable, CareCardUpdate>): CareCardState =
+    result.fold(
+        ifLeft = { failure -> afterFailure(offline = failure is CareCardNetworkException) },
+        ifRight = { update ->
+            CareCardState.Content(
+                card = update.card,
+                freshness = if (update.current) CardFreshness.CURRENT else CardFreshness.CHECKING,
+                checkedAtMillis = update.checkedAtMillis,
+            )
+        },
+    )
 
-private fun CareCardState.afterFailure(offline: Boolean): CareCardState = when (this) {
-    is CareCardState.Content -> copy(freshness = if (offline) CardFreshness.OFFLINE else CardFreshness.NOT_CHECKED)
-    else -> CareCardState.Error(if (offline) CareCardError.OFFLINE else CareCardError.FAILED)
-}
+private fun CareCardState.afterFailure(offline: Boolean): CareCardState =
+    when (this) {
+        is CareCardState.Content -> copy(freshness = if (offline) CardFreshness.OFFLINE else CardFreshness.NOT_CHECKED)
+        else -> CareCardState.Error(if (offline) CareCardError.OFFLINE else CareCardError.FAILED)
+    }

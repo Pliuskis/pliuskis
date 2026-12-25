@@ -16,19 +16,22 @@ data class SearchablePlant(
     val photoUrl: String?,
 )
 
-private class PlantListCatalogue(private val list: List<Plant>) : PlantCatalogue {
+private class PlantListCatalogue(
+    private val list: List<Plant>,
+) : PlantCatalogue {
     override suspend fun plants(): List<Plant> = list
 }
 
-private fun SearchablePlant.toPlant() = Plant(
-    speciesId = speciesId,
-    latinName = latinName,
-    commonName = commonName,
-    otherNames = otherNames,
-    oldLatinNames = oldLatinNames,
-    reviewed = reviewed,
-    photoUrl = photoUrl,
-)
+private fun SearchablePlant.toPlant() =
+    Plant(
+        speciesId = speciesId,
+        latinName = latinName,
+        commonName = commonName,
+        otherNames = otherNames,
+        oldLatinNames = oldLatinNames,
+        reviewed = reviewed,
+        photoUrl = photoUrl,
+    )
 
 fun createPlantSearchViewModel(plants: List<SearchablePlant>): PlantSearchViewModel =
     newPlantSearchViewModel(search = SearchPlantsByNameUseCase(PlantListCatalogue(plants.map { it.toPlant() })))

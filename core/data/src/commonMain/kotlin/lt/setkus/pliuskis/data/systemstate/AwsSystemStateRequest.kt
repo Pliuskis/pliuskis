@@ -6,12 +6,11 @@ import lt.setkus.pliuskis.core.systemstate.SystemStateRequestable
 import lt.setkus.pliuskis.data.IotManager
 
 class AwsSystemStateRequest(
-    private val manager: IotManager
+    private val manager: IotManager,
 ) : SystemStateRequestable {
-    override suspend fun requestSystemState(deviceId: String) {
-        return manager.publishString(
+    override suspend fun requestSystemState(deviceId: String) =
+        manager.publishString(
             Json.encodeToString(SystemUpdateMessageModel(manager.getClientId())),
-            "devices/$deviceId/status"
+            "devices/$deviceId/status",
         )
-    }
 }

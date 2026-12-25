@@ -23,7 +23,9 @@ import lt.setkus.pliuskis.core.scan.byteLists
 import lt.setkus.pliuskis.core.scan.keptAnswer
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private class Rig(private val scope: TestScope) {
+private class Rig(
+    private val scope: TestScope,
+) {
     val store = FakeKeptScanStore()
     val repository = ScriptedScanRepository()
     val announcer = RecordingReadyAnnouncer()
@@ -34,50 +36,53 @@ private class Rig(private val scope: TestScope) {
     suspend fun stateOf(scan: KeptScan): KeptScanState? = store.all().firstOrNull { it.id == scan.id }?.state
 }
 
-class Story2UnavailableOnDeviceKeptScanSendingTest : FunSpec({
-    test("testStory2_aNotGenuineAnswerMakesTheKeptScanReadyAnnouncedOnceAndTheNextScanIsSent") {
-        runTest {
-            val rig = Rig(this)
-            val first = rig.store.add(listOf(KEPT_PHOTO_A), 1_000)
-            val second = rig.store.add(listOf(KEPT_PHOTO_B), 2_000)
-            rig.sender.start()
-            rig.settle()
+class Story2UnavailableOnDeviceKeptScanSendingTest :
+    FunSpec({
+        test("testStory2_aNotGenuineAnswerMakesTheKeptScanReadyAnnouncedOnceAndTheNextScanIsSent") {
+            runTest {
+                val rig = Rig(this)
+                val first = rig.store.add(listOf(KEPT_PHOTO_A), 1_000)
+                val second = rig.store.add(listOf(KEPT_PHOTO_B), 2_000)
+                rig.sender.start()
+                rig.settle()
 
-            rig.repository.calls.size shouldBe 1
-            rig.repository.calls[0].fail(AppNotGenuineException())
-            rig.settle()
+                rig.repository.calls.size shouldBe 1
+                rig.repository.calls[0].fail(AppNotGenuineException())
+                rig.settle()
 
-            rig.announcer.announced shouldBe listOf(first.id)
-            rig.stateOf(first) shouldBe
-                KeptScanState.Ready(KeptScanOutcome.Failure(KeptScanFailure.UNAVAILABLE_ON_DEVICE))
-            rig.repository.calls.size shouldBe 2
-            rig.repository.calls[1].photos.byteLists() shouldBe listOf(KEPT_PHOTO_B).byteLists()
+                rig.announcer.announced shouldBe listOf(first.id)
+                rig.stateOf(first) shouldBe
+                    KeptScanState.Ready(KeptScanOutcome.Failure(KeptScanFailure.UNAVAILABLE_ON_DEVICE))
+                rig.repository.calls.size shouldBe 2
+                rig.repository.calls[1]
+                    .photos
+                    .byteLists() shouldBe listOf(KEPT_PHOTO_B).byteLists()
 
-            rig.repository.calls[1].answer(keptAnswer("scan-two"))
-            rig.settle()
+                rig.repository.calls[1].answer(keptAnswer("scan-two"))
+                rig.settle()
 
-            rig.announcer.announced shouldBe listOf(first.id, second.id)
-            rig.repository.calls.size shouldBe 2
+                rig.announcer.announced shouldBe listOf(first.id, second.id)
+                rig.repository.calls.size shouldBe 2
+            }
         }
-    }
 
-    test("testStory2_sendWaitingNowMakesANotGenuineKeptScanReadyAnnouncesItOnceAndSendsTheNext") {
-        runTest {
-            val rig = Rig(this)
-            val first = rig.store.add(listOf(KEPT_PHOTO_A), 1_000)
-            val second = rig.store.add(listOf(KEPT_PHOTO_B), 2_000)
+        test("testStory2_sendWaitingNowMakesANotGenuineKeptScanReadyAnnouncesItOnceAndSendsTheNext") {
+            runTest {
+                val rig = Rig(this)
+                val first = rig.store.add(listOf(KEPT_PHOTO_A), 1_000)
+                val second = rig.store.add(listOf(KEPT_PHOTO_B), 2_000)
 
-            val round = async { rig.sender.sendWaitingNow() }
-            rig.settle()
-            rig.repository.calls[0].fail(AppNotGenuineException())
-            rig.settle()
-            rig.repository.calls[1].answer(keptAnswer("scan-two"))
-            rig.settle()
-            round.await()
+                val round = async { rig.sender.sendWaitingNow() }
+                rig.settle()
+                rig.repository.calls[0].fail(AppNotGenuineException())
+                rig.settle()
+                rig.repository.calls[1].answer(keptAnswer("scan-two"))
+                rig.settle()
+                round.await()
 
-            rig.announcer.announced shouldBe listOf(first.id, second.id)
-            rig.stateOf(first) shouldBe
-                KeptScanState.Ready(KeptScanOutcome.Failure(KeptScanFailure.UNAVAILABLE_ON_DEVICE))
+                rig.announcer.announced shouldBe listOf(first.id, second.id)
+                rig.stateOf(first) shouldBe
+                    KeptScanState.Ready(KeptScanOutcome.Failure(KeptScanFailure.UNAVAILABLE_ON_DEVICE))
+            }
         }
-    }
-})
+    })

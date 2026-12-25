@@ -24,19 +24,24 @@ import org.koin.core.context.stopKoin
 import platform.Foundation.NSData
 import kotlin.time.Duration.Companion.seconds
 
-private val scanSettings = MqttSettings(
-    clientId = "story6scan",
-    host = "localhost",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val scanSettings =
+    MqttSettings(
+        clientId = "story6scan",
+        host = "localhost",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 private val SWIFT_PHOTO = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
 
 private class NoScanBrokerTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         listener?.onDisconnected()
     }
 
@@ -46,16 +51,20 @@ private class NoScanBrokerTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 private class ScanSharedHarness {
     private val store = ViewModelStore()
 
-    fun scanViewModel(): ScanViewModel = ViewModelProvider.create(
-        store,
-        viewModelFactory { addInitializer(ScanViewModel::class) { createScanViewModel() } },
-    )[ScanViewModel::class]
+    fun scanViewModel(): ScanViewModel =
+        ViewModelProvider.create(
+            store,
+            viewModelFactory { addInitializer(ScanViewModel::class) { createScanViewModel() } },
+        )[ScanViewModel::class]
 
     fun clear() = store.clear()
 }
@@ -81,25 +90,26 @@ private fun runWithSharedScan(block: suspend TestScope.(ScanSharedHarness) -> Un
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story6ScanSharedApiTest : FunSpec({
-    test("testStory6_scanViewModelFromFactoryStartsCapturing") {
-        runWithSharedScan { harness ->
-            harness.scanViewModel().state.value shouldBe ScanState.Capturing
-        }
-    }
-
-    test("testStory6_scanWithoutAReachableScanApiEndsOfflineOrInError") {
-        runWithSharedScan { harness ->
-            val viewModel = harness.scanViewModel()
-
-            viewModel.state.test(timeout = 30.seconds) {
-                awaitItem() shouldBe ScanState.Capturing
-                viewModel.scan(listOf(SWIFT_PHOTO))
-                var state = awaitItem()
-                while (state is ScanState.Analysing) state = awaitItem()
-                (state is ScanState.Kept || state is ScanState.Error).shouldBeTrue()
-                cancelAndIgnoreRemainingEvents()
+class Story6ScanSharedApiTest :
+    FunSpec({
+        test("testStory6_scanViewModelFromFactoryStartsCapturing") {
+            runWithSharedScan { harness ->
+                harness.scanViewModel().state.value shouldBe ScanState.Capturing
             }
         }
-    }
-})
+
+        test("testStory6_scanWithoutAReachableScanApiEndsOfflineOrInError") {
+            runWithSharedScan { harness ->
+                val viewModel = harness.scanViewModel()
+
+                viewModel.state.test(timeout = 30.seconds) {
+                    awaitItem() shouldBe ScanState.Capturing
+                    viewModel.scan(listOf(SWIFT_PHOTO))
+                    var state = awaitItem()
+                    while (state is ScanState.Analysing) state = awaitItem()
+                    (state is ScanState.Kept || state is ScanState.Error).shouldBeTrue()
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+    })

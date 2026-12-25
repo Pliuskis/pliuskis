@@ -33,38 +33,42 @@ import lt.setkus.pliuskis.core.presentation.scan.SwitchableConnectivity
 internal const val COPY_TIME = 1_000L
 internal const val CHECK_TIME = 9_000L
 
-internal val TARGET = CareCardTarget(
-    speciesId = "calathea-orbifolia",
-    commonName = "Round-leaf calathea",
-    latinName = "Calathea orbifolia",
-    basicCareOnly = true,
-)
+internal val TARGET =
+    CareCardTarget(
+        speciesId = "calathea-orbifolia",
+        commonName = "Round-leaf calathea",
+        latinName = "Calathea orbifolia",
+        basicCareOnly = true,
+    )
 
 internal fun card(
     version: String,
     advice: CareAdvice = CareAdvice.SPECIES,
     latinName: String? = "Goeppertia orbifolia",
     cats: SafetyLevel = SafetyLevel.SAFE,
-): CareCard = CareCard(
-    speciesId = TARGET.speciesId,
-    version = version,
-    advice = advice,
-    cardId = latinName?.lowercase()?.replace(' ', '-'),
-    latinName = latinName,
-    draftedByAi = latinName != null,
-    commonNames = emptyList(),
-    safety = CareSafety(cats, SafetyLevel.SAFE, SafetyLevel.UNKNOWN, SafetyScope.SPECIES, null),
-    glance = CareGlance(null, null, null, null),
-    detail = CareDetail(null, null, null, null, null),
-    deep = CareDeep(null, null, null, null),
-    sources = emptyList(),
-)
+): CareCard =
+    CareCard(
+        speciesId = TARGET.speciesId,
+        version = version,
+        advice = advice,
+        cardId = latinName?.lowercase()?.replace(' ', '-'),
+        latinName = latinName,
+        draftedByAi = latinName != null,
+        commonNames = emptyList(),
+        safety = CareSafety(cats, SafetyLevel.SAFE, SafetyLevel.UNKNOWN, SafetyScope.SPECIES, null),
+        glance = CareGlance(null, null, null, null),
+        detail = CareDetail(null, null, null, null, null),
+        deep = CareDeep(null, null, null, null),
+        sources = emptyList(),
+    )
 
 internal fun noConnection(): Throwable = CareCardNetworkException()
 
 internal fun backendFailure(): Throwable = CareCardUnavailableException(503)
 
-internal class ScriptedCareCards(var copy: CheckedCareCard? = null) : CareCardRepository {
+internal class ScriptedCareCards(
+    var copy: CheckedCareCard? = null,
+) : CareCardRepository {
     var running = 0
         private set
     var mostAtOnce = 0
@@ -95,14 +99,15 @@ internal class CareCardHarness(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun open(): CareCardViewModel {
-        val viewModel = ViewModelProvider.create(
-            store,
-            viewModelFactory {
-                addInitializer(CareCardViewModel::class) {
-                    CareCardViewModel(TARGET, OpenCareCardUseCase(cards, connectivity), connectivity)
-                }
-            },
-        )[CareCardViewModel::class]
+        val viewModel =
+            ViewModelProvider.create(
+                store,
+                viewModelFactory {
+                    addInitializer(CareCardViewModel::class) {
+                        CareCardViewModel(TARGET, OpenCareCardUseCase(cards, connectivity), connectivity)
+                    }
+                },
+            )[CareCardViewModel::class]
         scope.backgroundScope.launch(UnconfinedTestDispatcher(scope.testScheduler)) { viewModel.state.toList(states) }
         settle()
         return viewModel

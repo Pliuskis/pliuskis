@@ -9,11 +9,9 @@ internal class KeychainAppAttestKeyStore(
     private val service: String = DEFAULT_SERVICE,
     private val gateway: KeychainGateway = SecItemKeychainGateway(),
 ) : AppAttestKeyStore {
-
     private val query = KeychainQuery(KeychainItemClass.GENERIC_PASSWORD, service, ACCOUNT)
 
-    override fun read(): AppAttestKey? =
-        gateway.copyMatching(query)?.decodeToString()?.let(::decode)
+    override fun read(): AppAttestKey? = gateway.copyMatching(query)?.decodeToString()?.let(::decode)
 
     override fun write(key: AppAttestKey) {
         clear()

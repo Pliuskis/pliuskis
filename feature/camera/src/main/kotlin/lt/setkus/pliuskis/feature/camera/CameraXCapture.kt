@@ -30,7 +30,6 @@ import java.io.File
 import kotlin.coroutines.resume
 
 class CameraXCapture : CameraCapture {
-
     private var binding: CameraBinding? = null
     private var flashUnit by mutableStateOf(true)
 
@@ -45,9 +44,10 @@ class CameraXCapture : CameraCapture {
     override fun Preview(modifier: Modifier) {
         val context = LocalContext.current
         val lifecycleOwner = LocalLifecycleOwner.current
-        val previewView = remember(context) {
-            PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
-        }
+        val previewView =
+            remember(context) {
+                PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+            }
         DisposableEffect(lifecycleOwner, previewView) {
             val session = bind(context, lifecycleOwner, previewView)
             onDispose { session.close() }
@@ -60,16 +60,21 @@ class CameraXCapture : CameraCapture {
         return if (current == null) null else current.capture.shoot(flash, current.directory)
     }
 
-    private fun bind(context: Context, lifecycleOwner: LifecycleOwner, previewView: PreviewView): CameraSession {
+    private fun bind(
+        context: Context,
+        lifecycleOwner: LifecycleOwner,
+        previewView: PreviewView,
+    ): CameraSession {
         val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
         val capture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
         val providerFuture = ProcessCameraProvider.getInstance(context)
-        val session = CameraSession(
-            onClose = {
-                if (providerFuture.isDone) runCatching { providerFuture.get().unbind(preview, capture) }
-                if (binding?.capture === capture) binding = null
-            },
-        )
+        val session =
+            CameraSession(
+                onClose = {
+                    if (providerFuture.isDone) runCatching { providerFuture.get().unbind(preview, capture) }
+                    if (binding?.capture === capture) binding = null
+                },
+            )
         providerFuture.addListener(
             {
                 if (!session.closed) {
@@ -87,9 +92,14 @@ class CameraXCapture : CameraCapture {
     }
 }
 
-private class CameraBinding(val capture: ImageCapture, val directory: File)
+private class CameraBinding(
+    val capture: ImageCapture,
+    val directory: File,
+)
 
-private class CameraSession(private val onClose: () -> Unit) {
+private class CameraSession(
+    private val onClose: () -> Unit,
+) {
     var closed: Boolean = false
         private set
 
@@ -106,12 +116,16 @@ private fun ProcessCameraProvider.selector(): CameraSelector =
         CameraSelector.DEFAULT_FRONT_CAMERA
     }
 
-private suspend fun ImageCapture.shoot(flash: FlashMode, directory: File): ByteArray? {
+private suspend fun ImageCapture.shoot(
+    flash: FlashMode,
+    directory: File,
+): ByteArray? {
     val file = withContext(Dispatchers.IO) { File.createTempFile("camera-", ".jpg", directory) }
-    val saved = runCatching {
-        flashMode = if (flash == FlashMode.ON) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
-        saveTo(file)
-    }.getOrDefault(false)
+    val saved =
+        runCatching {
+            flashMode = if (flash == FlashMode.ON) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+            saveTo(file)
+        }.getOrDefault(false)
     return withContext(Dispatchers.IO) {
         val bytes = if (saved) runCatching { file.readBytes() }.getOrNull() else null
         file.delete()
@@ -119,18 +133,19 @@ private suspend fun ImageCapture.shoot(flash: FlashMode, directory: File): ByteA
     }
 }
 
-private suspend fun ImageCapture.saveTo(file: File): Boolean = suspendCancellableCoroutine { continuation ->
-    takePicture(
-        ImageCapture.OutputFileOptions.Builder(file).build(),
-        Dispatchers.IO.asExecutor(),
-        object : ImageCapture.OnImageSavedCallback {
-            override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                continuation.resume(true)
-            }
+private suspend fun ImageCapture.saveTo(file: File): Boolean =
+    suspendCancellableCoroutine { continuation ->
+        takePicture(
+            ImageCapture.OutputFileOptions.Builder(file).build(),
+            Dispatchers.IO.asExecutor(),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                    continuation.resume(true)
+                }
 
-            override fun onError(exception: ImageCaptureException) {
-                continuation.resume(false)
-            }
-        },
-    )
-}
+                override fun onError(exception: ImageCaptureException) {
+                    continuation.resume(false)
+                }
+            },
+        )
+    }

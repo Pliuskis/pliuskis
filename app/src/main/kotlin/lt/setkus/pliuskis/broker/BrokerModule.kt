@@ -30,13 +30,14 @@ internal data class BrokerBuildConfig(
     val region: String,
 ) {
     companion object {
-        fun fromBuildConfig(): BrokerBuildConfig = BrokerBuildConfig(
-            debug = BuildConfig.DEBUG,
-            debugBrokerHost = BuildConfig.DEBUG_BROKER_HOST,
-            iotEndpoint = BuildConfig.AMAZON_IOT_ENDPOINT,
-            identityPoolId = BuildConfig.COGNITO_IDENTITY_POOL_ID,
-            region = BuildConfig.AWS_REGION,
-        )
+        fun fromBuildConfig(): BrokerBuildConfig =
+            BrokerBuildConfig(
+                debug = BuildConfig.DEBUG,
+                debugBrokerHost = BuildConfig.DEBUG_BROKER_HOST,
+                iotEndpoint = BuildConfig.AMAZON_IOT_ENDPOINT,
+                identityPoolId = BuildConfig.COGNITO_IDENTITY_POOL_ID,
+                region = BuildConfig.AWS_REGION,
+            )
     }
 }
 
@@ -47,28 +48,28 @@ internal data class BrokerBuildConfig(
  * identity: the settings carry the endpoint and the install suffix of the client ID `<identity ID>-<install suffix>`,
  * and [AwsIotSettings] the identity pool and region. No build has a client certificate.
  */
-internal fun brokerModule(build: BrokerBuildConfig): Module = module {
-    single<MqttSettings> {
-        val clientId = ClientIdProvider(get()).clientId()
-        if (build.debug) {
-            MqttSettings(clientId, build.debugBrokerHost, DEBUG_BROKER_PORT, TlsMode.NONE)
-        } else {
-            MqttSettings(clientId, build.iotEndpoint, AWS_IOT_WEBSOCKET_PORT, TlsMode.WEBSOCKET_SIGV4)
+internal fun brokerModule(build: BrokerBuildConfig): Module =
+    module {
+        single<MqttSettings> {
+            val clientId = ClientIdProvider(get()).clientId()
+            if (build.debug) {
+                MqttSettings(clientId, build.debugBrokerHost, DEBUG_BROKER_PORT, TlsMode.NONE)
+            } else {
+                MqttSettings(clientId, build.iotEndpoint, AWS_IOT_WEBSOCKET_PORT, TlsMode.WEBSOCKET_SIGV4)
+            }
         }
-    }
 
-    if (!build.debug) {
-        single {
-            AwsIotSettings(
-                identityPoolId = build.identityPoolId,
-                region = build.region,
-                endpoint = build.iotEndpoint,
-                // STORY-4 found that AWS IoT accepts the session token only appended after the signature.
-                tokenPlacement = SecurityTokenPlacement.APPENDED,
-            )
+        if (!build.debug) {
+            single {
+                AwsIotSettings(
+                    identityPoolId = build.identityPoolId,
+                    region = build.region,
+                    endpoint = build.iotEndpoint,
+                    tokenPlacement = SecurityTokenPlacement.APPENDED,
+                )
+            }
         }
     }
-}
 
 /** The broker module of this build. */
 val brokerModule: Module = brokerModule(BrokerBuildConfig.fromBuildConfig())

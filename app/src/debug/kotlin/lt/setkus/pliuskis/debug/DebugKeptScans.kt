@@ -11,12 +11,21 @@ import lt.setkus.pliuskis.core.scan.ScanConnectivity
 internal class DebugKeptScanStore : KeptScanStore {
     private val entries = mutableListOf<KeptScan>()
 
-    override suspend fun add(photos: List<ByteArray>, keptAtMillis: Long): KeptScan =
-        KeptScan("debug-${entries.size + 1}", photos, keptAtMillis, KeptScanState.Waiting).also { entries += it }
+    override suspend fun add(
+        photos: List<ByteArray>,
+        keptAtMillis: Long,
+    ): KeptScan =
+        KeptScan("debug-${entries.size + 1}", photos, keptAtMillis, KeptScanState.Waiting).also {
+            entries +=
+                it
+        }
 
     override suspend fun all(): List<KeptScan> = entries.sortedBy { it.keptAtMillis }
 
-    override suspend fun markReady(id: String, outcome: KeptScanOutcome) {
+    override suspend fun markReady(
+        id: String,
+        outcome: KeptScanOutcome,
+    ) {
         val index = entries.indexOfFirst { it.id == id }
         if (index >= 0) entries[index] = entries[index].copy(state = KeptScanState.Ready(outcome))
     }

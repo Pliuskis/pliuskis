@@ -11,7 +11,6 @@ private const val CLIENT_ID_KEY = "lt.setkus.pliuskis.mqtt.clientId"
 class UserDefaultsClientIdStore(
     private val defaults: NSUserDefaults = NSUserDefaults.standardUserDefaults,
 ) : ClientIdStore {
-
     override fun read(): String? = defaults.stringForKey(CLIENT_ID_KEY)
 
     override fun write(clientId: String) {

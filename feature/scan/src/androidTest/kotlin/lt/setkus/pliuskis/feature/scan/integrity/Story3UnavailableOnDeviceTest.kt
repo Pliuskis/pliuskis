@@ -32,7 +32,6 @@ private const val VERY_LIKELY = "Very likely"
 
 @RunWith(AndroidJUnit4::class)
 class Story3UnavailableOnDeviceTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -47,10 +46,11 @@ class Story3UnavailableOnDeviceTest {
     }
 
     private fun showScreen() {
-        val state = ScanState.Error(
-            photos = listOf(Story3Photos.userPhoto),
-            reason = ScanError.UNAVAILABLE_ON_DEVICE,
-        )
+        val state =
+            ScanState.Error(
+                photos = listOf(Story3Photos.userPhoto),
+                reason = ScanError.UNAVAILABLE_ON_DEVICE,
+            )
         composeTestRule.setContent {
             PliuskisTheme(darkTheme = false) {
                 Surface {
@@ -91,8 +91,11 @@ class Story3UnavailableOnDeviceTest {
         showScreen()
 
         assertTrue(composeTestRule.onAllNodesWithText(RETAKE_PHOTO).fetchSemanticsNodes().isEmpty())
-        val actionTexts = composeTestRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-            .filter { node -> node.config.getOrNull(SemanticsProperties.Text) != null }
+        val actionTexts =
+            composeTestRule
+                .onAllNodes(hasClickAction())
+                .fetchSemanticsNodes()
+                .filter { node -> node.config.getOrNull(SemanticsProperties.Text) != null }
         assertEquals(1, actionTexts.size)
     }
 

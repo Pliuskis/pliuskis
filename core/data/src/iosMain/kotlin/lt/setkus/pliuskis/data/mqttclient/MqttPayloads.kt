@@ -12,11 +12,12 @@ import platform.posix.memcpy
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun String.toUtf8NSData(): NSData {
     val bytes = encodeToByteArray()
-    val data = if (bytes.isEmpty()) {
-        NSData()
-    } else {
-        bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
-    }
+    val data =
+        if (bytes.isEmpty()) {
+            NSData()
+        } else {
+            bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
+        }
     return data
 }
 

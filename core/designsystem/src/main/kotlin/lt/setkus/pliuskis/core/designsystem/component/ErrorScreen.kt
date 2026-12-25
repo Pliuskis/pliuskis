@@ -24,6 +24,6 @@ fun ErrorScreen(
         modifier = modifier,
         tone = InfoTone.Error,
         actionLabel = actionLabel,
-        onAction = onAction
+        onAction = onAction,
     )
 }

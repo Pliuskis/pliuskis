@@ -40,20 +40,27 @@ internal class CognitoIdentityClient(
         return json.decodeFromString<GetIdResponse>(body).identityId
     }
 
-    suspend fun credentials(identityId: String, idToken: String?): AwsCredentials {
+    suspend fun credentials(
+        identityId: String,
+        idToken: String?,
+    ): AwsCredentials {
         val body = call(GET_CREDENTIALS_TARGET, json.encodeToString(GetCredentialsRequest(identityId, logins(idToken))))
         return json.decodeFromString<GetCredentialsResponse>(body).credentials.toAwsCredentials()
     }
 
     private fun logins(idToken: String?): Map<String, String>? = idToken?.let { mapOf(loginProvider to it) }
 
-    private suspend fun call(target: String, requestJson: String): String {
-        val response = send {
-            http.post(apiUrl) {
-                header("X-Amz-Target", target)
-                setBody(TextContent(requestJson, AmzJson))
+    private suspend fun call(
+        target: String,
+        requestJson: String,
+    ): String {
+        val response =
+            send {
+                http.post(apiUrl) {
+                    header("X-Amz-Target", target)
+                    setBody(TextContent(requestJson, AmzJson))
+                }
             }
-        }
         val body = response.bodyAsText()
         val errorType = if (response.status.isSuccess()) null else errorType(body)
         return when {
@@ -81,7 +88,9 @@ private class GetIdRequest(
 )
 
 @Serializable
-private class GetIdResponse(@SerialName("IdentityId") val identityId: String)
+private class GetIdResponse(
+    @SerialName("IdentityId") val identityId: String,
+)
 
 @Serializable
 private class GetCredentialsRequest(
@@ -90,7 +99,9 @@ private class GetCredentialsRequest(
 )
 
 @Serializable
-private class GetCredentialsResponse(@SerialName("Credentials") val credentials: CredentialsJson)
+private class GetCredentialsResponse(
+    @SerialName("Credentials") val credentials: CredentialsJson,
+)
 
 @Serializable
 private class CredentialsJson(
@@ -99,13 +110,16 @@ private class CredentialsJson(
     @SerialName("SessionToken") val sessionToken: String,
     @SerialName("Expiration") val expiration: Double,
 ) {
-    fun toAwsCredentials(): AwsCredentials = AwsCredentials(
-        accessKeyId = accessKeyId,
-        secretAccessKey = secretKey,
-        sessionToken = sessionToken,
-        expiresAtEpochSeconds = expiration.toLong(),
-    )
+    fun toAwsCredentials(): AwsCredentials =
+        AwsCredentials(
+            accessKeyId = accessKeyId,
+            secretAccessKey = secretKey,
+            sessionToken = sessionToken,
+            expiresAtEpochSeconds = expiration.toLong(),
+        )
 }
 
 @Serializable
-private class AwsError(@SerialName("__type") val type: String? = null)
+private class AwsError(
+    @SerialName("__type") val type: String? = null,
+)

@@ -31,27 +31,33 @@ fun AccountDeletionDialog(
 ) {
     when (state) {
         AccountDeletionState.Idle -> Unit
-        AccountDeletionState.Confirming, AccountDeletionState.Deleting -> ConfirmDeletionDialog(
-            deleting = state == AccountDeletionState.Deleting,
-            onConfirm = onConfirm,
-            onCancel = onCancel
-        )
-        AccountDeletionState.DeleteFailed -> AlertDialog(
-            onDismissRequest = onCancel,
-            title = { Text(text = stringResource(id = R.string.account_delete_failed_title)) },
-            text = { Text(text = stringResource(id = R.string.account_delete_failed_message)) },
-            confirmButton = {
-                TextButton(onClick = onConfirm) { Text(text = stringResource(id = R.string.account_delete_retry)) }
-            },
-            dismissButton = {
-                TextButton(onClick = onCancel) { Text(text = stringResource(id = R.string.account_delete_cancel)) }
-            }
-        )
+        AccountDeletionState.Confirming, AccountDeletionState.Deleting ->
+            ConfirmDeletionDialog(
+                deleting = state == AccountDeletionState.Deleting,
+                onConfirm = onConfirm,
+                onCancel = onCancel,
+            )
+        AccountDeletionState.DeleteFailed ->
+            AlertDialog(
+                onDismissRequest = onCancel,
+                title = { Text(text = stringResource(id = R.string.account_delete_failed_title)) },
+                text = { Text(text = stringResource(id = R.string.account_delete_failed_message)) },
+                confirmButton = {
+                    TextButton(onClick = onConfirm) { Text(text = stringResource(id = R.string.account_delete_retry)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = onCancel) { Text(text = stringResource(id = R.string.account_delete_cancel)) }
+                },
+            )
     }
 }
 
 @Composable
-private fun ConfirmDeletionDialog(deleting: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit) {
+private fun ConfirmDeletionDialog(
+    deleting: Boolean,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
     AlertDialog(
         // While Cognito deletes the user, the dialog stays: it can't be cancelled half way.
         onDismissRequest = { if (!deleting) onCancel() },
@@ -72,7 +78,7 @@ private fun ConfirmDeletionDialog(deleting: Boolean, onConfirm: () -> Unit, onCa
             TextButton(onClick = onConfirm, enabled = !deleting) {
                 Text(
                     text = stringResource(id = R.string.account_delete_confirm),
-                    color = if (deleting) colors.onSurfaceVariant else colors.error
+                    color = if (deleting) colors.onSurfaceVariant else colors.error,
                 )
             }
         },
@@ -80,6 +86,6 @@ private fun ConfirmDeletionDialog(deleting: Boolean, onConfirm: () -> Unit, onCa
             TextButton(onClick = onCancel, enabled = !deleting) {
                 Text(text = stringResource(id = R.string.account_delete_cancel))
             }
-        }
+        },
     )
 }

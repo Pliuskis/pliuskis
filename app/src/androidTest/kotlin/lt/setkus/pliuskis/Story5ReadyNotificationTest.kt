@@ -24,7 +24,6 @@ private const val API_WITH_RUNTIME_PERMISSION = 33
 
 @RunWith(AndroidJUnit4::class)
 class Story5ReadyNotificationTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val notificationManager = context.getSystemService(NotificationManager::class.java)
@@ -62,7 +61,10 @@ class Story5ReadyNotificationTest {
         val channel = notificationManager.getNotificationChannel(notification.channelId)
         assertNotNull("The notification must be on a channel", channel)
         assertEquals("Scan results", channel.name.toString())
-        assertEquals("Your plant scan is ready", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(
+            "Your plant scan is ready",
+            notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
         assertEquals("Tap to see the result.", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         assertTrue("Tapping it must open the app", notification.contentIntent is PendingIntent)
     }

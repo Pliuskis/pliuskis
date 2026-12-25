@@ -53,17 +53,19 @@ private const val HANDLE_ALPHA = 0.4f
 internal fun TipsSheet(onTryAgain: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = SCRIM_ALPHA))
-                .pointerInput(Unit) { detectTapGestures { } }
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = SCRIM_ALPHA))
+                    .pointerInput(Unit) { detectTapGestures { } },
         )
         Surface(
-            modifier = Modifier
-                .widthIn(max = SheetMaxWidth)
-                .fillMaxWidth(),
+            modifier =
+                Modifier
+                    .widthIn(max = SheetMaxWidth)
+                    .fillMaxWidth(),
             shape = RoundedCornerShape(topStart = SheetCorner, topEnd = SheetCorner),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             SheetContent(onTryAgain = onTryAgain)
         }
@@ -72,75 +74,83 @@ internal fun TipsSheet(onTryAgain: () -> Unit) {
 
 @Composable
 private fun SheetContent(onTryAgain: () -> Unit) {
-        Column(
-            modifier = Modifier
+    Column(
+        modifier =
+            Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(BottomEdges))
-                .padding(start = Spacing.md, top = Spacing.xs, end = Spacing.md, bottom = Spacing.md)
-        ) {
-            Box(
-                modifier = Modifier
+                .padding(start = Spacing.md, top = Spacing.xs, end = Spacing.md, bottom = Spacing.md),
+    ) {
+        Box(
+            modifier =
+                Modifier
                     .align(Alignment.CenterHorizontally)
                     .size(width = HandleWidth, height = HandleHeight)
-                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HANDLE_ALPHA), CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HANDLE_ALPHA), CircleShape),
+        )
+        Spacer(modifier = Modifier.height(Spacing.md))
+        Text(
+            text = stringResource(R.string.camera_tips_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(modifier = Modifier.height(Spacing.xs))
+        Text(
+            text = stringResource(R.string.camera_tips_message),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(Spacing.md))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Tip(
+                icon = CameraIcons.Light,
+                title = stringResource(R.string.camera_tip_light_title),
+                text = stringResource(R.string.camera_tip_light_text),
             )
-            Spacer(modifier = Modifier.height(Spacing.md))
-            Text(
-                text = stringResource(R.string.camera_tips_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
+            Tip(
+                icon = CameraIcons.StepCloser,
+                title = stringResource(R.string.camera_tip_closer_title),
+                text = stringResource(R.string.camera_tip_closer_text),
             )
-            Spacer(modifier = Modifier.height(Spacing.xs))
-            Text(
-                text = stringResource(R.string.camera_tips_message),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Tip(
+                icon = PliuskisIcons.Plant,
+                title = stringResource(R.string.camera_tip_one_plant_title),
+                text = stringResource(R.string.camera_tip_one_plant_text),
             )
-            Spacer(modifier = Modifier.height(Spacing.md))
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                Tip(
-                    icon = CameraIcons.Light,
-                    title = stringResource(R.string.camera_tip_light_title),
-                    text = stringResource(R.string.camera_tip_light_text)
-                )
-                Tip(
-                    icon = CameraIcons.StepCloser,
-                    title = stringResource(R.string.camera_tip_closer_title),
-                    text = stringResource(R.string.camera_tip_closer_text)
-                )
-                Tip(
-                    icon = PliuskisIcons.Plant,
-                    title = stringResource(R.string.camera_tip_one_plant_title),
-                    text = stringResource(R.string.camera_tip_one_plant_text)
-                )
-            }
-            Spacer(modifier = Modifier.height(Spacing.lg))
-            Button(
-                onClick = onTryAgain,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = TryAgainHeight)
-            ) {
-                Text(text = stringResource(R.string.camera_try_again), style = MaterialTheme.typography.titleMedium)
-            }
         }
+        Spacer(modifier = Modifier.height(Spacing.lg))
+        Button(
+            onClick = onTryAgain,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = TryAgainHeight),
+        ) {
+            Text(text = stringResource(R.string.camera_try_again), style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }
 
 @Composable
-private fun Tip(icon: ImageVector, title: String, text: String) {
+private fun Tip(
+    icon: ImageVector,
+    title: String,
+    text: String,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
         Box(
-            modifier = Modifier
-                .size(TipBadgeSize)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
-            contentAlignment = Alignment.Center
+            modifier =
+                Modifier
+                    .size(TipBadgeSize)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(TipIconSize)
+                modifier = Modifier.size(TipIconSize),
             )
         }
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -148,7 +158,7 @@ private fun Tip(icon: ImageVector, title: String, text: String) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

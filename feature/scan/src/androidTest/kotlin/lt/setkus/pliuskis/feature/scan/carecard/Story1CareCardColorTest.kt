@@ -16,13 +16,15 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story1CareCardColorTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val minimumContrast = 4.5
 
-    private fun assertEveryTextContrasts(card: Story1TestCard, darkTheme: Boolean) {
+    private fun assertEveryTextContrasts(
+        card: Story1TestCard,
+        darkTheme: Boolean,
+    ) {
         composeTestRule.showCareCard(card, widthDp = 360, heightDp = 640, darkTheme = darkTheme)
         val count = composeTestRule.unmergedTexts().fetchSemanticsNodes().size
         assertTrue("expected the card to show texts", count >= 8)
@@ -39,18 +41,19 @@ class Story1CareCardColorTest {
             val contrast = textColor.contrastAgainst(background)
             assertTrue(
                 "'$text' ${if (darkTheme) "dark" else "light"}: $textColor on $background is $contrast:1",
-                contrast >= minimumContrast
+                contrast >= minimumContrast,
             )
         }
     }
 
-    private val cards = listOf(
-        Story1CareCardFixtures.monstera,
-        Story1CareCardFixtures.mini,
-        Story1CareCardFixtures.calathea,
-        Story1CareCardFixtures.spider,
-        Story1CareCardFixtures.hydrangea,
-    )
+    private val cards =
+        listOf(
+            Story1CareCardFixtures.monstera,
+            Story1CareCardFixtures.mini,
+            Story1CareCardFixtures.calathea,
+            Story1CareCardFixtures.spider,
+            Story1CareCardFixtures.hydrangea,
+        )
 
     @Test
     fun testStory1_monsteraTextContrastLight() {
@@ -114,7 +117,7 @@ class Story1CareCardColorTest {
         val scheme = if (darkTheme) DarkFloraColorScheme else LightFloraColorScheme
         assertTrue(
             "safety tile background $actual, expected ${expected(scheme)}",
-            actual.isCloseTo(expected(scheme))
+            actual.isCloseTo(expected(scheme)),
         )
     }
 

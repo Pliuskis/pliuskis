@@ -110,13 +110,19 @@ internal fun ComposeContentTestRule.showCareCardLive(
 }
 
 @Composable
-private fun FittingArea(widthDp: Int, heightDp: Int, fontScale: Float, content: @Composable () -> Unit) {
+private fun FittingArea(
+    widthDp: Int,
+    heightDp: Int,
+    fontScale: Float,
+    content: @Composable () -> Unit,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val fittingDensity = minOf(
-            LocalDensity.current.density,
-            constraints.maxWidth / widthDp.toFloat(),
-            constraints.maxHeight / heightDp.toFloat(),
-        )
+        val fittingDensity =
+            minOf(
+                LocalDensity.current.density,
+                constraints.maxWidth / widthDp.toFloat(),
+                constraints.maxHeight / heightDp.toFloat(),
+            )
         CompositionLocalProvider(LocalDensity provides Density(fittingDensity, fontScale), content = content)
     }
 }
@@ -137,7 +143,11 @@ internal fun ComposeContentTestRule.unmergedTexts(): SemanticsNodeInteractionCol
     onAllNodes(AnyText, useUnmergedTree = true)
 
 internal fun SemanticsNodeInteraction.texts(): List<String> =
-    fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    fetchSemanticsNode()
+        .config
+        .getOrNull(SemanticsProperties.Text)
+        .orEmpty()
+        .map { it.text }
 
 internal fun SemanticsNode.unclippedBounds(): Rect = Rect(positionInRoot, size.toSize())
 
@@ -150,7 +160,10 @@ internal fun SemanticsNode.isWhollyVisibleIn(area: Rect): Boolean {
 
 internal fun ComposeContentTestRule.areaBounds(): Rect = onNodeWithTag(STORY1_AREA_TAG).bounds()
 
-internal fun Rect.isInside(area: Rect, tolerancePx: Float = 1f): Boolean =
+internal fun Rect.isInside(
+    area: Rect,
+    tolerancePx: Float = 1f,
+): Boolean =
     left >= area.left - tolerancePx &&
         top >= area.top - tolerancePx &&
         right <= area.right + tolerancePx &&
@@ -186,7 +199,10 @@ internal fun Bitmap.dominantColor(): Color {
     return Color(argb)
 }
 
-internal fun Color.isCloseTo(other: Color, channelTolerance: Int = 3): Boolean {
+internal fun Color.isCloseTo(
+    other: Color,
+    channelTolerance: Int = 3,
+): Boolean {
     val a = toArgb()
     val b = other.toArgb()
     return listOf(16, 8, 0).all { shift ->

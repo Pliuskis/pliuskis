@@ -37,7 +37,6 @@ class SessionViewModel internal constructor(
     signOut: SignOutUseCase,
     deleteAccount: DeleteAccountUseCase,
 ) : ViewModel() {
-
     private val signOutUseCase = signOut
     private val deleteAccountUseCase = deleteAccount
 
@@ -45,17 +44,18 @@ class SessionViewModel internal constructor(
      * Starts [SessionState.Checking]. The flow never fails: a failure to read the stored session is
      * [SessionState.SignedOut].
      */
-    val state: StateFlow<SessionState> = flow {
-        restoreSession(Unit).first()
-        emitAll(
-            observeSession(Unit).map { result ->
-                result.fold(
-                    ifLeft = { SessionState.SignedOut },
-                    ifRight = { signedIn -> if (signedIn) SessionState.SignedIn else SessionState.SignedOut },
-                )
-            }
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, SessionState.Checking)
+    val state: StateFlow<SessionState> =
+        flow {
+            restoreSession(Unit).first()
+            emitAll(
+                observeSession(Unit).map { result ->
+                    result.fold(
+                        ifLeft = { SessionState.SignedOut },
+                        ifRight = { signedIn -> if (signedIn) SessionState.SignedIn else SessionState.SignedOut },
+                    )
+                },
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, SessionState.Checking)
 
     private val _accountDeletion = MutableStateFlow<AccountDeletionState>(AccountDeletionState.Idle)
 
@@ -94,10 +94,11 @@ class SessionViewModel internal constructor(
             _accountDeletion.value = AccountDeletionState.Deleting
             viewModelScope.launch {
                 val result = deleteAccountUseCase(Unit).first()
-                _accountDeletion.value = result.fold(
-                    ifLeft = { error -> deletionStateAfter(error) },
-                    ifRight = { AccountDeletionState.Idle },
-                )
+                _accountDeletion.value =
+                    result.fold(
+                        ifLeft = { error -> deletionStateAfter(error) },
+                        ifRight = { AccountDeletionState.Idle },
+                    )
             }
         }
     }

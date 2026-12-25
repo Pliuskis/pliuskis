@@ -14,18 +14,23 @@ internal class PhotoIntake(
 ) {
     private val order = Mutex()
 
-    suspend fun add(source: suspend () -> ByteArray?, onPhoto: (ByteArray) -> Unit) {
+    suspend fun add(
+        source: suspend () -> ByteArray?,
+        onPhoto: (ByteArray) -> Unit,
+    ) {
         order.withLock {
             val processed = source()?.let { process(it) }
             if (processed != null) onPhoto(processed)
         }
     }
 
-    suspend fun read(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
-        runCatching { resolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-    }
+    suspend fun read(uri: Uri): ByteArray? =
+        withContext(Dispatchers.IO) {
+            runCatching { resolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+        }
 
-    private suspend fun process(source: ByteArray): ByteArray? = withContext(Dispatchers.Default) {
-        runCatching { processor.process(source) }.getOrNull()
-    }
+    private suspend fun process(source: ByteArray): ByteArray? =
+        withContext(Dispatchers.Default) {
+            runCatching { processor.process(source) }.getOrNull()
+        }
 }

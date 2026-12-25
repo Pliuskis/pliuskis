@@ -26,7 +26,12 @@ enum class SafetySummary {
     SAFE,
 }
 
-data class SafetySource(val title: String, val publisher: String, val url: String, val importedOn: String)
+data class SafetySource(
+    val title: String,
+    val publisher: String,
+    val url: String,
+    val importedOn: String,
+)
 
 data class CareSafety(
     val cats: SafetyLevel,
@@ -35,10 +40,11 @@ data class CareSafety(
     val appliesTo: SafetyScope,
     val source: SafetySource?,
 ) {
-    val summary: SafetySummary = when {
-        SafetyLevel.TOXIC in listOf(cats, dogs, children) -> SafetySummary.TOXIC
-        SafetyLevel.UNKNOWN in listOf(cats, dogs) -> SafetySummary.UNKNOWN
-        children == SafetyLevel.UNKNOWN -> SafetySummary.SAFE_FOR_PETS
-        else -> SafetySummary.SAFE
-    }
+    val summary: SafetySummary =
+        when {
+            SafetyLevel.TOXIC in listOf(cats, dogs, children) -> SafetySummary.TOXIC
+            SafetyLevel.UNKNOWN in listOf(cats, dogs) -> SafetySummary.UNKNOWN
+            children == SafetyLevel.UNKNOWN -> SafetySummary.SAFE_FOR_PETS
+            else -> SafetySummary.SAFE
+        }
 }
