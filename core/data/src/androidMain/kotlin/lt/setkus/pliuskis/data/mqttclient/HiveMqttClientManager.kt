@@ -8,14 +8,12 @@ import com.hivemq.client.mqtt.mqtt3.Mqtt3Client
 import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAck
 import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAckReturnCode
 import com.hivemq.client.mqtt.mqtt3.message.publish.Mqtt3Publish
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.future.await
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import lt.setkus.pliuskis.data.IotManager
 import java.nio.charset.Charset
@@ -56,12 +54,13 @@ class HiveMqttClientManager(
         return state
     }
 
-    /** HiveMQ's connect call blocks until the CONNACK arrives, so it runs on the I/O dispatcher. */
     private suspend fun connectDisconnected(): MqttConnectionState {
         val state = try {
-            withContext(Dispatchers.IO) { mapMqtt3ConnAckCode(client.toBlocking().connect()) }
+            val connAck = withTimeoutOrNull(pendingConnectionTimeoutMillis) {
+                client.toAsync().connect().thenApply { it }.await()
+            }
+            if (connAck != null) mapMqtt3ConnAckCode(connAck) else MqttConnectionState.FAILED
         } catch (alreadyConnecting: MqttClientStateException) {
-            // Another caller started connecting between the state check and this call.
             log.d("MQTT client is already connecting", alreadyConnecting)
             awaitPendingConnection()
         }

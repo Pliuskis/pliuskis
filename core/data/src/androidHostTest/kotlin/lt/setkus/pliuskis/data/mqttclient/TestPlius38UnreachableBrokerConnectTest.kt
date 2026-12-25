@@ -68,7 +68,6 @@ private fun connAck(code: Mqtt3ConnAckReturnCode): Mqtt3ConnAck {
 @OptIn(ExperimentalCoroutinesApi::class)
 class TestPlius38UnreachableBrokerConnectTest : FunSpec({
 
-    // AC1
     test("plius38_GIVEN a broker that never answers WHEN connecting THEN FAILED only after the 10 s limit") {
         runTest {
             val client = UnreachableBrokerClient(
@@ -91,13 +90,12 @@ class TestPlius38UnreachableBrokerConnectTest : FunSpec({
         }
     }
 
-    // AC2
     listOf(
         MqttClientState.CONNECTING,
         MqttClientState.CONNECTING_RECONNECT,
         MqttClientState.DISCONNECTED_RECONNECT
     ).forEach { backgroundState ->
-        test("plius38_GIVEN a failed first connect still running as $backgroundState WHEN connecting again THEN waits, one CONNECT") {
+        test("plius38_GIVEN a first connect still running as $backgroundState WHEN connecting again THEN one CONNECT") {
             runTest {
                 val client = UnreachableBrokerClient(MqttClientState.DISCONNECTED, CompletableFuture(), backgroundState)
                 val manager = HiveMqttClientManager(client)
@@ -121,7 +119,6 @@ class TestPlius38UnreachableBrokerConnectTest : FunSpec({
         }
     }
 
-    // AC3
     test("plius38_GIVEN a SUCCESS CONNACK at once WHEN connecting THEN CONNECTED") {
         runTest {
             val client = UnreachableBrokerClient(

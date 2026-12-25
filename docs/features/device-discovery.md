@@ -1,5 +1,5 @@
 # Device discovery
-**Last verified**: 2026-11-29 (kmp_cognito_login STORY-2 / PLIUS-35 and STORY-3 / PLIUS-36; release builds connect to AWS IoT over a SigV4-signed WebSocket with the signed-in user's Cognito identity; Android subscribes with QoS 1 and unsubscribes only for the last flow of a filter; the Android app has no client certificate code or settings, and a `.p12` asset fails the build)
+**Last verified**: 2026-12-25 (PLIUS-38: the first Android connect has the 10 s limit; kmp_cognito_login STORY-2 / PLIUS-35 and STORY-3 / PLIUS-36; release builds connect to AWS IoT over a SigV4-signed WebSocket with the signed-in user's Cognito identity; Android subscribes with QoS 1 and unsubscribes only for the last flow of a filter; the Android app has no client certificate code or settings, and a `.p12` asset fails the build)
 **Scope**: how the app finds IoT devices and tracks whether they are online (device list screen and the device firmware's MQTT birth/Last Will).
 
 ## Summary
@@ -20,8 +20,10 @@ live changes. This is the same pattern as Home Assistant MQTT discovery and the 
 
 1. App launch does not connect. When the device list screen collects its state, `DevicesViewModel` connects the shared
    HiveMQ client (`ConnectUseCase`). `IotManager.connect()` is a non-blocking `suspend` function, so the ViewModel
-   calls it from `viewModelScope` without switching dispatcher; `HiveMqttClientManager` moves HiveMQ's own blocking
-   connect call to `Dispatchers.IO` itself. The screen shows `Loading` meanwhile. An already connected client returns
+   calls it from `viewModelScope` without switching dispatcher; `HiveMqttClientManager` uses HiveMQ's async connect.
+   The first connect also returns a failure after 10 s (`withTimeoutOrNull`) when the broker does not answer, while the
+   client keeps reconnecting in the background; a later connect waits for that attempt without a second CONNECT, and a
+   CONNACK with a failure code fails at once. The screen shows `Loading` meanwhile. An already connected client returns
    at once. A client that is still connecting or reconnecting is waited on (up to 10 s, with `withTimeoutOrNull` and
    `delay`, without a second connect) and counts as a failure if it doesn't connect in time. The client reconnects
    automatically and re-subscribes, after which the broker replays the retained snapshot again.
