@@ -26,35 +26,41 @@ import lt.setkus.pliuskis.notification.ReadyScanOpening
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 fun startDestinationFor(session: SessionState): String =
-    if (session == SessionState.SignedIn) WELCOME_ROUTE else LANDING_ROUTE
+    if (session ==
+        SessionState.SignedIn
+    ) {
+        WELCOME_ROUTE
+    } else {
+        LANDING_ROUTE
+    }
 
 @Composable
 fun rememberPliuskisAppState(
     connectivity: NetworkConnectivity,
     navHostController: NavHostController = rememberNavController(),
-    coroutineScope: CoroutineScope = rememberCoroutineScope()
-): PliuskisAppState {
-    return remember(navHostController, coroutineScope) {
+    coroutineScope: CoroutineScope = rememberCoroutineScope(),
+): PliuskisAppState =
+    remember(navHostController, coroutineScope) {
         PliuskisAppState(navHostController, coroutineScope, connectivity)
     }
-}
 
 @Stable
 class PliuskisAppState(
     val navController: NavHostController,
     coroutineScope: CoroutineScope,
-    connectivity: NetworkConnectivity
+    connectivity: NetworkConnectivity,
 ) {
     val currentDestination: NavDestination?
         @Composable get() = navController.currentBackStackEntryAsState().value?.destination
 
-    val isOffline = connectivity.isOnline
-        .map(Boolean::not)
-        .stateIn(
-            scope = coroutineScope,
-            started = WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = false
-        )
+    val isOffline =
+        connectivity.isOnline
+            .map(Boolean::not)
+            .stateIn(
+                scope = coroutineScope,
+                started = WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = false,
+            )
 
     val scanStart = ScanStart()
 
@@ -64,13 +70,19 @@ class PliuskisAppState(
         navController.navigate(DEVICES_ROUTE_PATTERN)
     }
 
-    suspend fun openReadyScan(opening: ReadyScanOpening, keptScans: KeptScanStore) {
+    suspend fun openReadyScan(
+        opening: ReadyScanOpening,
+        keptScans: KeptScanStore,
+    ) {
         val scanId = (opening as? ReadyScanOpening.Scan)?.scanId
         val ready = keptScans.all().any { it.state is KeptScanState.Ready && (scanId == null || it.id == scanId) }
         if (ready) navController.navigateToReadyScan(scanStart, scanId)
     }
 
-    fun showScreenFor(session: SessionState, onSignedIn: () -> Unit = {}) {
+    fun showScreenFor(
+        session: SessionState,
+        onSignedIn: () -> Unit = {},
+    ) {
         val destination = destinationFor(session)
         val current = navController.currentBackStackEntry?.destination?.route
         if (current != null && current != destination) {

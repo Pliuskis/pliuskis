@@ -47,7 +47,7 @@ internal fun NotMyPlantSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
         NotMyPlantSheetContent(
             onRetake = onRetake,
@@ -70,10 +70,11 @@ fun NotMyPlantSheetContent(
     onSendReport: () -> Unit = {},
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(start = Spacing.screenMargin, end = Spacing.screenMargin, bottom = Spacing.lg)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Spacing.screenMargin, end = Spacing.screenMargin, bottom = Spacing.lg),
     ) {
         ScanTitle(text = stringResource(R.string.scan_sheet_title))
         Spacer(modifier = Modifier.height(Spacing.xs))
@@ -83,14 +84,14 @@ fun NotMyPlantSheetContent(
             icon = PliuskisIcons.Camera,
             title = stringResource(R.string.scan_retake_photo),
             hint = stringResource(R.string.scan_sheet_retake_hint),
-            onClick = onRetake
+            onClick = onRetake,
         )
         HorizontalDivider()
         SheetRow(
             icon = PliuskisIcons.Search,
             title = stringResource(R.string.scan_search_by_name),
             hint = stringResource(R.string.scan_sheet_search_hint),
-            onClick = onSearchByName
+            onClick = onSearchByName,
         )
         HorizontalDivider()
         ReportSection(state = reportState, onKeepPhotosChange = onKeepPhotosChange, onSendReport = onSendReport)
@@ -110,12 +111,12 @@ private fun ReportSection(
                 Text(
                     text = stringResource(R.string.scan_report_title),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = stringResource(R.string.scan_report_message),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -126,13 +127,13 @@ private fun ReportSection(
                 Text(
                     text = stringResource(R.string.scan_report_failed),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
             KeepPhotoRow(
                 checked = state.keepPhotos,
                 enabled = state.report != ReportStatus.SENDING,
-                onCheckedChange = onKeepPhotosChange
+                onCheckedChange = onKeepPhotosChange,
             )
             SendReportButton(sending = state.report == ReportStatus.SENDING, onClick = onSendReport)
         }
@@ -142,30 +143,36 @@ private fun ReportSection(
 @Composable
 private fun ReportSent() {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Spacing.minTouchTarget),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.minTouchTarget),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Icon(imageVector = PliuskisIcons.Done, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(
             text = stringResource(R.string.scan_report_sent),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
 
 @Composable
-private fun KeepPhotoRow(checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun KeepPhotoRow(
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Spacing.minTouchTarget)
-            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.minTouchTarget)
+                .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
         Column(modifier = Modifier.weight(1f)) {
@@ -173,38 +180,48 @@ private fun KeepPhotoRow(checked: Boolean, enabled: Boolean, onCheckedChange: (B
             Text(
                 text = stringResource(R.string.scan_report_keep_photo_help),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun SendReportButton(sending: Boolean, onClick: () -> Unit) {
+private fun SendReportButton(
+    sending: Boolean,
+    onClick: () -> Unit,
+) {
     OutlinedButton(
         onClick = onClick,
         enabled = !sending,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Spacing.minTouchTarget)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.minTouchTarget),
     ) {
         Text(
             text = stringResource(if (sending) R.string.scan_report_sending else R.string.scan_report_send),
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }
 
 @Composable
-private fun SheetRow(icon: ImageVector, title: String, hint: String, onClick: () -> Unit) {
+private fun SheetRow(
+    icon: ImageVector,
+    title: String,
+    hint: String,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Spacing.minTouchTarget)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = Spacing.sm),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.minTouchTarget)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(modifier = Modifier.weight(1f)) {
@@ -212,13 +229,13 @@ private fun SheetRow(icon: ImageVector, title: String, hint: String, onClick: ()
             Text(
                 text = hint,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Icon(
             imageVector = PliuskisIcons.Forward,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

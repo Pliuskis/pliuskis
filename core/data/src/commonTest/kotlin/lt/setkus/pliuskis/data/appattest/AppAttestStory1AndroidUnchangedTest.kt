@@ -13,21 +13,22 @@ import lt.setkus.pliuskis.data.integrity.SCAN_URL
 import lt.setkus.pliuskis.data.integrity.identifyOnce
 import lt.setkus.pliuskis.data.integrity.repositoryOver
 
-class AppAttestStory1AndroidUnchangedTest : FunSpec({
-    test("testStory1_androidProofStillSendsAndroidPlatformWithoutKeyIdAndWithoutAttestCall") {
-        runTest {
-            val backend = ChallengeBackend()
+class AppAttestStory1AndroidUnchangedTest :
+    FunSpec({
+        test("testStory1_androidProofStillSendsAndroidPlatformWithoutKeyIdAndWithoutAttestCall") {
+            runTest {
+                val backend = ChallengeBackend()
 
-            val result = identifyOnce(repositoryOver(backend, FakeIntegrityProof { "tok-1" }))
+                val result = identifyOnce(repositoryOver(backend, FakeIntegrityProof { "tok-1" }))
 
-            result.getOrNull().shouldBeInstanceOf<ScanResult.Identified>()
-            backend.calls.map { it.url } shouldBe listOf(CHALLENGE_URL, SCAN_URL)
-            val scan = backend.scanCalls.single()
-            scan.header("X-Integrity-Platform") shouldBe "android"
-            scan.header("X-Integrity-Challenge") shouldBe "ch-1"
-            scan.header("X-Integrity-Token") shouldBe "tok-1"
-            scan.header("X-Integrity-Key-Id").shouldBeNull()
-            backend.calls.none { it.url.endsWith("/scan/attest") } shouldBe true
+                result.getOrNull().shouldBeInstanceOf<ScanResult.Identified>()
+                backend.calls.map { it.url } shouldBe listOf(CHALLENGE_URL, SCAN_URL)
+                val scan = backend.scanCalls.single()
+                scan.header("X-Integrity-Platform") shouldBe "android"
+                scan.header("X-Integrity-Challenge") shouldBe "ch-1"
+                scan.header("X-Integrity-Token") shouldBe "tok-1"
+                scan.header("X-Integrity-Key-Id").shouldBeNull()
+                backend.calls.none { it.url.endsWith("/scan/attest") } shouldBe true
+            }
         }
-    }
-})
+    })

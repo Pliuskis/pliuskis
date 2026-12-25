@@ -5,7 +5,10 @@ import lt.setkus.pliuskis.core.carecard.CareCardRepository
 import org.koin.core.module.Module
 import org.koin.core.scope.Scope
 
-internal fun Module.careCardBindings(http: () -> HttpClient, openCopies: Scope.() -> CareCardCopies) {
+internal fun Module.careCardBindings(
+    http: () -> HttpClient,
+    openCopies: Scope.() -> CareCardCopies,
+) {
     single { openCopies() }
     single<CareCardRepository> {
         CopyKeepingCareCardRepository(

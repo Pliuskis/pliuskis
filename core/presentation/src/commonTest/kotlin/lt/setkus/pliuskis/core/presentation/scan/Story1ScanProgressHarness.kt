@@ -45,18 +45,22 @@ internal class ProgressRequest(
         answer.completeExceptionally(failure)
     }
 
-    suspend fun await(): ScanResult = try {
-        answer.await()
-    } catch (cancellation: CancellationException) {
-        cancelled = true
-        throw cancellation
-    }
+    suspend fun await(): ScanResult =
+        try {
+            answer.await()
+        } catch (cancellation: CancellationException) {
+            cancelled = true
+            throw cancellation
+        }
 }
 
 internal class ProgressScanRepository : ScanRepository {
     val requests = mutableListOf<ProgressRequest>()
 
-    override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult {
+    override suspend fun identify(
+        photos: List<ByteArray>,
+        onPhotosSent: () -> Unit,
+    ): ScanResult {
         val request = ProgressRequest(photos, onPhotosSent)
         requests += request
         return request.await()
@@ -89,21 +93,22 @@ internal class ProgressHarness(
 
     val states = mutableListOf<ScanState>()
 
-    val viewModel: ScanViewModel = ViewModelProvider.create(
-        store,
-        viewModelFactory {
-            addInitializer(ScanViewModel::class) {
-                ScanViewModel(
-                    identifyPlant = IdentifyPlantUseCase(repository),
-                    scanAttempts = scanAttempts,
-                    keptScans = InMemoryKeptScanStore(),
-                    connectivity = SwitchableConnectivity(online = true),
-                    clock = ScanClock { KEPT_AT_MILLIS },
-                    sendWrongPlantReport = SendWrongPlantReportUseCase(NoopReportSender),
-                )
-            }
-        },
-    )[ScanViewModel::class]
+    val viewModel: ScanViewModel =
+        ViewModelProvider.create(
+            store,
+            viewModelFactory {
+                addInitializer(ScanViewModel::class) {
+                    ScanViewModel(
+                        identifyPlant = IdentifyPlantUseCase(repository),
+                        scanAttempts = scanAttempts,
+                        keptScans = InMemoryKeptScanStore(),
+                        connectivity = SwitchableConnectivity(online = true),
+                        clock = ScanClock { KEPT_AT_MILLIS },
+                        sendWrongPlantReport = SendWrongPlantReportUseCase(NoopReportSender),
+                    )
+                }
+            },
+        )[ScanViewModel::class]
 
     init {
         scope.backgroundScope.launch(UnconfinedTestDispatcher(scope.testScheduler)) {

@@ -1,0 +1,23 @@
+name: Update Docs Site
+
+on:
+  push:
+    branches: [master]
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Start the Docs Update
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start update.yml in pliuskis-docs
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_TRIGGER_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The secret DOCS_TRIGGER_TOKEN is missing. See the README of pliuskis-docs."
+            exit 1
+          fi
+          gh workflow run update.yml --repo Pliuskis/pliuskis-docs --ref main

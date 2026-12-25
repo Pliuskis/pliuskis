@@ -1,5 +1,5 @@
 # Care card: ask for a card, keep it, show it offline
-**Last verified**: 2026-12-22 (ios_care_card STORY-1 to STORY-3 / PLIUS-103, the iOS screen; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
+**Last verified**: 2026-12-25 (PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-22: ios_care_card STORY-1 to STORY-3 / PLIUS-103, the iOS screen; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
 **Scope**: the shared Kotlin logic behind a plant's care card on Android and iOS (the request, the copies on the phone,
 the states and the safety summary), the Android care card screen and the iOS one. Where a card is opened from:
 [plant-identification.md](plant-identification.md).
@@ -98,7 +98,7 @@ chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and pa
 - `core/data/.../data/carecard/`: `CareCardApi`, `CareCardJson`, `CareCardCopies`, `CopyKeepingCareCardRepository`,
   `CopyClearingTokenStore`, `CareCardFolder` (one per platform)
 - `core/presentation/.../presentation/carecard/`: `CareCardViewModel`, `CareCardState`
-- `feature/scan/.../scan/carecard/`: `CareCardRoute`, `CareCardScreen` and its parts; `app/src/debug/.../debug/DebugCareCards.kt`
+- `feature/scan/.../scan/carecard/`: `CareCardRoute`, `CareCardScreen` and its parts; `app/src/debug/.../debug/DebugCareCardRepository.kt`
 - `iosApp/iosApp/`: `CareCardRouteScreen`, `CareCardScreen`, `CareCardText`, `CareCardFixtures` (Debug); `shared/.../ScriptedCareCards` (tests)
 - Android binds the ViewModel in `scanModule` (Koin parameter: the target); Swift calls `createCareCardViewModel(target)`
 - Tests: `Story1CareCard*Test`, `Story2*`, `Story3CareCard*Test` and `Story4CareCard*` in the packages above, in `shared` and in

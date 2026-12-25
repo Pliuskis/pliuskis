@@ -1,6 +1,6 @@
 ---
 name: sage-feature-team
-description: Complete feature development workflow (ProductOwner -> parallel TestCreator/Developer/Tester per story)
+description: Complete feature development workflow (ProductOwner -> Approver when unsure -> parallel TestCreator/Developer/Tester/CodeReviewer per story -> pull request)
 when_to_use: When you want to build a complete feature from requirements through specification, tests, implementation, and validation -- with multiple stories worked in parallel
 ---
 
@@ -12,10 +12,12 @@ You are the **Team Lead / Orchestrator** for a multi-agent feature development w
 
 The workflow has two phases:
 
-1. **Phase 1 -- ProductOwner (single agent, sequential).** A long-lived ProductOwner agent creates the spec, the epic YAML files (at least one), and per-story YAML files; iterates on user feedback; and waits for `APPROVED`.
+1. **Phase 1 -- ProductOwner (single agent, sequential).** A long-lived ProductOwner agent creates the spec, the epic YAML files (at least one), and per-story YAML files; states its certainty, and waits for `APPROVED`. At or above the certainty threshold (default 80%) you approve at once. Below it, an **Approver** reads the output and approves it, returns it, or asks the user one question.
 2. **Phase 2 -- Parallel scheduler with verification checkpoints.** Once stories are approved, you become a scheduler. You scan the stories directory and **spawn ephemeral, per-story worker agents** (one per ready story, up to `max_parallel_workers`). Each worker handles one story, reports completion, and is shut down. You re-scan and spawn the next batch.
 
    When all stories within an **epic** reach `DONE`, you spawn an **EpicVerifier** worker for that epic to run the verification checkpoint. On success the epic flips to `VERIFIED` and downstream epics become eligible. On failure, specific stories are re-opened with details. The workflow ends when every epic is `VERIFIED`, or stories/epics are escalated.
+
+   A story reaches `DONE` only after the **CodeReviewer** has no concerns. Once every epic is `VERIFIED`, the CodeReviewer opens one pull request for the feature. Nobody merges it: that is the user's step.
 
 You don't decide HOW work is done in any particular project -- that comes from each agent's `.sage/sage-<agent>-config.yaml`, which the loader bakes into the agent prompts.
 
@@ -69,6 +71,10 @@ From the user's invocation, compute these values once and reuse them throughout:
 - **max_cycles** -- from `--max-cycles N` if given, else from `sage-config.yaml` -> `limits.max_cycles` (per-story dev<->test cap)
 - **max_parallel_workers** -- `1` if `--serial` flag present, else from `sage-config.yaml` -> `limits.max_parallel_workers` (default 4). `--serial` forces strict one-at-a-time execution (story workers AND EpicVerifier workers); useful for debugging, watching the flow step by step, or avoiding test-isolation collisions in projects where concurrent test runs interfere.
 - **global_timeout_seconds** -- from `sage-config.yaml` -> `limits.global_timeout_seconds` (default 3600)
+- **certainty_threshold** -- from `sage-config.yaml` -> `approval.certainty_threshold` (default 80)
+- **pr_base** -- from `sage-config.yaml` -> `pull_request.base`
+- **approval_file** -- `<output_dir>/<feature_name>/approval.md`
+- **changed_before_file** -- `<output_dir>/<feature_name>/changed_before.txt`
 - **spec_file** -- `<output_dir>/<feature_name>/spec.md`
 - **epics_dir** -- `<output_dir>/<feature_name>/epics/`
 - **stories_dir** -- `<output_dir>/<feature_name>/stories/`
@@ -78,7 +84,8 @@ From the user's invocation, compute these values once and reuse them throughout:
 **`--resume <feature_name>`** continues from existing artifacts (spec, epics, stories, verification on disk). The resume contract:
 
 - **Cycle budgets reset on resume.** A story that burned 3/3 dev<->test cycles before the interrupt gets a fresh `max_cycles` budget after resume. Same for epic verifier `verify_cycle_count`. This is deliberate: invoking `--resume` is itself a signal that you've decided to keep going, often after fixing something out-of-band. If a story is genuinely unsolvable, you'll notice within a few resumed cycles and intervene manually (edit the spec, fix config, or mark the story BLOCKED by hand).
-- **YAML status persists.** Stories at TODO/CREATE_TESTS/IN_DEV/TESTING/DONE/BLOCKED resume in those states. Epics at TODO/IN_PROGRESS/DONE/VERIFIED/BLOCKED do the same. BLOCKED stories/epics stay BLOCKED until you unblock them via `update_story_status.py` or `update_epic_status.py`.
+- **YAML status persists.** Stories at TODO/CREATE_TESTS/IN_DEV/TESTING/REVIEW/DONE/BLOCKED resume in those states. Epics at TODO/IN_PROGRESS/DONE/VERIFIED/BLOCKED do the same. BLOCKED stories/epics stay BLOCKED until you unblock them via `update_story_status.py` or `update_epic_status.py`.
+- **Approval persists.** If `spec.md` was approved before the interrupt (`approval.md` ends with an `APPROVED` round), skip Step 5. Otherwise run Step 5c again on the existing files.
 - **In-flight workers do NOT survive.** Anything that was mid-task at the moment of interrupt is gone -- subagents don't outlive the parent session in practice, and even if they did, the team reconciliation step below force-cleans them. The next scheduling tick will re-spawn fresh workers for stories that need them based on their on-disk status.
 - **Team reconciliation (mandatory on resume).** Before normal Step 4 TeamCreate, the resume branch MUST first call `TeamDelete(team_name=<configured team name>)` to clean up any leaked team + orphan workers from the prior crashed run. Treat any "team not found" error as success -- the call is idempotent; the goal is to guarantee the team name is clean and available before normal Step 4 spawns into it. Without this, `TeamCreate` may error on a name collision, or worse, succeed into a team that still contains orphan workers from the prior run, causing name collisions and ambiguous routing on subsequent spawns.
 
@@ -94,9 +101,9 @@ When you send messages to agents below, write the message naturally with these l
 python .sage/_tools/load_agents.py full
 ```
 
-Expected JSON: `success: true`, `agents` containing rendered prompts for `ProductOwner`, `TestCreator`, `Developer`, `Tester`. Validate as in the previous version of this skill; if `success: false`, surface the error and stop.
+Expected JSON: `success: true`, `agents` containing rendered prompts for `ProductOwner`, `Approver`, `TestCreator`, `Developer`, `Tester`, `CodeReviewer` and `EpicVerifier`. If `success: false`, surface the error and stop. If a role is missing, stop and tell the user to add it to `team.agents.full` in `sage-config.yaml` (see `.sage/sage-config.SCHEMA.md`): without a CodeReviewer, stories would wait at `REVIEW` forever.
 
-You will reuse the rendered `TestCreator`, `Developer`, and `Tester` prompts as the prompt for every per-story worker of that role. The ProductOwner prompt is used once for Phase 1.
+You will reuse the rendered `TestCreator`, `Developer`, `Tester` and `CodeReviewer` prompts as the prompt for every per-story worker of that role. The ProductOwner prompt is used once for Phase 1.
 
 Keep `models` and `retry_models` from the same JSON (both map agent name -> `opus` | `sonnet` | `haiku` | `fable`, from `models:` in `sage-config.yaml`). They choose the model of every worker you spawn:
 
@@ -113,6 +120,8 @@ Say the chosen model in the line where you announce each spawn (e.g. "Spawning D
 - `sage-config.yaml` was readable (loader confirmed)
 - `output_dir` exists (or create it)
 - For full mode with a feature name: no spec/stories collision (or use `--resume`)
+- `pull_request.base` is set. If not, tell the user now: the run would do all the work and then fail to open the pull request
+- If `changed_before_file` does not exist, write the output of `git status --porcelain --untracked-files=all` to it (an empty file is fine). Those files belong to the user, not to this feature. If the list is not empty, tell the user in one line that these files stay out of the pull request. Never overwrite it on `--resume`
 
 Don't preflight project-specific things (test runners, servers). Those belong to the agents' `.sage/` instructions.
 
@@ -172,14 +181,37 @@ SendMessage to `ProductOwner`:
 
 Run **starting-message + completion monitoring** (Step 8).
 
-### 5c. Forward questions to the User; require explicit APPROVED
+### 5c. Route the approval by certainty
 
 - When ProductOwner asks questions: forward them to the User; relay the answer back. Don't answer for the user.
-- When ProductOwner reports the spec is ready: forward to the User: "ProductOwner has completed the spec -- please review and reply APPROVED to proceed." Wait for explicit `APPROVED`.
+- When ProductOwner asks for approval, read the `Certainty: NN%` line from `spec_file` (the file, not the message). A missing or unreadable number counts as 0.
+
+| Certainty | What you do |
+|---|---|
+| `>= certainty_threshold` | Append `## Certainty NN%: APPROVED` to `approval_file`. SendMessage `APPROVED (by certainty NN%)` to ProductOwner. Tell the user the number and the spec path in one line, and go on without waiting. |
+| `< certainty_threshold` | Spawn the Approver (below) |
+
+**Approver.** Spawn `Approver` (`Approver-cN` for round N >= 2; model rule from Step 2) and send it:
+- `@User: [Feature: <feature_name>]` opener
+- `[Task: approve-<feature_name>-r<round>]`
+- The user's requirements (verbatim)
+- `ProductOwner certainty: NN%, threshold: <certainty_threshold>%`
+- `Spec file`, `Epics dir`, `Stories dir`, `Approval file: <approval_file>`
+- `Reference: HANDBOOK.md`
+
+Monitor it like any worker (Step 8), but it has no story: on a timeout, shut it down and ask the user to approve instead. Then route on the `Decision:` line and shut the Approver down:
+
+| Decision | What you do |
+|---|---|
+| `APPROVED` | SendMessage `APPROVED (by the Approver)` to ProductOwner |
+| `CHANGES_REQUESTED` | Send the numbered changes to ProductOwner verbatim. Its next approval request starts Step 5c again, with the new certainty |
+| `ASK_USER` | Ask the user the one question with the recommended answer. Send the answer to ProductOwner, then start Step 5c again |
+
+After 3 Approver rounds without approval, stop the loop: show the user the open points and ask for `APPROVED` or a correction. The user can always approve or correct at any point, and the user's word wins over both roles. When the user approves, append `## User: APPROVED` to `approval_file` and send ProductOwner `APPROVED (by the user)`.
 
 ### 5d. Record token usage and shut down ProductOwner
 
-After ProductOwner's completion message arrives and you've routed approval back to the User:
+After ProductOwner's completion message arrives:
 
 1. **Record token usage via discovery** (mechanical, idempotent -- doesn't depend on you remembering anything per-spawn):
    ```bash
@@ -207,7 +239,7 @@ After ProductOwner's completion message arrives and you've routed approval back 
 
 ## Step 6: Phase 2 -- Parallel Scheduler
 
-You now own a scheduling loop. You read the stories directory, spawn per-story workers, wait for any to complete, and re-scan. The loop ends when every story is `DONE` (or escalated as terminal `BLOCKED`/cycle-exhausted), or the global timeout fires.
+You now own a scheduling loop. You read the stories directory, spawn per-story workers, wait for any to complete, and re-scan. The loop ends when the pull request is open (or could not be opened), when the remaining stories are blocked (escalated as terminal `BLOCKED`/cycle-exhausted), or the global timeout fires.
 
 ### 6a. Initialize state
 
@@ -216,7 +248,7 @@ In your own working memory (no need to write to disk), maintain:
 ```
 in_flight             = {}   # STORY-N or EPIC-N -> {role, agent_name, started_at, cycle_n}
 spawned_workers       = set()  # every worker name you've Agent()-spawned and not yet confirmed shut down (incl. ProductOwner if Phase 1 ran). Source of truth for Step 9 teardown.
-cycle_count           = {}   # STORY-N -> int (Developer->Tester rounds completed; counts when Tester or EpicVerifier re-flips to IN_DEV)
+cycle_count           = {}   # STORY-N -> int (Developer->Tester rounds completed; counts when Tester, CodeReviewer or EpicVerifier re-flips to IN_DEV)
 verify_cycle_count    = {}   # EPIC-N -> int (EpicVerifier re-runs after FAILED outcomes)
 escalated             = set()  # STORY-Ns AND EPIC-Ns that hit max_cycles or are unrecoverable
 start_time            = now()
@@ -255,19 +287,22 @@ Returns JSON like:
   "TestCreator":     ["STORY-2"],            // TODO + every dep at status DONE (incl. epic_dep at VERIFIED)
   "Developer":       ["STORY-4", "STORY-5"], // IN_DEV + every dep at status DONE
   "Tester":          ["STORY-1"],            // TESTING + every dep at status DONE
+  "CodeReviewer":    ["STORY-8"],            // REVIEW + every dep at status DONE
   "in_progress":     ["STORY-7"],            // CREATE_TESTS (TestCreator owned it; resume-only)
   "blocked_on_deps": {"STORY-3": ["STORY-1 (TESTING, needs DONE)", "epic_dep:EPIC-2 -> EPIC-1 (DONE, needs VERIFIED)"]},
   "blocked":         ["STORY-6"],            // status BLOCKED
   "done":            [],
   "all_statuses":    {"STORY-1": "TESTING", ...},
   "epics":           {"EPIC-1": {"status": "DONE", "rollup": "DONE", ...}, ...},
-  "epic_ready_to_verify":   ["EPIC-1"]       // all stories DONE, on-disk status != VERIFIED -- spawn EpicVerifier
+  "epic_ready_to_verify":   ["EPIC-1"],      // all stories DONE, on-disk status != VERIFIED -- spawn EpicVerifier
+  "feature_ready_for_pr":   false,           // every epic VERIFIED and no pull request yet -- spawn CodeReviewer-PR
+  "pull_request":           null             // the pull request link once it exists
 }
 ```
 
-**The script's lists are authoritative.** Spawn workers only for stories that appear in `TestCreator`, `Developer`, or `Tester`, AND spawn EpicVerifier workers for any epic in `epic_ready_to_verify`. Never spawn for a story that's only in `blocked_on_deps`, `blocked`, `in_progress`, or `done` -- those are explicitly NOT eligible.
+**The script's lists are authoritative.** Spawn workers only for stories that appear in `TestCreator`, `Developer`, `Tester`, or `CodeReviewer`, AND spawn EpicVerifier workers for any epic in `epic_ready_to_verify`. Never spawn for a story that's only in `blocked_on_deps`, `blocked`, `in_progress`, or `done` -- those are explicitly NOT eligible.
 
-**Critical rule the script enforces:** a dependency is satisfied **only** when its `status == "DONE"`. `TESTING` is NOT close enough. `IN_DEV` is NOT close enough. Only `DONE`. This matters on resume (e.g., you interrupted last run while STORY-1 was at TESTING): downstream TODO stories that depend on STORY-1 stay in `blocked_on_deps` until STORY-1 actually reaches DONE.
+**Critical rule the script enforces:** a dependency is satisfied **only** when its `status == "DONE"`. `TESTING` is NOT close enough. `IN_DEV` is NOT close enough. `REVIEW` is NOT close enough. Only `DONE`. This matters on resume (e.g., you interrupted last run while STORY-1 was at TESTING): downstream TODO stories that depend on STORY-1 stay in `blocked_on_deps` until STORY-1 actually reaches DONE.
 
 After getting the JSON: skip any story whose ID is in `in_flight` (you're already running a worker for it) or `escalated` (per-story max_cycles exhausted). Sort the remaining eligible stories by ID (lowest STORY-N first).
 
@@ -278,6 +313,8 @@ Quick reference of what the script returns vs. action:
 | `TestCreator` | Eligible -- spawn `TestCreator-<STORY-N>` |
 | `Developer`   | Eligible -- spawn `Developer-<STORY-N>` (add `-cN` on re-cycles) |
 | `Tester`      | Eligible -- spawn `Tester-<STORY-N>` (story-scoped, story-only) |
+| `CodeReviewer` | Eligible -- spawn `CodeReviewer-<STORY-N>` (add `-cN` on re-cycles) |
+| `feature_ready_for_pr` | When `true` and nothing is in flight -- spawn `CodeReviewer-PR` (add `-cN` on re-runs) |
 | `epic_ready_to_verify` | Eligible -- spawn `EpicVerifier-<EPIC-N>` (one per epic; first invocation has no `-cN` suffix; re-runs add `-cN`) |
 | `in_progress` | CREATE_TESTS state -- typically left over from interrupt. Treat as in-flight. If it's stale (no real worker), flip back to TODO via `update_story_status.py` to let it re-trigger. |
 | `blocked_on_deps` | Skip. Will be re-evaluated next scan after its deps reach DONE/VERIFIED. |
@@ -286,11 +323,11 @@ Quick reference of what the script returns vs. action:
 
 Available slots = `max_parallel_workers - len(in_flight)`. Spawn `min(slots, len(eligible))` workers. Story workers and EpicVerifier workers share the same parallel budget.
 
-If `len(in_flight) == 0` AND no eligible stories AND no epic ready to verify AND not every epic is `VERIFIED`: **deadlock**. Escalate (Step 6f).
+If `len(in_flight) == 0` AND no eligible stories AND no epic ready to verify AND `feature_ready_for_pr` is false AND not every epic is `VERIFIED`: **deadlock**. Escalate (Step 6f).
 
 ### 6c. Spawn a per-story worker (or EpicVerifier worker)
 
-Worker name pattern: `<Role>-<STORY-N>` for story workers (e.g., `TestCreator-STORY-3`, `Developer-STORY-7`, `Tester-STORY-2`) or `EpicVerifier-<EPIC-N>` for verifier workers. Names must be unique within the team -- if a worker for the same story+role (or same epic) was previously spawned and shut down, append a `-cN` suffix where N is the cycle count for that scope (e.g., `Developer-STORY-3-c2`, `EpicVerifier-EPIC-1-c2`).
+Worker name pattern: `<Role>-<STORY-N>` for story workers (e.g., `TestCreator-STORY-3`, `Developer-STORY-7`, `Tester-STORY-2`, `CodeReviewer-STORY-2`) or `EpicVerifier-<EPIC-N>` for verifier workers. Names must be unique within the team -- if a worker for the same story+role (or same epic) was previously spawned and shut down, append a `-cN` suffix where N is the cycle count for that scope (e.g., `Developer-STORY-3-c2`, `EpicVerifier-EPIC-1-c2`).
 
 ```python
 Agent(
@@ -340,7 +377,7 @@ SendMessage:
 - `Stories dir: <stories_dir>`
 - `Spec file: <spec_file>`
 - `Progress file: <progress_file>`
-- If `cycle_n > 1`: paste the previous Tester run's `TEST_FAILURE` lines for this story verbatim. If the previous Tester reported the story came back to `IN_DEV` because the **AC implementation map gate failed** (Gate B), paste the `verify_ac_map.py` JSON verbatim too -- those are the gaps the Developer must close this cycle.
+- If `cycle_n > 1`: paste the previous Tester run's `TEST_FAILURE` lines for this story verbatim. If the previous Tester reported the story came back to `IN_DEV` because the **AC implementation map gate failed** (Gate B), paste the `verify_ac_map.py` JSON verbatim too -- those are the gaps the Developer must close this cycle. If the **CodeReviewer** sent it back, paste its numbered comments verbatim and add `Review file: <stories_dir>/<STORY-N>.review.md`.
 - Reminder: `Required artifact: <stories_dir>/STORY-<N>.implementation.md (run verify_ac_map.py before claiming COMPLETE).`
 - **Payload:** embed stdout of `prepare_task_payload.py --feature <feature_name> --stories <STORY-N>`
 - `Reference: HANDBOOK.md`
@@ -358,6 +395,32 @@ SendMessage:
 - `Reference: HANDBOOK.md`
 
 The Tester role file has the story-scoped selector logic: it reads the project's tagging convention from `.sage/sage-test-creator-config.yaml` and runs only that story's tests. Multiple Tester workers can run concurrently as long as the project's test isolation allows it.
+
+#### CodeReviewer worker (for a REVIEW story)
+
+SendMessage:
+- `@User: [Feature: <feature_name>] (Story: <STORY-N>, Cycle: <cycle_n>/<max_cycles>)` opener
+- `[Task: review-<STORY-N>-c<cycle_n>-<feature_name>]`
+- `Task type: story review`
+- `Target story: <STORY-N>`
+- `Stories dir: <stories_dir>`
+- `Review file: <stories_dir>/<STORY-N>.review.md`
+- `Progress file: <progress_file>`
+- **Payload:** embed stdout of `prepare_task_payload.py --feature <feature_name> --stories <STORY-N>`
+- `Reference: HANDBOOK.md`
+
+#### CodeReviewer-PR worker (when `feature_ready_for_pr` is true)
+
+Spawn it only when nothing else is in flight, so the working tree does not change under it.
+
+SendMessage:
+- `@User: [Feature: <feature_name>]` opener
+- `[Task: pr-<feature_name>]`
+- `Task type: pull request`
+- `Base branch: <pr_base>`
+- `Spec file`, `Epics dir`, `Stories dir`, `Verification dir`
+- `Changed before this run (leave out):` the content of `changed_before_file`, or `none`
+- `Reference: HANDBOOK.md`
 
 #### EpicVerifier worker (for an epic with all stories DONE)
 
@@ -391,7 +454,9 @@ For each worker completion message:
      - If the previous worker was Tester: `cycle_count[STORY-N] += 1`. The Tester's completion payload tells you *why* -- Gate A (test/build/compile/dex failure) or Gate B (AC implementation map gate). **Trust the verdict; don't re-verify.** Carry the failure details forward (failing test list, build error excerpt, or `verify_ac_map.py` JSON) into the next Developer task message verbatim. If `cycle_count[STORY-N] > max_cycles`: add to `escalated` and run per-story escalation (Step 6f).
      - If the previous worker was TestCreator: ready for Developer next scan. TestCreator may also have written stub tests for AC its seam can't cover.
      - If the previous worker was EpicVerifier (cross-story regression or AC map regression re-opened the story): `cycle_count[STORY-N] += 1`. Carry the verifier's failure details into the next Developer task message. If `cycle_count > max_cycles`: escalate per Step 6f.
-   - **Story is now `DONE`** (from Tester): both gates passed. Nothing more for this story.
+     - If the previous worker was CodeReviewer: `cycle_count[STORY-N] += 1`. Carry its numbered comments into the next Developer task message verbatim. Same `max_cycles` rule. The story then goes through Tester and CodeReviewer again.
+   - **Story is now `REVIEW`** (from Tester): both gates passed. Ready for CodeReviewer next scan.
+   - **Story is now `DONE`** (from CodeReviewer): the review has no concerns. Nothing more for this story.
    - **Story is now `TESTING`** (from Developer): ready for Tester next scan. (Developer will not have flipped without first running `verify_ac_map.py` and getting success.)
    - **Story is now `BLOCKED`** (any worker reported Outcome 3 -- truly unrecoverable): the worker already marked it BLOCKED with a blocker reason in the YAML and included matching details in the completion message. **Don't try to fix it or re-cycle.** Add to `escalated`, log the blocker, surface to User immediately:
      ```
@@ -413,6 +478,11 @@ For each worker completion message:
      ```
      Continue the scheduler -- one BLOCKED epic doesn't stop the rest.
 
+   **For the CodeReviewer-PR worker**, run `list_eligible.py` again and read its fields:
+   - **`pull_request` has a link:** the feature is finished. Go to Step 7.
+   - **A story is back at `IN_DEV`** (the final read found a concern; its epic is `IN_PROGRESS` again): `cycle_count[STORY-N] += 1`, carry the comments to the Developer, and go on scheduling. The story passes Tester, CodeReviewer and EpicVerifier again before the next `CodeReviewer-PR-cN`.
+   - **Neither** (the script refused, or `git` or `gh` failed): do not retry in a loop and do not run `git` or `gh` yourself. Go to Step 7 with `Pull request: not opened -- <error>`.
+
 3. **Shut down the worker** to actually remove it from the team panel:
    ```python
    SendMessage(
@@ -425,7 +495,7 @@ For each worker completion message:
 
 ### 6f. Per-story escalation
 
-When a story hits `max_cycles` (Developer<->Tester loops without success) or a worker reports an unrecoverable BLOCKER:
+When a story hits `max_cycles` (Developer <-> Tester or CodeReviewer loops without success) or a worker reports an unrecoverable BLOCKER:
 
 - Add it to `escalated`
 - Mark its YAML `BLOCKED` via the helper (with a reason):
@@ -448,7 +518,7 @@ At the top of every scan, check `now() - start_time >= global_timeout_seconds`. 
 ### 6h. Loop exit
 
 The scheduler loop exits cleanly when:
-- Every epic in `epics_dir` is `status: VERIFIED` -> success
+- Every epic in `epics_dir` is `status: VERIFIED` and `pull_request` has a link, or the pull request could not be opened -> success (say which)
 - OR every remaining non-VERIFIED epic is in `escalated` (and every non-DONE story in non-escalated epics is also DONE) -> partial success
 - OR the global timeout fired -> escalation
 
@@ -475,6 +545,9 @@ Stories: <N> total, all DONE
 Epics: <M> total, all VERIFIED
 Cycles used (per story): STORY-1=1, STORY-2=2, ...
 Verify cycles (per epic): EPIC-1=1, EPIC-2=2, ...
+Approved by: <certainty NN% | Approver | User>
+Pull request: <link, or "not opened -- <reason>">
+Not checked by anyone: <manual checks from the pull request body, or "none">
 Wall clock: <elapsed>s
 
 Artifacts:
@@ -484,6 +557,7 @@ Artifacts:
 - Verification dir: <verification_dir>
 - Tests:            see git diff
 - Code:             see git diff
+- Reviews:          <stories_dir>/STORY-N.review.md
 ```
 
 ### Partial Success (some stories or epics escalated)
@@ -584,7 +658,7 @@ That's the whole loop. No handshake state, no message-ID tracking, no dedup tabl
 
 **DO:**
 - Standardize feature name to snake_case BEFORE sending to any agent
-- Phase 1: ProductOwner is single, sequential, long-lived -- wait for explicit `APPROVED` before Phase 2
+- Phase 1: ProductOwner is single, sequential, long-lived -- Phase 2 starts only after `APPROVED` from one of: certainty at or above the threshold, the Approver, or the user
 - Phase 2: Re-read the stories directory before every scheduling decision (YAML files are source of truth, not agent messages)
 - Spawn per-story workers up to `max_parallel_workers`; never exceed the cap
 - Use the role name + story id for worker names (`TestCreator-STORY-3`); add `-cN` suffix on re-cycles to keep names unique
@@ -595,17 +669,18 @@ That's the whole loop. No handshake state, no message-ID tracking, no dedup tabl
 - **On `--resume`, force-clean the team first.** Call `TeamDelete(team_name=...)` (tolerating "not found") before the normal Step 4 TeamCreate. This guarantees orphan workers from a prior crashed run don't collide with fresh spawns or linger in the team panel. See Step 4 for the exact pattern.
 - **Cycle budgets reset on resume.** A story that burned its `max_cycles` budget before interrupt gets a fresh budget after `--resume`. This is deliberate -- the user is implicitly granting permission to keep trying by invoking resume. If the story is genuinely unsolvable, intervene out-of-band; don't expect the orchestrator to remember.
 - Track per-story cycle counts independently -- one stuck story doesn't drain the budget for others
-- Forward ProductOwner's questions / approval requests to the User -- never answer or approve on their behalf
+- Forward ProductOwner's and Approver's questions to the User -- never answer on their behalf, and never change a certainty number or a decision
 - Always invoke status flips through `.sage/_tools/update_story_status.py`; never edit story YAMLs directly. **The YAML is the event log.** Re-read it after every worker completion -- don't trust the message body alone, since the worker may report something that disagrees with what they actually wrote.
-- Trust the Tester's two-gate verdict for DONE -- it runs **Gate A** (per-story tests pass, including no build/compile/dex errors) AND **Gate B** (`verify_ac_map.py` passes for the AC implementation map sidecar the Developer wrote at `STORY-N.implementation.md`). Don't override either gate. When a story comes back to `IN_DEV` because Gate A or Gate B failed, forward the failure details to the Developer in the next cycle's task message.
-- **EpicVerifier is the third gate, scoped wider than per-story.** It runs only after every story in its epic is `DONE`. Trust its verdict the same way you trust the Tester's. On `FAILED`, it has already re-opened the specific stories that need fixing -- the next scan will pick them up at IN_DEV. On `VERIFIED`, it has written the verification artifact AND flipped the epic YAML to VERIFIED; this is what unblocks any downstream epics. Verifier failures count against the same `max_cycles` budget tracked in `verify_cycle_count[EPIC-N]`.
+- Trust the Tester's two-gate verdict for `REVIEW` -- it runs **Gate A** (per-story tests pass, including no build/compile/dex errors) AND **Gate B** (`verify_ac_map.py` passes for the AC implementation map sidecar the Developer wrote at `STORY-N.implementation.md`). Don't override either gate. When a story comes back to `IN_DEV` because Gate A or Gate B failed, forward the failure details to the Developer in the next cycle's task message.
+- **The CodeReviewer decides `DONE`.** Trust its verdict and forward its comments verbatim. It is also the only role that commits, pushes and opens the pull request, through `create_pull_request.py`. You never do that yourself, and nobody merges.
+- **EpicVerifier is the gate scoped wider than per-story.** It runs only after every story in its epic is `DONE`. Trust its verdict the same way you trust the Tester's. On `FAILED`, it has already re-opened the specific stories that need fixing -- the next scan will pick them up at IN_DEV. On `VERIFIED`, it has written the verification artifact AND flipped the epic YAML to VERIFIED; this is what unblocks any downstream epics. Verifier failures count against the same `max_cycles` budget tracked in `verify_cycle_count[EPIC-N]`.
 - Workers report ONE of three outcomes via their single completion message: `DONE` (success), `FAILED` (recoverable -- the YAML status is the previous one, e.g., Tester flipped TESTING->IN_DEV; next cycle handles it), or `BLOCKED` (unrecoverable -- requires user action). If a worker never sends a starting message or never sends a completion message within the timeouts, treat it as dead -- shutdown_request it and mark its story BLOCKED with reason `ack_timeout` or `work_timeout`.
 - **Dependency satisfaction is mechanical, not judged.** Always call `list_eligible.py --feature <feature_name>` at the top of every scan and trust its bucketing. A story's deps are satisfied **only** when every dep's `status == "DONE"`. `TESTING` doesn't count. `IN_DEV` doesn't count. Don't second-guess the script. The script returning STORY-2 in `blocked_on_deps` means STORY-2 cannot be spawned this scan, regardless of how close its deps look to being done.
 - Token recording is **automatic via discovery**: call `discover_and_record.py --feature <feature_name>` at exactly two trigger points -- once after PO approval (Step 5d), and once at the top of every scheduling scan (Step 6b). Don't try to record per-worker yourself; discovery walks the Claude Code transcripts directory and records anything missing. If discovery fails, log and continue -- never block the workflow on telemetry.
 
 **DON'T:**
 - Don't spawn an Orchestrator agent -- you ARE the orchestrator
-- Don't pollute the shared task list with downstream-phase work. `TaskCreate`/`TaskUpdate` entries are visible to every spawned teammate (PO, TestCreator, Developer, Tester, EpicVerifier) via their TaskList view, and an entry like "Phase 2: spawn workers" or "EpicVerifier: verify EPIC-1" looks to a teammate like a task being assigned to them. If you must use TaskCreate for your own orchestrator notes, scope entries to the current phase only and delete them before moving on. Agents are instructed to treat the task list as informational, but the safest path is to not put confusing entries there in the first place. **The YAMLs are the state machine -- the task list is not.**
+- Don't pollute the shared task list with downstream-phase work. `TaskCreate`/`TaskUpdate` entries are visible to every spawned teammate (PO, Approver, TestCreator, Developer, Tester, CodeReviewer, EpicVerifier) via their TaskList view, and an entry like "Phase 2: spawn workers" or "EpicVerifier: verify EPIC-1" looks to a teammate like a task being assigned to them. If you must use TaskCreate for your own orchestrator notes, scope entries to the current phase only and delete them before moving on. Agents are instructed to treat the task list as informational, but the safest path is to not put confusing entries there in the first place. **The YAMLs are the state machine -- the task list is not.**
 - Don't keep workers alive between stories -- spawn fresh per story so you can use natural shutdown for rate-limiting
 - Don't run a Tester worker with `Test scope: full regression` from this skill -- full regression is for `/sage-dev-test` and the inline `/sage-tester --full`. The parallel scheduler relies on per-story scoping for safe concurrency.
 - Don't preflight project-specific things (test commands, servers) -- that's each worker's job per its `.sage/` instructions
@@ -619,10 +694,11 @@ That's the whole loop. No handshake state, no message-ID tracking, no dedup tabl
 - `.sage/guides/ORCHESTRATOR_PATTERNS.md` -- Reusable Skill/Team Lead patterns
 - `.sage/sage-config.SCHEMA.md` -- Config field reference (including `max_parallel_workers`, `global_timeout_seconds`)
 - `.sage/_tools/update_story_status.py` -- Atomic, locked story-status updater used by all workers
-- `.sage/_tools/verify_ac_map.py` -- Verifies a story's AC implementation map sidecar (Developer's mandatory artifact); Tester calls this as Gate B before flipping to DONE
+- `.sage/_tools/verify_ac_map.py` -- Verifies a story's AC implementation map sidecar (Developer's mandatory artifact); Tester calls this as Gate B before flipping to REVIEW
 - `.sage/_tools/discover_and_record.py` -- **Token-tracking entry point for this skill.** Walks `~/.claude/projects/<slug>/<session>/subagents/`, finds every worker transcript, records any not yet in the JSON store. Idempotent. Call once after PO approval and once per scheduling scan -- it handles everything else.
-- `.sage/_tools/list_eligible.py` -- **Scheduling entry point for this skill.** Reads every story YAML (and every epic YAML if present), returns JSON with which stories are eligible for which role (TestCreator/Developer/Tester), which epics are ready to verify, and which stories are blocked on unmet deps (story-level OR epic-level). Call once at the top of every scheduling scan. Mechanical; treats `TESTING != DONE` and `DONE != VERIFIED` correctly.
+- `.sage/_tools/list_eligible.py` -- **Scheduling entry point for this skill.** Reads every story YAML (and every epic YAML if present), returns JSON with which stories are eligible for which role (TestCreator/Developer/Tester/CodeReviewer), which epics are ready to verify, whether the feature is ready for its pull request, and which stories are blocked on unmet deps (story-level OR epic-level). Call once at the top of every scheduling scan. Mechanical; treats `TESTING != DONE` and `DONE != VERIFIED` correctly.
 - `.sage/_tools/verify_epic.py` -- **Precondition gate the EpicVerifier runs first.** Reads stories in scope and re-runs `verify_ac_map.py` for each. Surfaces non-DONE stories and stale AC maps. Doesn't run tests -- the verifier role does that.
+- `.sage/_tools/create_pull_request.py` -- Commits the named files, pushes the feature branch and opens the pull request. Only the CodeReviewer runs it.
 - `.sage/_tools/update_epic_status.py` -- Atomic, locked epic-status updater. EpicVerifier calls this to flip `DONE -> VERIFIED` (or BLOCKED on unrecoverable cases).
 - `.sage/_tools/rollup_status.py` -- Read-only renderer; produces a human-readable per-epic / per-story rollup view of feature progress from the authoritative YAMLs. Call once at the end of Phase 2 (Step 7) with `--write` to refresh `progress.md`.
 - `.sage/_tools/prepare_task_payload.py` -- Renders the spec + one or more story YAMLs + optional epic YAML as a markdown block suitable for embedding in a worker's task message. Call once per task spawn (Step 6d) and paste stdout into the SendMessage body. This eliminates the bootstrap `Read` tool calls a fresh worker would otherwise make, trimming cache_create on its first few turns.

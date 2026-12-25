@@ -1,5 +1,5 @@
 # Plant identification: scan a plant and confirm it
-**Last verified**: 2026-12-22 (ios_care_card STORY-2 and STORY-3 / PLIUS-103, the iOS care card opens from the scan flow, placeholder removed, the report message is announced to VoiceOver; 2026-12-19: android_care_card STORY-3 / PLIUS-169, the Android care card opens from the scan flow, Debug fixture cards, placeholder removed; 2026-12-13: ios_app_attest_with_each_scan STORY-3 / PLIUS-190, the iOS App Attest binding, Keychain key, warm-up and entitlement; 2026-12-08: only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the UNAVAILABLE_ON_DEVICE error state: title "Scanning isn't available on this device.", no message line, "Try again" calls `retry()`, no "Retake photo" on either app, listed under Interim states; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, Android Play Integrity proof; only_the_real_app_can_scan_plants STORY-1 / PLIUS-189, shared integrity proof in the scan request; tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
+**Last verified**: 2026-12-25 (PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-22: ios_care_card STORY-2 and STORY-3 / PLIUS-103, the iOS care card opens from the scan flow, placeholder removed, the report message is announced to VoiceOver; 2026-12-19: android_care_card STORY-3 / PLIUS-169, the Android care card opens from the scan flow, Debug fixture cards, placeholder removed; 2026-12-13: ios_app_attest_with_each_scan STORY-3 / PLIUS-190, the iOS App Attest binding, Keychain key, warm-up and entitlement; 2026-12-08: only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the UNAVAILABLE_ON_DEVICE error state: title "Scanning isn't available on this device.", no message line, "Try again" calls `retry()`, no "Retake photo" on either app, listed under Interim states; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, Android Play Integrity proof; only_the_real_app_can_scan_plants STORY-1 / PLIUS-189, shared integrity proof in the scan request; tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
 **Scope**: the scan API contract, the signed-in scan identity, the shared scan logic, the result screens (confident, low
 confidence, no plant found, garden plant), the Not my plant sheet and its wrong-plant report, the care card (both apps),
 search by name, the interim states and the Debug entries, on Android and iOS.
@@ -28,7 +28,8 @@ camera's Identify (see [camera.md](camera.md)) and from the Debug entries.
    `speciesId`, `latinName`, `commonName` or null, `otherCommonNames`, `score` 0..1, `gardenPlant`,
    `referencePhotos`) or `no_plant`. Errors: 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 503
    `identification_unavailable`, 403 `app_not_genuine` (the integrity proof below was missing or wrong; any other 403
-   stays a plain failure). `GET /health` says whether the caller is a guest or signed in.
+   stays a plain failure). `GET /health` answers 200 for a signed-in caller and 403 `forbidden` for
+   any other.
    With an integrity proof bound (Android), `POST /scan/challenge` (body `{}`, SigV4 like `/scan`) first answers
    `{"challenge":"..."}`, single use. The scan then carries `X-Integrity-Platform: android`, `X-Integrity-Challenge`
    and, when the proof gave one, `X-Integrity-Token`; the token is requested for `requestHash`, the base64url
@@ -178,8 +179,8 @@ keep my photo to improve plant matching", which is unticked for every new result
   low-confidence list's 1 to 3 options. `correction` is the chosen plant or `null`. `photos` are the scan's 1 to 3
   photos (the bytes sent to `/scan`, in the same order) when `keepPhotos` is true, and `[]` when it is false. The
   backend answers 200 `{"status":"received"}` and keeps one report per identity and scan (a later report replaces the
-  earlier one); errors are 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 403 `sign_in_required`
-  (a guest identity) and 503 `report_unavailable`. The route, the body and the error codes are a contract with the
+  earlier one); errors are 400 `bad_request`, 413 `photo_too_large`, 415 `unsupported_photo`, 403 `forbidden`
+  (not a signed-in identity) and 503 `report_unavailable`. The route, the body and the error codes are a contract with the
   backend: a change needs the same change there.
 - **Domain** (`core/domain`, `lt.setkus.pliuskis.core.wrongplant`): `WrongPlantReport(scanId, provider, suggestions,
   correction, keepPhotos, photos)` with `ReportedPlant(speciesId, latinName)`, the port `WrongPlantReportSender` and
@@ -365,7 +366,7 @@ With the dummy values both apps build and a live scan ends in an error or offlin
   gets it through `createPlantSearchViewModel()` in `SharedEntryPoint.kt`; Android binds it in `scanModule`
 - `app/.../scan/ScanSettingsModule.kt` (dev or prod settings), `app/src/debug/.../debug/ScanDebugActivity.kt`,
   `app/src/debug/.../debug/DebugReportSender.kt` (the fixture scenarios' sender, always succeeds),
-  `app/src/debug/.../debug/DebugCareCards.kt` (`DebugCareCardRepository`, the fixture cards of the Debug scenarios)
+  `app/src/debug/.../debug/DebugCareCardRepository.kt` (`DebugCareCardRepository`, the fixture cards of the Debug scenarios)
 - `feature/scan/`: `ScanFlow`, `ScanScreen`, `ScanProgressScreens` (Analysing, kept scan), `ScanResultScreens`,
   `ScanInterimScreens` (errors), `NotMyPlantSheet`, `carecard/` (`CareCardRoute`, `CareCardScreen`, see [care-card.md](care-card.md)), `search/PlantSearchScreen.kt`, `search/PlantSearchRoute.kt`,
   `KoinModule` (`scanModule`),

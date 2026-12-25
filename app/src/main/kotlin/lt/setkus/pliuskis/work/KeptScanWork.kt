@@ -26,30 +26,33 @@ internal fun unavailableWaitMillis(attempt: Int): Long {
     return wait
 }
 
-class KeptScanWork(context: Context, parameters: WorkerParameters) :
-    CoroutineWorker(context, parameters),
+class KeptScanWork(
+    context: Context,
+    parameters: WorkerParameters,
+) : CoroutineWorker(context, parameters),
     KoinComponent {
-
-    override suspend fun doWork(): Result = coroutineScope {
-        val sender = KeptScanSender(
-            store = get(),
-            repository = get(),
-            connectivity = get(),
-            announcer = get(),
-            scope = this,
-        )
-        val round = sender.sendWaitingNow()
-        if (round == KeptScanRound.Unavailable) {
-            val attempt = inputData.getInt(ATTEMPT_KEY, 0)
-            enqueue(
-                context = applicationContext,
-                policy = ExistingWorkPolicy.APPEND_OR_REPLACE,
-                attempt = attempt + 1,
-                delayMillis = unavailableWaitMillis(attempt),
-            )
+    override suspend fun doWork(): Result =
+        coroutineScope {
+            val sender =
+                KeptScanSender(
+                    store = get(),
+                    repository = get(),
+                    connectivity = get(),
+                    announcer = get(),
+                    scope = this,
+                )
+            val round = sender.sendWaitingNow()
+            if (round == KeptScanRound.Unavailable) {
+                val attempt = inputData.getInt(ATTEMPT_KEY, 0)
+                enqueue(
+                    context = applicationContext,
+                    policy = ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    attempt = attempt + 1,
+                    delayMillis = unavailableWaitMillis(attempt),
+                )
+            }
+            if (round == KeptScanRound.Offline) Result.retry() else Result.success()
         }
-        if (round == KeptScanRound.Offline) Result.retry() else Result.success()
-    }
 
     companion object {
         const val UNIQUE_NAME = "kept-scan-sending"
@@ -58,12 +61,18 @@ class KeptScanWork(context: Context, parameters: WorkerParameters) :
             enqueue(context, ExistingWorkPolicy.KEEP, attempt = 0, delayMillis = 0L)
         }
 
-        private fun enqueue(context: Context, policy: ExistingWorkPolicy, attempt: Int, delayMillis: Long) {
-            val request = OneTimeWorkRequestBuilder<KeptScanWork>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
-                .setInputData(workDataOf(ATTEMPT_KEY to attempt))
-                .build()
+        private fun enqueue(
+            context: Context,
+            policy: ExistingWorkPolicy,
+            attempt: Int,
+            delayMillis: Long,
+        ) {
+            val request =
+                OneTimeWorkRequestBuilder<KeptScanWork>()
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+                    .setInputData(workDataOf(ATTEMPT_KEY to attempt))
+                    .build()
             WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_NAME, policy, request)
         }
     }

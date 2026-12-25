@@ -96,8 +96,8 @@ from its template plus `DEVELOPMENT_TEAM`, `BROKER_HOST[config=Release]` and the
 `xcodebuild -exportArchive` with `iosApp/ExportOptions.plist`, which uploads the build to TestFlight for internal
 testing only. The repository is public, so the job pins its actions to commit SHAs, prints no secret (xcodebuild
 echoes the API key ID and issuer ID from its command line, masked as `***`), uploads no artifact and deletes the key
-file and `Secrets.xcconfig` at the end. External TestFlight testing is off: the app has no user login (decided in
-PLIUS-6). `Info.plist` answers export compliance with `ITSAppUsesNonExemptEncryption = NO`.
+file and `Secrets.xcconfig` at the end. External TestFlight testing is off: `ExportOptions.plist` sets
+`testFlightInternalTestingOnly`. `Info.plist` answers export compliance with `ITSAppUsesNonExemptEncryption = NO`.
 
 The Play release runs in `.github/workflows/release-android.yml`, with the same triggers and `guard` job as the iOS
 release. The `play-internal` job (`ubuntu-latest`, JDK 17) uses the same environment `release`, which also holds
@@ -181,7 +181,7 @@ plugin (`org.jetbrains.kotlin.plugin.compose`) from the `pliuskis.*.compose` con
 `android.newDsl=false` only because Paparazzi 1.x needs AGP's legacy extension types; remove it when Paparazzi moves to 2.x.
 
 ## Git / workflow
-- Do not run git write operations (commit, push, branch) without an explicit request. Never commit to `main`/`master`.
+- Do not run git write operations (commit, push, branch) without an explicit request. Never commit to `main`/`master`. One exception: a `/sage-feature-team` run is a request for a pull request. Its CodeReviewer alone opens it, with `.sage/_tools/create_pull_request.py`. No agent merges.
 - Match the branch upstream to the branch name: run `git checkout -b <b>`, then `git push -u origin <b>`. Never track `origin/main`/`origin/master`.
 - Make no unsolicited changes. Do not refactor or reformat code you were not asked to touch. Mention it instead. Exception: an explicit "fix across the codebase" request.
 - Do not build after small every small change. Build on request or at final verification. After a merge-conflict resolution, verify the affected before merge commit.
@@ -311,7 +311,9 @@ Kotlin.
 
 ### Code Quality
 
-Convention plugin `pliuskis.code.quality` applies Detekt and Ktlint to all modules. Kotlin style follows the official Kotlin code style (`kotlin.code.style=official` in `gradle.properties`).
+Convention plugin `pliuskis.code.quality` applies Detekt and Ktlint to all modules. Ktlint checks the `.kt` sources of
+every source set (Android modules included) and the `.kts` scripts, but nothing under `build/`; `.editorconfig` lets
+`@Composable` functions start with a capital letter. Kotlin style follows the official Kotlin code style (`kotlin.code.style=official` in `gradle.properties`).
 
 ## Related repos
 

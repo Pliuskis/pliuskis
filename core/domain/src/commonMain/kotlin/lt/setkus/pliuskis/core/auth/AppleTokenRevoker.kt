@@ -11,5 +11,8 @@ interface AppleTokenRevoker {
      * Revokes the Apple tokens behind [authorizationCode] (from [AppleAuthorization]), authorised by the signed-in
      * user's Cognito [accessToken]. Returns when Apple has revoked them; any failure is thrown.
      */
-    suspend fun revoke(authorizationCode: String, accessToken: String)
+    suspend fun revoke(
+        authorizationCode: String,
+        accessToken: String,
+    )
 }

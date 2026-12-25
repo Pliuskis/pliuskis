@@ -21,7 +21,6 @@ private const val IDENTIFYING = "Identifying your plant…"
 
 @RunWith(AndroidJUnit4::class)
 class Story7InterimScanStatesTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 

@@ -21,7 +21,6 @@ private const val WELCOME_ACTION = "Scan a plant"
 
 @RunWith(AndroidJUnit4::class)
 class Story3ScanScreensKeptTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 

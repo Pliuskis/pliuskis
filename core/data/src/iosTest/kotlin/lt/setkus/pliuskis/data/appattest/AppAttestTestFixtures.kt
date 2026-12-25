@@ -43,7 +43,10 @@ val ASSERTION_BYTES: ByteArray = byteArrayOf(9, 8, 7)
 const val ATTESTATION_BASE64 = "AQID"
 const val ASSERTION_BASE64 = "CQgH"
 
-class HashedAppAttestCall(val keyId: String, val clientDataHash: ByteArray)
+class HashedAppAttestCall(
+    val keyId: String,
+    val clientDataHash: ByteArray,
+)
 
 class EventLog {
     private val recorded = MutableStateFlow(emptyList<String>())
@@ -75,13 +78,19 @@ internal class FakeAppAttestService(
         return keyId
     }
 
-    override suspend fun attestKey(keyId: String, clientDataHash: ByteArray): ByteArray {
+    override suspend fun attestKey(
+        keyId: String,
+        clientDataHash: ByteArray,
+    ): ByteArray {
         attestations += HashedAppAttestCall(keyId, clientDataHash)
         attestFailure?.invoke(keyId)?.let { throw it }
         return ATTESTATION_BYTES
     }
 
-    override suspend fun generateAssertion(keyId: String, clientDataHash: ByteArray): ByteArray {
+    override suspend fun generateAssertion(
+        keyId: String,
+        clientDataHash: ByteArray,
+    ): ByteArray {
         log?.record("assertion")
         assertions += HashedAppAttestCall(keyId, clientDataHash)
         assertionFailure?.invoke(keyId)?.let { throw it }
@@ -98,7 +107,9 @@ const val DC_INVALID_INPUT = 2L
 const val DC_INVALID_KEY = 3L
 const val DC_SERVER_UNAVAILABLE = 4L
 
-internal class InMemoryAppAttestKeyStore(initial: AppAttestKey? = null) : AppAttestKeyStore {
+internal class InMemoryAppAttestKeyStore(
+    initial: AppAttestKey? = null,
+) : AppAttestKeyStore {
     var stored: AppAttestKey? = initial
 
     override fun read(): AppAttestKey? = stored
@@ -114,7 +125,9 @@ internal class InMemoryAppAttestKeyStore(initial: AppAttestKey? = null) : AppAtt
 
 const val NOT_GENUINE_BODY = """{"error":"app_not_genuine"}"""
 
-class AppAttestBackend(val log: EventLog = EventLog()) {
+class AppAttestBackend(
+    val log: EventLog = EventLog(),
+) {
     val clock = FakeClock(DEC_05_10_00_UTC)
     val calls = mutableListOf<IntegrityCall>()
     val attestReceived = CompletableDeferred<Unit>()
@@ -135,77 +148,89 @@ class AppAttestBackend(val log: EventLog = EventLog()) {
     val attestCalls: List<IntegrityCall> get() = calls.filter { it.url == ATTEST_URL }
     val scanCalls: List<IntegrityCall> get() = calls.filter { it.url == SCAN_URL }
 
-    val engine = MockEngine { request ->
-        if (request.url.host.startsWith("cognito-identity.")) {
-            val action = request.headers["X-Amz-Target"].orEmpty().substringAfterLast('.')
-            val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
-            val identity = "eu-north-1:5b5b5b5b-0000-4000-8000-00000000usr1"
-            val content = if (action == "GetId") {
-                """{"IdentityId":"$identity"}"""
-            } else {
-                """{"IdentityId":"${body["IdentityId"]?.jsonPrimitive?.content}","Credentials":""" +
-                    """{"AccessKeyId":"AKIDSIGNEDIN","SecretKey":"wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",""" +
-                    """"SessionToken":"SIGNEDINSESSIONTOKEN","Expiration":${clock.now() + 3600}}}"""
-            }
-            respond(content, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-amz-json-1.1"))
-        } else {
-            calls += IntegrityCall(
-                method = request.method,
-                url = request.url.toString(),
-                body = request.body.toByteArray(),
-                headers = request.headers.entries().associate { (name, values) -> name to values.joinToString(",") },
-            )
-            val json = headersOf(HttpHeaders.ContentType, "application/json")
-            when (request.url.toString()) {
-                CHALLENGE_URL -> {
-                    issuedChallenges += 1
-                    respond("""{"challenge":"ch-$issuedChallenges"}""", HttpStatusCode.OK, json)
-                }
-
-                ATTEST_URL -> {
-                    attestReceived.complete(Unit)
-                    attestFailure?.let { throw it(request) }
-                    attestGate?.await()
-                    respond(attestBody, HttpStatusCode.fromValue(attestStatus), json)
-                }
-
-                else -> {
-                    log.record("scan-received")
-                    scansReceived += 1
-                    if (scansReceived == 1) {
-                        firstScanReceived.complete(Unit)
-                        firstScanGate?.await()
+    val engine =
+        MockEngine { request ->
+            if (request.url.host.startsWith("cognito-identity.")) {
+                val action = request.headers["X-Amz-Target"].orEmpty().substringAfterLast('.')
+                val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+                val identity = "eu-north-1:5b5b5b5b-0000-4000-8000-00000000usr1"
+                val content =
+                    if (action == "GetId") {
+                        """{"IdentityId":"$identity"}"""
+                    } else {
+                        """{"IdentityId":"${body["IdentityId"]?.jsonPrimitive?.content}","Credentials":""" +
+                            """{"AccessKeyId":"AKIDSIGNEDIN",""" +
+                            """"SecretKey":"wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",""" +
+                            """"SessionToken":"SIGNEDINSESSIONTOKEN","Expiration":${clock.now() + 3600}}}"""
                     }
-                    respond(scanBody, HttpStatusCode.fromValue(scanStatus), json)
+                respond(content, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-amz-json-1.1"))
+            } else {
+                calls +=
+                    IntegrityCall(
+                        method = request.method,
+                        url = request.url.toString(),
+                        body = request.body.toByteArray(),
+                        headers =
+                            request.headers.entries().associate { (name, values) ->
+                                name to
+                                    values.joinToString(",")
+                            },
+                    )
+                val json = headersOf(HttpHeaders.ContentType, "application/json")
+                when (request.url.toString()) {
+                    CHALLENGE_URL -> {
+                        issuedChallenges += 1
+                        respond("""{"challenge":"ch-$issuedChallenges"}""", HttpStatusCode.OK, json)
+                    }
+
+                    ATTEST_URL -> {
+                        attestReceived.complete(Unit)
+                        attestFailure?.let { throw it(request) }
+                        attestGate?.await()
+                        respond(attestBody, HttpStatusCode.fromValue(attestStatus), json)
+                    }
+
+                    else -> {
+                        log.record("scan-received")
+                        scansReceived += 1
+                        if (scansReceived == 1) {
+                            firstScanReceived.complete(Unit)
+                            firstScanGate?.await()
+                        }
+                        respond(scanBody, HttpStatusCode.fromValue(scanStatus), json)
+                    }
                 }
             }
         }
-    }
 }
 
 internal fun appAttestRepository(
     backend: AppAttestBackend,
     service: AppAttestService,
     keyStore: AppAttestKeyStore,
-): ScanApiRepository = ScanApiRepository(
-    settings = testScanApiSettings(),
-    http = HttpClient(backend.engine),
-    tokenStore = InMemoryTokenStore(tokensOf(SCAN_ID_TOKEN)),
-    now = backend.clock::now,
-    integrity = IosAppAttestProof(service, keyStore),
-)
+): ScanApiRepository =
+    ScanApiRepository(
+        settings = testScanApiSettings(),
+        http = HttpClient(backend.engine),
+        tokenStore = InMemoryTokenStore(tokensOf(SCAN_ID_TOKEN)),
+        now = backend.clock::now,
+        integrity = IosAppAttestProof(service, keyStore),
+    )
 
 internal suspend fun identifyOutcome(
     repository: ScanApiRepository,
     photo: ByteArray = JPEG_PHOTO,
 ): Either<Throwable, ScanResult> = IdentifyPlantUseCase(repository)(ScanRequest(photos = listOf(photo))).first()
 
-internal suspend fun identifyPhoto(repository: ScanApiRepository, photo: ByteArray = JPEG_PHOTO): ScanResult? =
-    IdentifyPlantUseCase(repository)(ScanRequest(photos = listOf(photo))).first().getOrNull()
+internal suspend fun identifyPhoto(
+    repository: ScanApiRepository,
+    photo: ByteArray = JPEG_PHOTO,
+): ScanResult? = IdentifyPlantUseCase(repository)(ScanRequest(photos = listOf(photo))).first().getOrNull()
 
 @OptIn(ExperimentalEncodingApi::class)
-fun base64Url(bytes: ByteArray): String =
-    Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
+fun base64Url(bytes: ByteArray): String = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
 
-fun sha256Of(challenge: String, body: ByteArray = ByteArray(0)): ByteArray =
-    sha256(challenge.encodeToByteArray() + body)
+fun sha256Of(
+    challenge: String,
+    body: ByteArray = ByteArray(0),
+): ByteArray = sha256(challenge.encodeToByteArray() + body)

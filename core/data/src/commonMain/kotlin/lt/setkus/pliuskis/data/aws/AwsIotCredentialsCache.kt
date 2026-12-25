@@ -57,7 +57,10 @@ class AwsIotCredentialsCache internal constructor(
     private val scope: CoroutineScope,
     private val now: () -> Long = ::epochSecondsNow,
 ) {
-    private class Snapshot(val identityId: String, val credentials: AwsCredentials)
+    private class Snapshot(
+        val identityId: String,
+        val credentials: AwsCredentials,
+    )
 
     private val refreshLock = Mutex()
 
@@ -86,13 +89,14 @@ class AwsIotCredentialsCache internal constructor(
      * signed in or Cognito gives no credentials (no network, refused session); the connect attempt then fails. No
      * Cognito call is made when no one is signed in.
      */
-    suspend fun prepare(): String? = refreshLock.withLock {
-        val signedIn = tokenStore.observe().first() != null
-        if (!signedIn) snapshot = null
-        val current = snapshot?.takeIf { it.credentials.validFor(CREDENTIALS_REFRESH_MARGIN_SECONDS) }
-        val stillUsable = { snapshot?.takeIf { it.credentials.validFor(CREDENTIALS_SIGNING_MARGIN_SECONDS) } }
-        if (signedIn) (current ?: fetch() ?: stillUsable())?.identityId else null
-    }
+    suspend fun prepare(): String? =
+        refreshLock.withLock {
+            val signedIn = tokenStore.observe().first() != null
+            if (!signedIn) snapshot = null
+            val current = snapshot?.takeIf { it.credentials.validFor(CREDENTIALS_REFRESH_MARGIN_SECONDS) }
+            val stillUsable = { snapshot?.takeIf { it.credentials.validFor(CREDENTIALS_SIGNING_MARGIN_SECONDS) } }
+            if (signedIn) (current ?: fetch() ?: stillUsable())?.identityId else null
+        }
 
     /**
      * The client ID of the next AWS IoT connect attempt, `<identity ID>-<install suffix>`, after [prepare] has made
@@ -151,7 +155,9 @@ class AwsIotCredentialsCache internal constructor(
     private suspend fun fetchFor(tokens: AuthTokens): Snapshot =
         try {
             fetchWith(tokens.idToken)
-        } catch (@Suppress("SwallowedException") rejected: SessionRejectedException) {
+        } catch (
+            @Suppress("SwallowedException") rejected: SessionRejectedException,
+        ) {
             // An expired ID token: refresh the user pool tokens once and ask again with the new ID token.
             val refreshed = authenticator.refresh(tokens.refreshToken)
             tokenStore.save(refreshed)
@@ -176,8 +182,9 @@ private fun AwsCredentials.expired(): AwsCredentials =
  * session token is logged.
  */
 private fun Logger.logRefreshed(credentials: AwsCredentials) {
-    val fingerprint = sha256(credentials.accessKeyId.encodeToByteArray())
-        .joinToString("") { byte -> (byte.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }
-        .take(KEY_FINGERPRINT_LENGTH)
+    val fingerprint =
+        sha256(credentials.accessKeyId.encodeToByteArray())
+            .joinToString("") { byte -> (byte.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }
+            .take(KEY_FINGERPRINT_LENGTH)
     i { "AWS IoT credentials refreshed: key #$fingerprint, expire at ${credentials.expiresAtEpochSeconds}" }
 }

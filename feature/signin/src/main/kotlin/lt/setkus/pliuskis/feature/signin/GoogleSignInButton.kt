@@ -11,18 +11,22 @@ import androidx.compose.ui.unit.dp
 private val LogoSize = 26.dp
 
 @Composable
-internal fun GoogleSignInButton(enabled: Boolean, inProgress: Boolean, onClick: () -> Unit) {
+internal fun GoogleSignInButton(
+    enabled: Boolean,
+    inProgress: Boolean,
+    onClick: () -> Unit,
+) {
     SignInButton(
         title = stringResource(R.string.landing_sign_in_google),
         enabled = enabled,
         inProgress = inProgress,
-        onClick = onClick
+        onClick = onClick,
     ) {
         Image(
             painter = painterResource(R.drawable.google_g_logo),
             contentDescription = null,
             alpha = if (enabled) 1f else DISABLED_ALPHA,
-            modifier = Modifier.size(LogoSize)
+            modifier = Modifier.size(LogoSize),
         )
     }
 }

@@ -23,19 +23,21 @@ class NwPathMonitorPathSource : NetworkPathSource {
     private val queue = dispatch_queue_create(PATH_QUEUE_LABEL, null)
     private var monitor: nw_path_monitor_t = null
 
-    override fun start(listener: NetworkPathListener) = lock.locked {
-        monitor?.let { nw_path_monitor_cancel(it) }
-        val newMonitor = nw_path_monitor_create()
-        nw_path_monitor_set_queue(newMonitor, queue)
-        nw_path_monitor_set_update_handler(newMonitor) { path ->
-            listener.onPathChanged(nw_path_get_status(path) == nw_path_status_satisfied)
+    override fun start(listener: NetworkPathListener) =
+        lock.locked {
+            monitor?.let { nw_path_monitor_cancel(it) }
+            val newMonitor = nw_path_monitor_create()
+            nw_path_monitor_set_queue(newMonitor, queue)
+            nw_path_monitor_set_update_handler(newMonitor) { path ->
+                listener.onPathChanged(nw_path_get_status(path) == nw_path_status_satisfied)
+            }
+            nw_path_monitor_start(newMonitor)
+            monitor = newMonitor
         }
-        nw_path_monitor_start(newMonitor)
-        monitor = newMonitor
-    }
 
-    override fun stop() = lock.locked {
-        monitor?.let { nw_path_monitor_cancel(it) }
-        monitor = null
-    }
+    override fun stop() =
+        lock.locked {
+            monitor?.let { nw_path_monitor_cancel(it) }
+            monitor = null
+        }
 }

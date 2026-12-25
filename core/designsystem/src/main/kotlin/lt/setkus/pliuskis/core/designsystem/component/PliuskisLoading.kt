@@ -17,10 +17,10 @@ fun PliuskisLoading(
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.semantics { this.contentDescription = contentDescription }
+            modifier = Modifier.semantics { this.contentDescription = contentDescription },
         )
     }
 }

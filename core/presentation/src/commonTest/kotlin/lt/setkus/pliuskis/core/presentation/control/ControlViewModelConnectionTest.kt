@@ -43,50 +43,59 @@ private const val SUBSCRIBE = "subscribe status"
 private class MqttLog {
     val events = mutableListOf<String>()
 
-    fun connectable(onConnect: () -> String) = object : Connectable {
-        override suspend fun connect(): String {
-            events += CONNECT
-            return onConnect()
+    fun connectable(onConnect: () -> String) =
+        object : Connectable {
+            override suspend fun connect(): String {
+                events += CONNECT
+                return onConnect()
+            }
         }
-    }
 
-    fun requestable() = object : SystemStateRequestable {
-        override suspend fun requestSystemState(deviceId: String) {
-            events += REQUEST
+    fun requestable() =
+        object : SystemStateRequestable {
+            override suspend fun requestSystemState(deviceId: String) {
+                events += REQUEST
+            }
         }
-    }
 
-    fun subscribable() = object : SystemStateSubscribable {
-        override fun subscribeState(deviceId: String): Flow<String> =
-            flow<String> { awaitCancellation() }.onStart { events += SUBSCRIBE }
-    }
+    fun subscribable() =
+        object : SystemStateSubscribable {
+            override fun subscribeState(deviceId: String): Flow<String> =
+                flow<String> { awaitCancellation() }.onStart { events += SUBSCRIBE }
+        }
 }
 
 private class ControlHarness {
     private val store = ViewModelStore()
 
-    fun controlViewModel(log: MqttLog, onConnect: () -> String): ControlViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                ControlViewModel(
-                    deviceId = DEVICE_ID,
-                    connect = { ConnectUseCase(log.connectable(onConnect))(Unit).first() },
-                    systemStatusUseCase = RequestSystemStateUseCase(log.requestable()),
-                    getSystemStatusUseUseCase = GetSystemStatusUseUseCase(log.subscribable()),
-                    executeCommandUseCase = ExecuteWaterCommandUseCase(
-                        object : CommandExecutable<String> {
-                            override suspend fun execute(i: String) = Unit
-                        }
-                    ),
-                    observeReconnects = ObserveReconnectsUseCase(
-                        object : Reconnectable {
-                            override fun reconnects(): Flow<Unit> = emptyFlow()
-                        }
-                    ),
-                    mapper = DeviceStatusMapper()
-                )
+    fun controlViewModel(
+        log: MqttLog,
+        onConnect: () -> String,
+    ): ControlViewModel {
+        val factory =
+            viewModelFactory {
+                initializer {
+                    ControlViewModel(
+                        deviceId = DEVICE_ID,
+                        connect = { ConnectUseCase(log.connectable(onConnect))(Unit).first() },
+                        systemStatusUseCase = RequestSystemStateUseCase(log.requestable()),
+                        getSystemStatusUseUseCase = GetSystemStatusUseUseCase(log.subscribable()),
+                        executeCommandUseCase =
+                            ExecuteWaterCommandUseCase(
+                                object : CommandExecutable<String> {
+                                    override suspend fun execute(i: String) = Unit
+                                },
+                            ),
+                        observeReconnects =
+                            ObserveReconnectsUseCase(
+                                object : Reconnectable {
+                                    override fun reconnects(): Flow<Unit> = emptyFlow()
+                                },
+                            ),
+                        mapper = DeviceStatusMapper(),
+                    )
+                }
             }
-        }
         return ViewModelProvider.create(store, factory)[ControlViewModel::class]
     }
 
@@ -116,37 +125,41 @@ private fun runControlTest(block: suspend TestScope.(ControlHarness) -> Unit) {
  * is not connected. The control screen must connect before it requests or subscribes to status.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ControlViewModelConnectionTest : FunSpec({
+class ControlViewModelConnectionTest :
+    FunSpec({
 
-    test("GIVEN a restored control screen and a disconnected client WHEN it starts THEN connects before status calls") {
-        runControlTest { harness ->
-            val log = MqttLog()
-            val target = harness.controlViewModel(log) { "CONNECTED" }
+        test(
+            "GIVEN a restored control screen and a disconnected client WHEN it starts " +
+                "THEN connects before status calls",
+        ) {
+            runControlTest { harness ->
+                val log = MqttLog()
+                val target = harness.controlViewModel(log) { "CONNECTED" }
 
-            target.controlUiState.test {
-                awaitItem() shouldBe ControlUiState.Loading
-                testScheduler.runCurrent()
+                target.controlUiState.test {
+                    awaitItem() shouldBe ControlUiState.Loading
+                    testScheduler.runCurrent()
 
-                log.events.first() shouldBe CONNECT
-                log.events shouldContainExactlyInAnyOrder listOf(CONNECT, REQUEST, SUBSCRIBE)
-                cancelAndIgnoreRemainingEvents()
+                    log.events.first() shouldBe CONNECT
+                    log.events shouldContainExactlyInAnyOrder listOf(CONNECT, REQUEST, SUBSCRIBE)
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
 
-    test("GIVEN the connection fails WHEN the control screen starts THEN shows an error without status calls") {
-        runControlTest { harness ->
-            val log = MqttLog()
-            val target = harness.controlViewModel(log) { throw IllegalStateException("offline") }
+        test("GIVEN the connection fails WHEN the control screen starts THEN shows an error without status calls") {
+            runControlTest { harness ->
+                val log = MqttLog()
+                val target = harness.controlViewModel(log) { throw IllegalStateException("offline") }
 
-            target.controlUiState.test {
-                awaitItem() shouldBe ControlUiState.Loading
-                awaitItem().shouldBeInstanceOf<ControlUiState.Error>()
-                testScheduler.runCurrent()
+                target.controlUiState.test {
+                    awaitItem() shouldBe ControlUiState.Loading
+                    awaitItem().shouldBeInstanceOf<ControlUiState.Error>()
+                    testScheduler.runCurrent()
 
-                log.events shouldContainOnly listOf(CONNECT)
-                cancelAndIgnoreRemainingEvents()
+                    log.events shouldContainOnly listOf(CONNECT)
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
-})
+    })

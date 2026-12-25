@@ -33,12 +33,13 @@ class PlayIntegrityProof(
 
     override suspend fun tokenFor(requestHash: String): String? {
         val first = attempt(requestHash)
-        val outcome = if (first is Attempt.ProviderInvalid) {
-            invalidate(first.provider)
-            attempt(requestHash)
-        } else {
-            first
-        }
+        val outcome =
+            if (first is Attempt.ProviderInvalid) {
+                invalidate(first.provider)
+                attempt(requestHash)
+            } else {
+                first
+            }
         return (outcome as? Attempt.Token)?.value
     }
 
@@ -50,19 +51,23 @@ class PlayIntegrityProof(
         }
     }
 
-    private suspend fun request(provider: StandardIntegrityTokenProvider, requestHash: String): Attempt {
-        val outcome = try {
-            val request = StandardIntegrityTokenRequest.builder().setRequestHash(requestHash).build()
-            Attempt.Token(provider.request(request).await().token())
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (expectedFailure: Exception) {
-            if (expectedFailure.integrityCode() == StandardIntegrityErrorCode.INTEGRITY_TOKEN_PROVIDER_INVALID) {
-                Attempt.ProviderInvalid(provider)
-            } else {
-                noTokenOrNetworkFailure(expectedFailure)
+    private suspend fun request(
+        provider: StandardIntegrityTokenProvider,
+        requestHash: String,
+    ): Attempt {
+        val outcome =
+            try {
+                val request = StandardIntegrityTokenRequest.builder().setRequestHash(requestHash).build()
+                Attempt.Token(provider.request(request).await().token())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (expectedFailure: Exception) {
+                if (expectedFailure.integrityCode() == StandardIntegrityErrorCode.INTEGRITY_TOKEN_PROVIDER_INVALID) {
+                    Attempt.ProviderInvalid(provider)
+                } else {
+                    noTokenOrNetworkFailure(expectedFailure)
+                }
             }
-        }
         return outcome
     }
 
@@ -78,48 +83,67 @@ class PlayIntegrityProof(
     }
 
     private suspend fun prepared(): Preparation {
-        val running = lock.withLock {
-            val ready = provider
-            if (ready == null) {
-                Pending(preparation ?: startPreparation().also { preparation = it })
-            } else {
-                Pending(null, ready)
+        val running =
+            lock.withLock {
+                val ready = provider
+                if (ready == null) {
+                    Pending(preparation ?: startPreparation().also { preparation = it })
+                } else {
+                    Pending(null, ready)
+                }
             }
-        }
         val ready = running.ready
         return if (ready != null) Preparation.Ready(ready) else checkNotNull(running.job).await()
     }
 
-    private fun startPreparation(): Deferred<Preparation> = scope.async {
-        val outcome = try {
-            val request = PrepareIntegrityTokenRequest.builder().setCloudProjectNumber(cloudProjectNumber).build()
-            Preparation.Ready(manager.prepareIntegrityToken(request).await())
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (expectedFailure: Exception) {
-            Preparation.Failed(expectedFailure)
+    private fun startPreparation(): Deferred<Preparation> =
+        scope.async {
+            val outcome =
+                try {
+                    val request =
+                        PrepareIntegrityTokenRequest
+                            .builder()
+                            .setCloudProjectNumber(
+                                cloudProjectNumber,
+                            ).build()
+                    Preparation.Ready(manager.prepareIntegrityToken(request).await())
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (expectedFailure: Exception) {
+                    Preparation.Failed(expectedFailure)
+                }
+            lock.withLock {
+                if (outcome is Preparation.Ready) provider = outcome.provider
+                preparation = null
+            }
+            outcome
         }
-        lock.withLock {
-            if (outcome is Preparation.Ready) provider = outcome.provider
-            preparation = null
-        }
-        outcome
-    }
 
     private fun Throwable.integrityCode(): Int? = (this as? StandardIntegrityException)?.errorCode
 
-    private class Pending(val job: Deferred<Preparation>?, val ready: StandardIntegrityTokenProvider? = null)
+    private class Pending(
+        val job: Deferred<Preparation>?,
+        val ready: StandardIntegrityTokenProvider? = null,
+    )
 
     private sealed interface Preparation {
-        class Ready(val provider: StandardIntegrityTokenProvider) : Preparation
+        class Ready(
+            val provider: StandardIntegrityTokenProvider,
+        ) : Preparation
 
-        class Failed(val cause: Throwable) : Preparation
+        class Failed(
+            val cause: Throwable,
+        ) : Preparation
     }
 
     private sealed interface Attempt {
-        class Token(val value: String) : Attempt
+        class Token(
+            val value: String,
+        ) : Attempt
 
-        class ProviderInvalid(val provider: StandardIntegrityTokenProvider) : Attempt
+        class ProviderInvalid(
+            val provider: StandardIntegrityTokenProvider,
+        ) : Attempt
 
         data object NoToken : Attempt
     }

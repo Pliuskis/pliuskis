@@ -40,7 +40,6 @@ class FakeCameraCapture(
     private val photos: List<ByteArray> = listOf(fixtureJpeg(android.graphics.Color.GREEN)),
     private val available: Boolean = true,
 ) : CameraCapture {
-
     val flashModes: MutableList<FlashMode> = CopyOnWriteArrayList()
 
     override fun isAvailable(context: Context): Boolean = available
@@ -75,7 +74,10 @@ class FakePhotoPickerRegistry : ActivityResultRegistry() {
     }
 }
 
-fun fixtureJpeg(color: Int, withGps: Boolean = false): ByteArray {
+fun fixtureJpeg(
+    color: Int,
+    withGps: Boolean = false,
+): ByteArray {
     val bitmap = Bitmap.createBitmap(FIXTURE_WIDTH, FIXTURE_HEIGHT, Bitmap.Config.ARGB_8888)
     Canvas(bitmap).drawColor(color)
     val file = File(cacheDir(), "story3-fixture-${fixtureCounter.incrementAndGet()}.jpg")
@@ -100,10 +102,11 @@ fun fixtureUri(color: Int): Uri {
     return Uri.fromFile(file)
 }
 
-fun ByteArray.startsWithJpegSignature(): Boolean = size >= 3 &&
-    (this[0].toInt() and BYTE_MASK) == 0xFF &&
-    (this[1].toInt() and BYTE_MASK) == 0xD8 &&
-    (this[2].toInt() and BYTE_MASK) == 0xFF
+fun ByteArray.startsWithJpegSignature(): Boolean =
+    size >= 3 &&
+        (this[0].toInt() and BYTE_MASK) == 0xFF &&
+        (this[1].toInt() and BYTE_MASK) == 0xD8 &&
+        (this[2].toInt() and BYTE_MASK) == 0xFF
 
 fun ByteArray.containsExifHeader(): Boolean {
     val header = EXIF_HEADER.encodeToByteArray()

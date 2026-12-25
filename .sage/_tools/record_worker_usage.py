@@ -416,7 +416,7 @@ def render_markdown(store, config):
 def main():
     parser = argparse.ArgumentParser(description="Record one worker's token usage and re-render the feature TOKENS summary.")
     parser.add_argument("--feature", required=True, help="Feature name (snake_case)")
-    parser.add_argument("--role", required=True, help="Worker role (ProductOwner | TestCreator | Developer | Tester)")
+    parser.add_argument("--role", required=True, help="Worker role (ProductOwner | Approver | TestCreator | Developer | Tester | CodeReviewer | EpicVerifier)")
     parser.add_argument("--story", default="-", help="Story ID (e.g., STORY-3); '-' for non-story workers like ProductOwner")
     parser.add_argument("--cycle", type=int, default=1, help="Cycle number for this story (default 1)")
     grp = parser.add_mutually_exclusive_group(required=True)

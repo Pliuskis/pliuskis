@@ -21,7 +21,10 @@ private class RecordingSender : WrongPlantReportSender {
     }
 }
 
-private fun report(keepPhotos: Boolean, photos: List<ByteArray>) = WrongPlantReport(
+private fun report(
+    keepPhotos: Boolean,
+    photos: List<ByteArray>,
+) = WrongPlantReport(
     scanId = "scan-1",
     provider = IdentificationProvider.PLANT_ID,
     suggestions = listOf(MONSTERA),
@@ -30,39 +33,40 @@ private fun report(keepPhotos: Boolean, photos: List<ByteArray>) = WrongPlantRep
     photos = photos,
 )
 
-class Story1SendWrongPlantReportUseCaseTest : FunSpec({
-    test("testStory1_reportWithoutConsentReachesTheSenderWithNoPhotos") {
-        runTest {
-            val sender = RecordingSender()
+class Story1SendWrongPlantReportUseCaseTest :
+    FunSpec({
+        test("testStory1_reportWithoutConsentReachesTheSenderWithNoPhotos") {
+            runTest {
+                val sender = RecordingSender()
 
-            val request = report(keepPhotos = false, photos = listOf(PHOTO_1, PHOTO_2))
+                val request = report(keepPhotos = false, photos = listOf(PHOTO_1, PHOTO_2))
 
-            val outcomes = SendWrongPlantReportUseCase(sender)(request).toList()
+                val outcomes = SendWrongPlantReportUseCase(sender)(request).toList()
 
-            outcomes.size shouldBe 1
-            outcomes.single().isRight() shouldBe true
-            val sent = sender.reports.single()
-            sent.keepPhotos shouldBe false
-            sent.photos.shouldBeEmpty()
-            sent.scanId shouldBe "scan-1"
-            sent.suggestions shouldBe listOf(MONSTERA)
+                outcomes.size shouldBe 1
+                outcomes.single().isRight() shouldBe true
+                val sent = sender.reports.single()
+                sent.keepPhotos shouldBe false
+                sent.photos.shouldBeEmpty()
+                sent.scanId shouldBe "scan-1"
+                sent.suggestions shouldBe listOf(MONSTERA)
+            }
         }
-    }
 
-    test("testStory1_reportWithConsentReachesTheSenderWithAllPhotosInOrder") {
-        runTest {
-            val sender = RecordingSender()
+        test("testStory1_reportWithConsentReachesTheSenderWithAllPhotosInOrder") {
+            runTest {
+                val sender = RecordingSender()
 
-            val request = report(keepPhotos = true, photos = listOf(PHOTO_1, PHOTO_2, PHOTO_3))
+                val request = report(keepPhotos = true, photos = listOf(PHOTO_1, PHOTO_2, PHOTO_3))
 
-            SendWrongPlantReportUseCase(sender)(request).toList()
+                SendWrongPlantReportUseCase(sender)(request).toList()
 
-            val sent = sender.reports.single()
-            sent.keepPhotos shouldBe true
-            sent.photos.size shouldBe 3
-            sent.photos[0].toList() shouldBe PHOTO_1.toList()
-            sent.photos[1].toList() shouldBe PHOTO_2.toList()
-            sent.photos[2].toList() shouldBe PHOTO_3.toList()
+                val sent = sender.reports.single()
+                sent.keepPhotos shouldBe true
+                sent.photos.size shouldBe 3
+                sent.photos[0].toList() shouldBe PHOTO_1.toList()
+                sent.photos[1].toList() shouldBe PHOTO_2.toList()
+                sent.photos[2].toList() shouldBe PHOTO_3.toList()
+            }
         }
-    }
-})
+    })

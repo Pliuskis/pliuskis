@@ -37,7 +37,10 @@ private val PlaceholderIconSize = 32.dp
 private val ChipIconSize = 18.dp
 
 @Composable
-internal fun UserPhoto(photo: ByteArray, modifier: Modifier = Modifier) {
+internal fun UserPhoto(
+    photo: ByteArray,
+    modifier: Modifier = Modifier,
+) {
     val bitmap = remember(photo) { BitmapFactory.decodeByteArray(photo, 0, photo.size)?.asImageBitmap() }
     PhotoFrame(modifier = modifier) {
         if (bitmap != null) {
@@ -45,14 +48,17 @@ internal fun UserPhoto(photo: ByteArray, modifier: Modifier = Modifier) {
                 bitmap = bitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }
 }
 
 @Composable
-internal fun ReferencePhoto(url: String?, modifier: Modifier = Modifier) {
+internal fun ReferencePhoto(
+    url: String?,
+    modifier: Modifier = Modifier,
+) {
     val loads = url != null && !LocalInspectionMode.current
     PhotoFrame(modifier = modifier) {
         if (loads) {
@@ -60,38 +66,46 @@ internal fun ReferencePhoto(url: String?, modifier: Modifier = Modifier) {
                 model = url,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }
 }
 
 @Composable
-private fun PhotoFrame(modifier: Modifier, photo: @Composable () -> Unit) {
+private fun PhotoFrame(
+    modifier: Modifier,
+    photo: @Composable () -> Unit,
+) {
     Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center
+        modifier =
+            modifier
+                .clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = PliuskisIcons.Plant,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(PlaceholderIconSize)
+            modifier = Modifier.size(PlaceholderIconSize),
         )
         photo()
     }
 }
 
 @Composable
-internal fun CaptionedPhoto(caption: String, modifier: Modifier = Modifier, photo: @Composable (Modifier) -> Unit) {
+internal fun CaptionedPhoto(
+    caption: String,
+    modifier: Modifier = Modifier,
+    photo: @Composable (Modifier) -> Unit,
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
         photo(Modifier.fillMaxWidth())
         Text(
             text = caption,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -99,42 +113,48 @@ internal fun CaptionedPhoto(caption: String, modifier: Modifier = Modifier, phot
 @Composable
 internal fun BandChip(band: ConfidenceBand) {
     Row(
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-            .padding(horizontal = Spacing.sm, vertical = Spacing.xxs),
+        modifier =
+            Modifier
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                .padding(horizontal = Spacing.sm, vertical = Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
     ) {
         Icon(
             imageVector = PliuskisIcons.Check,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(ChipIconSize)
+            modifier = Modifier.size(ChipIconSize),
         )
         Text(
             text = bandText(band),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
     }
 }
 
 @Composable
-internal fun bandText(band: ConfidenceBand): String = stringResource(
-    when (band) {
-        ConfidenceBand.VERY_LIKELY -> R.string.scan_band_very_likely
-        ConfidenceBand.PROBABLY -> R.string.scan_band_probably
-        ConfidenceBand.NOT_SURE -> R.string.scan_band_not_sure
-    }
-)
+internal fun bandText(band: ConfidenceBand): String =
+    stringResource(
+        when (band) {
+            ConfidenceBand.VERY_LIKELY -> R.string.scan_band_very_likely
+            ConfidenceBand.PROBABLY -> R.string.scan_band_probably
+            ConfidenceBand.NOT_SURE -> R.string.scan_band_not_sure
+        },
+    )
 
 @Composable
 internal fun typicalCaption(candidate: ScanCandidate): String =
     stringResource(R.string.scan_typical, candidate.commonName?.lowercase() ?: candidate.latinName)
 
 @Composable
-internal fun PhotoPair(userPhoto: ByteArray, candidate: ScanCandidate, aspectRatio: Float) {
+internal fun PhotoPair(
+    userPhoto: ByteArray,
+    candidate: ScanCandidate,
+    aspectRatio: Float,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         CaptionedPhoto(caption = stringResource(R.string.scan_your_photo), modifier = Modifier.weight(1f)) {
             UserPhoto(photo = userPhoto, modifier = it.aspectRatio(aspectRatio))

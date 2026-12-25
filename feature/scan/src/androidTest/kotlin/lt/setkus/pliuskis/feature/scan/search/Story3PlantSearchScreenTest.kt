@@ -18,7 +18,6 @@ private const val NO_PLANT_READY = "We couldn't find a plant in this photo"
 
 @RunWith(AndroidJUnit4::class)
 class Story3PlantSearchScreenTest {
-
     @get:Rule
     val koinRule = Story3SearchKoinRule()
 

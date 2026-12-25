@@ -9,11 +9,13 @@ import org.junit.Rule
 import org.junit.Test
 
 class Story1WelcomeScreensSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
 
-    private fun snapshot(darkTheme: Boolean, content: @Composable () -> Unit) {
+    private fun snapshot(
+        darkTheme: Boolean,
+        content: @Composable () -> Unit,
+    ) {
         paparazzi.snapshot {
             PliuskisTheme(darkTheme = darkTheme) {
                 PliuskisBackground { content() }

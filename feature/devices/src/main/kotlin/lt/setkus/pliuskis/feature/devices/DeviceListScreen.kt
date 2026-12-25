@@ -75,32 +75,35 @@ internal fun DeviceListScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
+        modifier =
+            modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
     ) {
         PliuskisLargeTopAppBar(
             title = stringResource(id = R.string.devices_title),
             scrollBehavior = scrollBehavior,
-            actions = topBarActions
+            actions = topBarActions,
         )
         Box(modifier = Modifier.weight(1f)) {
             when (devices) {
                 is DevicesListScreenState.Error -> ErrorDevicesState(error = devices.error, onRetry = onRetry)
-                DevicesListScreenState.Loading -> PliuskisLoading(
-                    contentDescription = stringResource(id = R.string.devices_loading),
-                    modifier = Modifier.testTag("devices:loading")
-                )
-                is DevicesListScreenState.Success -> if (devices.devices.isEmpty()) {
-                    EmptyDevicesScreen(onSearchAgain = onRetry)
-                } else {
-                    DevicesList(
-                        devices = devices.devices,
-                        onDeviceClick = onDeviceClick,
-                        selectedDeviceId = selectedDeviceId.takeIf { twoPane },
-                        showChevron = !twoPane
+                DevicesListScreenState.Loading ->
+                    PliuskisLoading(
+                        contentDescription = stringResource(id = R.string.devices_loading),
+                        modifier = Modifier.testTag("devices:loading"),
                     )
-                }
+                is DevicesListScreenState.Success ->
+                    if (devices.devices.isEmpty()) {
+                        EmptyDevicesScreen(onSearchAgain = onRetry)
+                    } else {
+                        DevicesList(
+                            devices = devices.devices,
+                            onDeviceClick = onDeviceClick,
+                            selectedDeviceId = selectedDeviceId.takeIf { twoPane },
+                            showChevron = !twoPane,
+                        )
+                    }
             }
         }
     }
@@ -116,36 +119,38 @@ private fun DevicesList(
     // The list scrolls behind the navigation bar, so its last row can still scroll above it.
     val bottomBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
-        contentPadding = PaddingValues(
-            start = Spacing.screenMargin,
-            end = Spacing.screenMargin,
-            bottom = Spacing.screenMargin + bottomBar
-        ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+        contentPadding =
+            PaddingValues(
+                start = Spacing.screenMargin,
+                end = Spacing.screenMargin,
+                bottom = Spacing.screenMargin + bottomBar,
+            ),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         item(key = "summary", contentType = "summary") {
             Text(
-                text = pluralStringResource(
-                    id = R.plurals.devices_summary,
-                    count = devices.size,
-                    devices.size,
-                    devices.count { it.online }
-                ),
+                text =
+                    pluralStringResource(
+                        id = R.plurals.devices_summary,
+                        count = devices.size,
+                        devices.size,
+                        devices.count { it.online },
+                    ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = Spacing.xs)
+                modifier = Modifier.padding(bottom = Spacing.xs),
             )
         }
         items(
             items = devices,
             key = { it.id },
-            contentType = { "device" }
+            contentType = { "device" },
         ) { device ->
             DeviceRow(
                 device = device,
                 selected = device.id == selectedDeviceId,
                 showChevron = showChevron,
-                onClick = { onDeviceClick(device.id, device.name) }
+                onClick = { onDeviceClick(device.id, device.name) },
             )
         }
     }
@@ -159,7 +164,7 @@ private fun EmptyDevicesScreen(onSearchAgain: () -> Unit) {
         title = stringResource(id = R.string.devices_empty_title),
         message = stringResource(id = R.string.devices_empty),
         actionLabel = stringResource(id = R.string.devices_search_again),
-        onAction = onSearchAgain
+        onAction = onSearchAgain,
     )
 }
 
@@ -168,7 +173,10 @@ private fun EmptyDevicesScreen(onSearchAgain: () -> Unit) {
  * exception itself is only logged, never shown.
  */
 @Composable
-private fun ErrorDevicesState(error: Throwable, onRetry: () -> Unit) {
+private fun ErrorDevicesState(
+    error: Throwable,
+    onRetry: () -> Unit,
+) {
     LaunchedEffect(error) {
         Timber.w(error, "Device discovery failed")
     }
@@ -176,7 +184,7 @@ private fun ErrorDevicesState(error: Throwable, onRetry: () -> Unit) {
         title = stringResource(id = R.string.devices_error_title),
         message = stringResource(id = R.string.devices_error_message),
         actionLabel = stringResource(id = R.string.devices_retry),
-        onAction = onRetry
+        onAction = onRetry,
     )
 }
 
@@ -194,9 +202,10 @@ internal fun DeviceRow(
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = rowColor,
-        modifier = modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.Button, onClick = onClick)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .selectable(selected = selected, role = Role.Button, onClick = onClick),
     ) {
         ListItem(
             leadingContent = { DeviceIcon(type = device.type, online = device.online) },
@@ -204,12 +213,13 @@ internal fun DeviceRow(
                 Text(text = device.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             supportingContent = { AvailabilityLabel(online = device.online) },
-            trailingContent = if (showChevron) {
-                { Icon(imageVector = PliuskisIcons.Forward, contentDescription = null) }
-            } else {
-                null
-            },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            trailingContent =
+                if (showChevron) {
+                    { Icon(imageVector = PliuskisIcons.Forward, contentDescription = null) }
+                } else {
+                    null
+                },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
 }
@@ -221,39 +231,45 @@ private fun AvailabilityLabel(online: Boolean) {
     val textColor = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
-            modifier = Modifier
-                .size(StatusDotSize)
-                .background(dotColor, shape = CircleShape)
+            modifier =
+                Modifier
+                    .size(StatusDotSize)
+                    .background(dotColor, shape = CircleShape),
         )
         Spacer(modifier = Modifier.width(Spacing.xs))
         Text(
             text = stringResource(id = if (online) R.string.device_online else R.string.device_offline),
             style = MaterialTheme.typography.labelMedium,
-            color = textColor
+            color = textColor,
         )
     }
 }
 
 @Composable
-private fun DeviceIcon(type: DeviceType, online: Boolean) {
-    val (icon: ImageVector, description: String) = when (type) {
-        DeviceType.PLANT -> PliuskisIcons.Plant to stringResource(id = R.string.device_type_plant)
-        DeviceType.UNKNOWN -> PliuskisIcons.UnknownDevice to stringResource(id = R.string.device_type_unknown)
-    }
+private fun DeviceIcon(
+    type: DeviceType,
+    online: Boolean,
+) {
+    val (icon: ImageVector, description: String) =
+        when (type) {
+            DeviceType.PLANT -> PliuskisIcons.Plant to stringResource(id = R.string.device_type_plant)
+            DeviceType.UNKNOWN -> PliuskisIcons.UnknownDevice to stringResource(id = R.string.device_type_unknown)
+        }
     val colors = MaterialTheme.colorScheme
     val container = if (online) colors.primaryContainer else colors.surfaceVariant
     val content = if (online) colors.onPrimaryContainer else colors.onSurfaceVariant
     Box(
-        modifier = Modifier
-            .size(DeviceIconContainerSize)
-            .background(container, shape = CircleShape),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .size(DeviceIconContainerSize)
+                .background(container, shape = CircleShape),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = description,
             tint = content,
-            modifier = Modifier.size(DeviceIconSize)
+            modifier = Modifier.size(DeviceIconSize),
         )
     }
 }

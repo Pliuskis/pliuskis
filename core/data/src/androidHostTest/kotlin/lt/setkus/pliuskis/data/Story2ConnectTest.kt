@@ -15,21 +15,18 @@ import lt.setkus.pliuskis.data.mqttclient.HiveMqttClientManager
  * STORY-2: DevicesViewModel connects then discovers; app launch no longer connects.
  * Covers AC7 through the real connect chain: ConnectUseCase -> ConnectMqttSource -> HiveMqttClientManager.
  */
-class Story2ConnectTest : FunSpec({
+class Story2ConnectTest :
+    FunSpec({
 
-    // AC7
-    // GIVEN the broker answers the connect with a non-success CONNACK
-    // WHEN the connect use case is invoked
-    // THEN should emit a Left, not a Right
-    test("testStory2_rejectedConnAckEmitsLeft") {
-        val client = FakeMqtt3BlockingClient(MqttClientState.DISCONNECTED, Mqtt3ConnAckReturnCode.NOT_AUTHORIZED)
-        val manager = HiveMqttClientManager(client)
-        val target = ConnectUseCase(ConnectMqttSource(manager))
+        test("testStory2_rejectedConnAckEmitsLeft") {
+            val client = FakeMqtt3BlockingClient(MqttClientState.DISCONNECTED, Mqtt3ConnAckReturnCode.NOT_AUTHORIZED)
+            val manager = HiveMqttClientManager(client)
+            val target = ConnectUseCase(ConnectMqttSource(manager))
 
-        target(Unit).test {
-            awaitItem().shouldBeInstanceOf<Either.Left<Throwable>>()
-            awaitComplete()
+            target(Unit).test {
+                awaitItem().shouldBeInstanceOf<Either.Left<Throwable>>()
+                awaitComplete()
+            }
+            client.connectCalls shouldBe 1
         }
-        client.connectCalls shouldBe 1
-    }
-})
+    })
