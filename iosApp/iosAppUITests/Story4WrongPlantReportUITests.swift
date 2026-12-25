@@ -176,7 +176,9 @@ final class Story4WrongPlantReportUITests: XCTestCase {
 
         searchAndChoose(app, query: "monstera", row: "Monstera, Monstera deliciosa")
 
-        XCTAssertTrue(text(app, "Care card coming soon").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(
+            CareCardUI.safetyTile(app, saying: "Toxic to cats and dogs").waitForExistence(timeout: Self.timeout)
+        )
         XCTAssertEqual(counter(app, "uiTestScenario.reportCount"), "0")
         XCTAssertFalse(text(app, Self.sent).exists)
         XCTAssertFalse(text(app, Self.cardFailure).exists)

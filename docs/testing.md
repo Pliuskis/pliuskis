@@ -286,7 +286,8 @@ AGENTS.md § CI) runs no tests.
   sign-in attempts (`uiTestScenario.signInAttempts`); `signedInLive` is the live device list with a fake
   signed-in session (the launch test uses it). On Android, an app UI test gets a fake session by overriding
   `Authenticator` and `TokenStore` in Koin (`app/src/androidTest/.../AppSignInFakes.kt`); see
-  `docs/features/sign-in.md`.
+  `docs/features/sign-in.md`. `careCard` shows one fixture care card, and in every other scenario the care cards are
+  scripted (`ScriptedCareCards`), so no UI test calls the care card API; see `docs/features/care-card.md`.
 - **Naming:** class `Story<N><Subject>Tests`, methods `testStory<N>_<description>`.
 - **Setup:** once per checkout, `cp iosApp/Configuration/Secrets.template.xcconfig iosApp/Configuration/Secrets.xcconfig`.
   Each build runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode`, which needs JDK 17 (found with

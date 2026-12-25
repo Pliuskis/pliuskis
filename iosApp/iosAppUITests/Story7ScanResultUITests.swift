@@ -76,15 +76,17 @@ final class Story7ScanResultUITests: XCTestCase {
 
         app.buttons["Yes, that's it"].tap()
 
-        XCTAssertTrue(text(app, "Care card coming soon").waitForExistence(timeout: Self.timeout))
-        assertShown(app, ["Monstera", "Monstera deliciosa", "Care card coming soon"])
+        XCTAssertTrue(
+            CareCardUI.safetyTile(app, saying: "Toxic to cats and dogs").waitForExistence(timeout: Self.timeout)
+        )
+        assertShown(app, ["Monstera", "Monstera deliciosa"])
         assertNotShown(app, ["Basic care only", "Is this your plant?"])
         attachScreenshot(app, name: "scanConfident.careCard")
 
         goBack(app)
 
         XCTAssertTrue(text(app, "Is this your plant?").waitForExistence(timeout: Self.timeout))
-        assertNotShown(app, ["Care card coming soon"])
+        XCTAssertFalse(CareCardUI.element(app, CareCardUI.safety).exists)
         XCTAssertEqual(counter(app, "uiTestScenario.retakeCount"), "0")
     }
 
@@ -150,15 +152,17 @@ final class Story7ScanResultUITests: XCTestCase {
 
         element(app, "scan.option.rhaphidophora-tetrasperma").tap()
 
-        XCTAssertTrue(text(app, "Care card coming soon").waitForExistence(timeout: Self.timeout))
-        assertShown(app, ["Mini monstera", "Rhaphidophora tetrasperma", "Care card coming soon"])
+        XCTAssertTrue(
+            CareCardUI.safetyTile(app, saying: "Unknown, treat as toxic").waitForExistence(timeout: Self.timeout)
+        )
+        assertShown(app, ["Mini monstera", "Rhaphidophora tetrasperma"])
         assertNotShown(app, ["Is it one of these?"])
         attachScreenshot(app, name: "scanLowConfidence.careCard")
 
         goBack(app)
 
         XCTAssertTrue(text(app, "Is it one of these?").waitForExistence(timeout: Self.timeout))
-        assertNotShown(app, ["Care card coming soon"])
+        XCTAssertFalse(CareCardUI.element(app, CareCardUI.safety).exists)
     }
 
     @MainActor
@@ -236,14 +240,16 @@ final class Story7ScanResultUITests: XCTestCase {
 
         app.buttons["Save with basic care"].tap()
 
-        XCTAssertTrue(text(app, "Care card coming soon").waitForExistence(timeout: Self.timeout))
-        assertShown(app, ["Hydrangea", "Hydrangea macrophylla", "Care card coming soon", "Basic care only"])
+        XCTAssertTrue(
+            CareCardUI.safetyTile(app, saying: "Unknown, treat as toxic").waitForExistence(timeout: Self.timeout)
+        )
+        assertShown(app, ["Hydrangea", "Hydrangea macrophylla", "Basic care only"])
         attachScreenshot(app, name: "scanGardenPlant.careCard")
 
         goBack(app)
 
         XCTAssertTrue(text(app, "This looks like a garden plant").waitForExistence(timeout: Self.timeout))
-        assertNotShown(app, ["Care card coming soon"])
+        XCTAssertFalse(CareCardUI.element(app, CareCardUI.safety).exists)
     }
 
     @MainActor

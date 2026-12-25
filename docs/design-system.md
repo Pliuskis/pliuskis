@@ -1,5 +1,5 @@
 # Pliuškis Flora design system
-**Last verified**: 2026-12-07
+**Last verified**: 2026-12-22
 **Scope**: the visual language of both apps: colors, type, shape, spacing, icons, layout and components. On Android it
 lives in `core/designsystem` (Material 3, Compose material3 1.3, adaptive 1.1). On iOS it lives in
 `iosApp/iosApp/Flora.swift` and the asset catalog's color sets (SwiftUI, Liquid Glass on iOS 26). The section after
@@ -33,7 +33,7 @@ Principles:
 | Rain | `#2A6589` / `#97CEF7` | Water: the water action, the water tank | `secondary` | `Rain`, `OnRain` |
 | Clay | `#8C4F2C` / `#FFB68F` | Needs attention soon: dry soil, low tank | `tertiary`, `tertiaryContainer` | `Clay`, `ClayContainer`, `OnClayContainer` |
 | Red | system red | Something failed: connection or command | `error` | `.red` |
-| Neutrals | slightly green | Pages, cards, text | `surface`, `surfaceContainer*`, `on*` | `Canvas`, `Card`, `Track`, system label colors |
+| Neutrals | slightly green | Pages, cards, text | `surface`, `surfaceContainer*`, `on*` | `Canvas`, `Card`, `Track`, `OnSurfaceVariant` (secondary text on the care card), system label colors |
 
 - **Attention is Clay, not red.** A dry plant is a normal, fixable state. Red is only for failures.
 - **Pairs only:** text and icons use the matching "on" color of their container. Never fade text with alpha; it

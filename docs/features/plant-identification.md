@@ -1,7 +1,7 @@
 # Plant identification: scan a plant and confirm it
-**Last verified**: 2026-12-25 (PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-19: android_care_card STORY-3 / PLIUS-169, the Android care card opens from the scan flow, Debug fixture cards, placeholder removed; 2026-12-13: ios_app_attest_with_each_scan STORY-3 / PLIUS-190, the iOS App Attest binding, Keychain key, warm-up and entitlement; 2026-12-08: only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the UNAVAILABLE_ON_DEVICE error state: title "Scanning isn't available on this device.", no message line, "Try again" calls `retry()`, no "Retake photo" on either app, listed under Interim states; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, Android Play Integrity proof; only_the_real_app_can_scan_plants STORY-1 / PLIUS-189, shared integrity proof in the scan request; tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
+**Last verified**: 2026-12-25 (PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-22: ios_care_card STORY-2 and STORY-3 / PLIUS-103, the iOS care card opens from the scan flow, placeholder removed, the report message is announced to VoiceOver; 2026-12-19: android_care_card STORY-3 / PLIUS-169, the Android care card opens from the scan flow, Debug fixture cards, placeholder removed; 2026-12-13: ios_app_attest_with_each_scan STORY-3 / PLIUS-190, the iOS App Attest binding, Keychain key, warm-up and entitlement; 2026-12-08: only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the UNAVAILABLE_ON_DEVICE error state: title "Scanning isn't available on this device.", no message line, "Try again" calls `retry()`, no "Retake photo" on either app, listed under Interim states; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, Android Play Integrity proof; only_the_real_app_can_scan_plants STORY-1 / PLIUS-189, shared integrity proof in the scan request; tell_the_app_it_got_my_plant_wrong STORY-1 and STORY-2 / PLIUS-100, shared report sending and the ScanViewModel report state; tell_the_app_it_got_my_plant_wrong STORY-3 / PLIUS-100, Android report section and correction; tell_the_app_it_got_my_plant_wrong STORY-4 / PLIUS-100, iOS report section and correction; find_my_plant_by_name STORY-1 / PLIUS-90, shared plant list and name matching; find_my_plant_by_name STORY-3 / PLIUS-99, Android search by name; find_my_plant_by_name STORY-4 / PLIUS-99, iOS search by name, test plants Debug-only; see_what_my_plant_is_and_confirm_it / PLIUS-98, PLIUS-92, PLIUS-168; scan_progress_offline_queue / PLIUS-97, shared scan progress; PLIUS-167, kept scans; PLIUS-97, iOS scan screens; PLIUS-97, Android scan screens; PLIUS-167, iOS ready results; sign_in_before_scanning STORY-1 / PLIUS-187: a scan uses only the signed-in identity)
 **Scope**: the scan API contract, the signed-in scan identity, the shared scan logic, the result screens (confident, low
-confidence, no plant found, garden plant), the Not my plant sheet and its wrong-plant report, the care card (Android screen, iOS placeholder),
+confidence, no plant found, garden plant), the Not my plant sheet and its wrong-plant report, the care card (both apps),
 search by name, the interim states and the Debug entries, on Android and iOS.
 
 ## Summary
@@ -17,7 +17,7 @@ journey J1 `12-2`).
 
 A person whose plant was not recognised can search for it by name instead (PLIUS-99): from the 2nd letter the app
 suggests plants from a list of about 300 houseplants that ships in the shared Kotlin code, and small typos still find
-the plant. On Android a confirmed result and a plant chosen in the search open the real care card (see [care-card.md](care-card.md)); on iOS they still open the care card placeholder. The result screens open from the
+the plant. A confirmed result and a plant chosen in the search open its care card (see [care-card.md](care-card.md)). The result screens open from the
 camera's Identify (see [camera.md](camera.md)) and from the Debug entries.
 
 ### How it works
@@ -84,11 +84,11 @@ camera's Identify (see [camera.md](camera.md)) and from the Debug entries.
    copy. Android: `ScanFlow` (`feature/scan`) collects the state, shows `ScanScreen` for it, the `NotMyPlantSheet`
    (a `ModalBottomSheet`) and the care card or the search; system Back on those returns to the result (or from a care card opened from the search, to the search), Back on a result
    retakes. `scanGraph` puts it in a navigation graph. iOS: `ScanFlow` (`iosApp`) is a `NavigationStack` with the
-   result at its root, the placeholders pushed on it and the sheet presented over it; its content (`ScanPane`: the
+   result at its root, the care card and the search pushed on it and the sheet presented over it; its content (`ScanPane`: the
    screen and the sheet) also sits in the welcome flow's stack, see iOS scan screens.
 6. **Leaving a result.** The "Back to camera" button and "Retake photo" (screen or sheet) call `retake()` and then
    the host's `onRetake`, which returns to where the scan started. "Yes, that's it", "Save with basic care" and a
-   tapped option open the care card (the iOS app: its placeholder); "Search by name" opens the search screen.
+   tapped option open the care card; "Search by name" opens the search screen.
 
 ### Confidence bands
 | Score of the shown candidate | `ConfidenceBand` | Copy |
@@ -234,7 +234,7 @@ with no message line and "Try again" only (`UNAVAILABLE_ON_DEVICE`; back returns
   camera icon (see [scan-queue.md](scan-queue.md)).
 - **Navigation** (`WelcomeFlow.swift`): the camera's `onIdentify` calls `scan(photos)` on the flow's
   `ScanViewModel` (owned by an `IosViewModelStoreOwner`, `makeScan`, by default `createScanViewModel()`) and
-  pushes `WelcomeRoute.scan` (`LiveScanScreen`, which keeps the back swipe). Placeholders are pushed as
+  pushes `WelcomeRoute.scan` (`LiveScanScreen`, which keeps the back swipe). The care card and the search are pushed as
   `.scanStep(ScanRoute)`. "Cancel", "Back to camera", "Retake photo" and the back swipe on Analysing or a result
   call `cancel()` and pop to the camera, which keeps its photos after a cancel and was cleared by a result's outcome.
   On the kept scan, "Back to home" and the back swipe return to the welcome screen. The camera's tips sheet presents
@@ -245,7 +245,7 @@ with no message line and "Try again" only (`UNAVAILABLE_ON_DEVICE`; back returns
   screen owns a `PlantSearchViewModel` (`IosViewModelStoreOwner`, created by the `plantSearchFactory` environment
   value, by default `createPlantSearchViewModel()`) and sends each text change to `onQueryChange`. A row is one
   accessibility element labelled "<heading>, <Latin name>" (the Latin name alone when there is no common name); a
-  tapped row pushes the care card placeholder from `choose(speciesId)`, and Back returns to the search with its
+  tapped row pushes the care card from `choose(speciesId)`, and Back returns to the search with its
   text and rows. With no match it shows "No match", "Try the Latin name or retake the photo." and "Retake photo",
   which calls the host's retake (`ScanRouteScreen.onRetake`). Back from a search opened in the Not my plant sheet
   shows the sheet again (`ScanPane.reopenSheetOnReturn`); from No plant found it shows that screen again.
@@ -273,7 +273,7 @@ with no message line and "Try again" only (`UNAVAILABLE_ON_DEVICE`; back returns
   and button, the failure sentence). Routes: `ScanRoute.searchByName(reportsCorrection:)` is `true` only when the
   search was opened from the sheet; `ScanRouteScreen` then calls `reportCorrection(target:)` on a choice and opens
   `.correctedCareCard`, which overlays `CorrectionBanner` ("Thanks, report sent" or "Couldn't send the report.",
-  hidden after 4 seconds). A search from No plant found, or a suggested plant, opens `.careCard` and sends nothing.
+  hidden after 4 seconds and announced to VoiceOver when it appears). A search from No plant found, or a suggested plant, opens `.careCard` and sends nothing.
   Debug scenarios `scanConfident|scanLowConfidence|scanGardenPlant|scanNoPlant` run a real `ScanViewModel` over
   `ScriptedResultScan` (shared iosMain, two photos) with the recording `ScriptedReportSender`; `-wrongPlantReport fail`
   makes it fail; the Debug elements `uiTestScenario.reportCount`, `lastReportKeepPhotos`, `lastReportPhotoCount` and
