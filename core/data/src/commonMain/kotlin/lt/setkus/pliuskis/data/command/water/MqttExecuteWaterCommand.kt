@@ -8,9 +8,8 @@ import lt.setkus.pliuskis.data.command.Command
 import lt.setkus.pliuskis.data.command.CommandMessage
 
 class MqttExecuteWaterCommand(
-    private val iotManager: IotManager
+    private val iotManager: IotManager,
 ) : ExecuteWaterCommand {
-
     /**
      * Executes the command to water plant
      * @param i - device id
@@ -19,7 +18,7 @@ class MqttExecuteWaterCommand(
         val message = Json.encodeToString(CommandMessage(Command.WATER_COMMAND))
         iotManager.publishString(
             message = message,
-            topic = "devices/$i/command"
+            topic = "devices/$i/command",
         )
     }
 }

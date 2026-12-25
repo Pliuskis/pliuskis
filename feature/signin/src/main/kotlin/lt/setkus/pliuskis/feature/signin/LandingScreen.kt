@@ -70,7 +70,7 @@ internal fun LandingRoute(
         state = state,
         onGoogleClick = { viewModel.signIn(AuthProvider.GOOGLE) },
         onAppleClick = { viewModel.signIn(AuthProvider.APPLE) },
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -84,17 +84,16 @@ internal fun LandingScreen(
     val busy = state is SignInState.SigningIn || state == SignInState.SignedIn
     val signingInWith = (state as? SignInState.SigningIn)?.provider
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter
+        modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = ContentMaxWidth)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.screenMargin, vertical = Spacing.lg)
+            modifier =
+                Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.screenMargin, vertical = Spacing.lg),
         ) {
             Brand()
             Spacer(modifier = Modifier.height(Spacing.lg))
@@ -104,13 +103,13 @@ internal fun LandingScreen(
                 text = stringResource(R.string.landing_title),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(modifier = Modifier.height(Spacing.xs))
             Text(
                 text = stringResource(R.string.landing_message),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(Spacing.xs))
             if (state is SignInState.Error) {
@@ -119,20 +118,20 @@ internal fun LandingScreen(
                 Text(
                     text = stringResource(R.string.landing_free_to_start),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(modifier = Modifier.height(Spacing.lg))
             AppleSignInButton(
                 enabled = !busy,
                 inProgress = signingInWith == AuthProvider.APPLE,
-                onClick = onAppleClick
+                onClick = onAppleClick,
             )
             Spacer(modifier = Modifier.height(Spacing.sm))
             GoogleSignInButton(
                 enabled = !busy,
                 inProgress = signingInWith == AuthProvider.GOOGLE,
-                onClick = onGoogleClick
+                onClick = onGoogleClick,
             )
             Spacer(modifier = Modifier.height(Spacing.md))
             LegalLine()
@@ -147,13 +146,13 @@ private fun Brand() {
             imageVector = PliuskisIcons.Plant,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(BrandIconSize)
+            modifier = Modifier.size(BrandIconSize),
         )
         Text(
             text = stringResource(R.string.landing_brand),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -162,18 +161,19 @@ private fun Brand() {
 private fun Illustration(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.landing_illustration)
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = IllustrationMinHeight)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = IllustrationMinHeight)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge)
+                .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = PliuskisIcons.Plant,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(IllustrationIconSize)
+            modifier = Modifier.size(IllustrationIconSize),
         )
     }
 }
@@ -184,11 +184,12 @@ private fun SignInFailedBanner() {
         text = stringResource(R.string.landing_sign_in_failed),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onErrorContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium)
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
-            .semantics { liveRegion = LiveRegionMode.Polite }
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium)
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
@@ -198,9 +199,10 @@ internal fun ButtonProgress(color: Color) {
     CircularProgressIndicator(
         strokeWidth = ButtonProgressStroke,
         color = color,
-        modifier = Modifier
-            .size(ButtonProgressSize)
-            .semantics { contentDescription = progressDescription }
+        modifier =
+            Modifier
+                .size(ButtonProgressSize)
+                .semantics { contentDescription = progressDescription },
     )
 }
 
@@ -210,17 +212,24 @@ private fun LegalLine() {
     val privacyPolicy = stringResource(R.string.landing_privacy_policy)
     val sentence = stringResource(R.string.landing_legal, terms, privacyPolicy)
     val linkStyles = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.Underline))
-    val text = AnnotatedString.Builder(sentence).apply {
-        val termsStart = sentence.indexOf(terms)
-        val privacyStart = sentence.indexOf(privacyPolicy)
-        addLink(LinkAnnotation.Url(TERMS_URL, linkStyles), termsStart, termsStart + terms.length)
-        addLink(LinkAnnotation.Url(PRIVACY_POLICY_URL, linkStyles), privacyStart, privacyStart + privacyPolicy.length)
-    }.toAnnotatedString()
+    val text =
+        AnnotatedString
+            .Builder(sentence)
+            .apply {
+                val termsStart = sentence.indexOf(terms)
+                val privacyStart = sentence.indexOf(privacyPolicy)
+                addLink(LinkAnnotation.Url(TERMS_URL, linkStyles), termsStart, termsStart + terms.length)
+                addLink(
+                    LinkAnnotation.Url(PRIVACY_POLICY_URL, linkStyles),
+                    privacyStart,
+                    privacyStart + privacyPolicy.length,
+                )
+            }.toAnnotatedString()
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     )
 }

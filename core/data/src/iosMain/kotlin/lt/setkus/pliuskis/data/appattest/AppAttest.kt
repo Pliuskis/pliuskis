@@ -1,6 +1,9 @@
 package lt.setkus.pliuskis.data.appattest
 
-internal class AppAttestKey(val keyId: String, val attested: Boolean) {
+internal class AppAttestKey(
+    val keyId: String,
+    val attested: Boolean,
+) {
     override fun equals(other: Any?): Boolean =
         other is AppAttestKey && other.keyId == keyId && other.attested == attested
 
@@ -14,9 +17,15 @@ internal interface AppAttestService {
 
     suspend fun generateKey(): String
 
-    suspend fun attestKey(keyId: String, clientDataHash: ByteArray): ByteArray
+    suspend fun attestKey(
+        keyId: String,
+        clientDataHash: ByteArray,
+    ): ByteArray
 
-    suspend fun generateAssertion(keyId: String, clientDataHash: ByteArray): ByteArray
+    suspend fun generateAssertion(
+        keyId: String,
+        clientDataHash: ByteArray,
+    ): ByteArray
 }
 
 internal interface AppAttestKeyStore {

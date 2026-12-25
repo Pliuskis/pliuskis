@@ -7,9 +7,9 @@ import lt.setkus.pliuskis.core.connect.Reconnectable
 import lt.setkus.pliuskis.data.mqttclient.MqttConnectionState
 
 class ConnectMqttSource(
-    private val manager: IotManager
-) : Connectable, Reconnectable {
-
+    private val manager: IotManager,
+) : Connectable,
+    Reconnectable {
     /**
      * Throws when the connection isn't established: [IotAccessDeniedException] when the broker refused the signed-in
      * identity (no AWS IoT access), an [IllegalStateException] otherwise (rejected, network error, or a running attempt

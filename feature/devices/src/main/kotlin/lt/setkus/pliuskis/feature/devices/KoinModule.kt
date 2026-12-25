@@ -8,15 +8,16 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
-val devicesModule = module {
-    viewModel {
-        DevicesViewModel(
-            connect = get(),
-            observeDevices = get(),
-            mapper = get(qualifier = named("deviceListItemMapper")),
-        )
+val devicesModule =
+    module {
+        viewModel {
+            DevicesViewModel(
+                connect = get(),
+                observeDevices = get(),
+                mapper = get(qualifier = named("deviceListItemMapper")),
+            )
+        }
+        single<(Device) -> DeviceListItem>(
+            qualifier = named("deviceListItemMapper"),
+        ) { ::fromDomainModel }
     }
-    single<(Device) -> DeviceListItem>(
-        qualifier = named("deviceListItemMapper")
-    ) { ::fromDomainModel }
-}

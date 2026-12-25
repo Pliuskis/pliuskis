@@ -35,7 +35,6 @@ private const val BACK = "Back"
 
 @RunWith(AndroidJUnit4::class)
 class Story1WelcomeScreensTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -59,25 +58,28 @@ class Story1WelcomeScreensTest {
         texts.forEach { composeTestRule.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
     }
 
-    private fun renderWelcome() = render {
-        WelcomeScreen(onScanPlant = { calls += "scan" })
-    }
+    private fun renderWelcome() =
+        render {
+            WelcomeScreen(onScanPlant = { calls += "scan" })
+        }
 
-    private fun renderExplainer() = render {
-        CameraExplainerScreen(
-            onAllowCamera = { calls += "allow" },
-            onChooseFromGallery = { calls += "gallery" },
-            onBack = { calls += "back" }
-        )
-    }
+    private fun renderExplainer() =
+        render {
+            CameraExplainerScreen(
+                onAllowCamera = { calls += "allow" },
+                onChooseFromGallery = { calls += "gallery" },
+                onBack = { calls += "back" },
+            )
+        }
 
-    private fun renderDenied() = render {
-        CameraDeniedScreen(
-            onChooseFromGallery = { calls += "gallery" },
-            onOpenSettings = { calls += "settings" },
-            onBack = { calls += "back" }
-        )
-    }
+    private fun renderDenied() =
+        render {
+            CameraDeniedScreen(
+                onChooseFromGallery = { calls += "gallery" },
+                onOpenSettings = { calls += "settings" },
+                onBack = { calls += "back" },
+            )
+        }
 
     @Test
     fun testStory1_welcomeShowsWhatTheAppDoes() {
@@ -108,7 +110,7 @@ class Story1WelcomeScreensTest {
             ROW_ONLY_TO_NAME,
             ROW_NOT_KEPT,
             ALLOW_CAMERA,
-            CHOOSE_FROM_GALLERY
+            CHOOSE_FROM_GALLERY,
         )
         composeTestRule.onNodeWithContentDescription(BACK).assertIsDisplayed()
     }

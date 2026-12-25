@@ -22,8 +22,15 @@ import lt.setkus.pliuskis.data.mqttclient.MqttConnectionState
  */
 interface IotManager {
     suspend fun connect(): MqttConnectionState
+
     fun getClientId(): String
-    suspend fun publishString(message: String = "", topic: String)
+
+    suspend fun publishString(
+        message: String = "",
+        topic: String,
+    )
+
     fun subscribe(topic: String): Flow<IotMessage>
+
     fun reconnects(): Flow<Unit>
 }

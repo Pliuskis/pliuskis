@@ -28,23 +28,26 @@ internal fun sigV4Headers(
 ): Map<String, String> {
     val time = SigningTime(signingTimeEpochSeconds)
     val scope = "${time.date}/$region/$service/$TERMINATOR"
-    val canonicalHeaders = "host:${request.host}\n" +
-        "x-amz-date:${time.dateTime}\n" +
-        "x-amz-security-token:${credentials.sessionToken}\n"
-    val canonicalRequest = listOf(
-        request.method,
-        request.path.ifEmpty { "/" }.replace("%", "%25"),
-        "",
-        canonicalHeaders,
-        SIGNED_HEADERS,
-        sha256(request.body).toHex(),
-    ).joinToString("\n")
-    val stringToSign = listOf(
-        ALGORITHM,
-        time.dateTime,
-        scope,
-        sha256(canonicalRequest.encodeToByteArray()).toHex(),
-    ).joinToString("\n")
+    val canonicalHeaders =
+        "host:${request.host}\n" +
+            "x-amz-date:${time.dateTime}\n" +
+            "x-amz-security-token:${credentials.sessionToken}\n"
+    val canonicalRequest =
+        listOf(
+            request.method,
+            request.path.ifEmpty { "/" }.replace("%", "%25"),
+            "",
+            canonicalHeaders,
+            SIGNED_HEADERS,
+            sha256(request.body).toHex(),
+        ).joinToString("\n")
+    val stringToSign =
+        listOf(
+            ALGORITHM,
+            time.dateTime,
+            scope,
+            sha256(canonicalRequest.encodeToByteArray()).toHex(),
+        ).joinToString("\n")
     val signingKey = sigV4SigningKey(credentials.secretAccessKey, time.date, region, service)
     val signature = hmacSha256(signingKey, stringToSign.encodeToByteArray()).toHex()
     val authorization =

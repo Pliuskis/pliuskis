@@ -26,6 +26,6 @@ internal fun PlantSearchRoute(
         onChoose = { speciesId -> viewModel.choose(speciesId)?.let(onChoose) },
         onRetake = onRetake,
         onBack = onBack,
-        modifier = modifier
+        modifier = modifier,
     )
 }

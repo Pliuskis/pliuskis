@@ -9,11 +9,13 @@ import org.junit.Rule
 import org.junit.Test
 
 class Story1LandingScreenSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi()
 
-    private fun snapshot(state: SignInState, darkTheme: Boolean) {
+    private fun snapshot(
+        state: SignInState,
+        darkTheme: Boolean,
+    ) {
         paparazzi.snapshot {
             PliuskisTheme(darkTheme = darkTheme) {
                 PliuskisBackground { LandingScreen(state = state, onGoogleClick = {}, onAppleClick = {}) }

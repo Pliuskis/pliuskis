@@ -13,16 +13,17 @@ class CameraViewModel(
     private val scanAttempts: ScanAttempts,
     startingPhoto: ByteArray? = null,
 ) : ViewModel() {
+    private val contents =
+        MutableStateFlow(
+            CameraContents(
+                photos = listOfNotNull(startingPhoto),
+                photoClears = scanAttempts.state.value.photoClears,
+            ),
+        )
 
-    private val contents = MutableStateFlow(
-        CameraContents(
-            photos = listOfNotNull(startingPhoto),
-            photoClears = scanAttempts.state.value.photoClears,
-        ),
-    )
-
-    val state: StateFlow<CameraUiState> = combine(contents, scanAttempts.state, ::uiState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, uiState(contents.value, scanAttempts.state.value))
+    val state: StateFlow<CameraUiState> =
+        combine(contents, scanAttempts.state, ::uiState)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, uiState(contents.value, scanAttempts.state.value))
 
     fun selectGuide(mode: GuideMode) {
         edit { it.copy(guide = mode) }
@@ -61,7 +62,10 @@ class CameraViewModel(
         contents.update { transform(it.syncedWith(scanAttempts.state.value)) }
     }
 
-    private fun uiState(contents: CameraContents, attempts: ScanAttemptsState): CameraUiState {
+    private fun uiState(
+        contents: CameraContents,
+        attempts: ScanAttemptsState,
+    ): CameraUiState {
         val current = contents.syncedWith(attempts)
         return CameraUiState(
             guide = current.guide,

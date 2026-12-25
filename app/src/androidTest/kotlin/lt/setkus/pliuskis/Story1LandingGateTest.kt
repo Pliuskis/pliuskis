@@ -67,7 +67,6 @@ private const val TIMEOUT_MILLIS = 10_000L
 
 @RunWith(AndroidJUnit4::class)
 class Story1LandingGateTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -76,13 +75,16 @@ class Story1LandingGateTest {
     private lateinit var navController: NavHostController
     private lateinit var appState: PliuskisAppState
 
-    private fun launchApp(storedSession: AuthTokens?, store: TokenStore = AppInMemoryTokenStore(storedSession)) {
+    private fun launchApp(
+        storedSession: AuthTokens?,
+        store: TokenStore = AppInMemoryTokenStore(storedSession),
+    ) {
         tokenStore = store
         loadKoinModules(
             module {
                 single<Authenticator> { authenticator }
                 single<TokenStore> { tokenStore }
-            }
+            },
         )
         composeTestRule.setContent {
             val connectivity: NetworkConnectivity = koinInject()

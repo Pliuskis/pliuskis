@@ -4,7 +4,9 @@ package lt.setkus.pliuskis.core.presentation.session
 sealed interface SessionState {
     /** The stored session is being checked at launch. */
     data object Checking : SessionState
+
     data object SignedOut : SessionState
+
     data object SignedIn : SessionState
 }
 

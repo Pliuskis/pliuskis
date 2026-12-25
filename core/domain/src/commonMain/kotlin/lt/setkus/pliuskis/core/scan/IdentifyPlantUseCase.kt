@@ -13,7 +13,8 @@ class ScanRequest(
 class IdentifyPlantUseCase(
     private val repository: ScanRepository,
 ) : BaseUseCase<ScanRequest, ScanResult> {
-    override fun invoke(param: ScanRequest): Flow<Either<Throwable, ScanResult>> = flow {
-        emit(Either.catch { repository.identify(param.photos, param.onPhotosSent) })
-    }
+    override fun invoke(param: ScanRequest): Flow<Either<Throwable, ScanResult>> =
+        flow {
+            emit(Either.catch { repository.identify(param.photos, param.onPhotosSent) })
+        }
 }

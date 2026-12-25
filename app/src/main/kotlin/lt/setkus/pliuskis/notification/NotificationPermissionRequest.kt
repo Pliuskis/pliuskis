@@ -23,7 +23,9 @@ interface NotificationPermissionMemory {
     fun markAsked()
 }
 
-class SharedPreferencesNotificationPermissionMemory(context: Context) : NotificationPermissionMemory {
+class SharedPreferencesNotificationPermissionMemory(
+    context: Context,
+) : NotificationPermissionMemory {
     private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
     override fun hasAsked(): Boolean = preferences.getBoolean(ASKED_KEY, false)

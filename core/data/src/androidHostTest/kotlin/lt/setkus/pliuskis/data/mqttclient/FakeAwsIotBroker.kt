@@ -68,11 +68,13 @@ private val SUBSCRIPTIONS = AttributeKey.valueOf<MutableSet<String>>("subscripti
  * is stopped a client gets a socket error (connection refused) before any answer.
  */
 class FakeAwsIotBroker : AutoCloseable {
-
     enum class Mode { ACCEPT, HANG_UP_AFTER_CONNECT, REJECT_UPGRADE }
 
     /** A PUBLISH the client sent. */
-    data class Published(val topic: String, val payload: String)
+    data class Published(
+        val topic: String,
+        val payload: String,
+    )
 
     @Volatile
     var mode: Mode = Mode.ACCEPT
@@ -102,14 +104,15 @@ class FakeAwsIotBroker : AutoCloseable {
 
     /** Listens on [port] (a free port on the first start, the same one after a [stop]). */
     fun start(): FakeAwsIotBroker {
-        val channel = ServerBootstrap()
-            .group(boss, workers)
-            .channel(NioServerSocketChannel::class.java)
-            .option(ChannelOption.SO_REUSEADDR, true)
-            .childHandler(Initializer())
-            .bind(InetSocketAddress("127.0.0.1", port))
-            .sync()
-            .channel()
+        val channel =
+            ServerBootstrap()
+                .group(boss, workers)
+                .channel(NioServerSocketChannel::class.java)
+                .option(ChannelOption.SO_REUSEADDR, true)
+                .childHandler(Initializer())
+                .bind(InetSocketAddress("127.0.0.1", port))
+                .sync()
+                .channel()
         port = (channel.localAddress() as InetSocketAddress).port
         server = channel
         return this
@@ -130,16 +133,25 @@ class FakeAwsIotBroker : AutoCloseable {
     }
 
     /** Sends a PUBLISH (QoS 0) of [payload] on [topic] to every connected client with a matching subscription. */
-    fun publish(topic: String, payload: String) {
+    fun publish(
+        topic: String,
+        payload: String,
+    ) {
         connected
-            .filter { client -> client.attr(SUBSCRIPTIONS).get().orEmpty().any { topicMatches(it, topic) } }
-            .forEach { client ->
+            .filter { client ->
+                client
+                    .attr(SUBSCRIPTIONS)
+                    .get()
+                    .orEmpty()
+                    .any { topicMatches(it, topic) }
+            }.forEach { client ->
                 val header = MqttFixedHeader(MqttMessageType.PUBLISH, false, MqttQoS.AT_MOST_ONCE, false, 0)
-                val message = MqttPublishMessage(
-                    header,
-                    MqttPublishVariableHeader(topic, 0),
-                    Unpooled.copiedBuffer(payload.encodeToByteArray()),
-                )
+                val message =
+                    MqttPublishMessage(
+                        header,
+                        MqttPublishVariableHeader(topic, 0),
+                        Unpooled.copiedBuffer(payload.encodeToByteArray()),
+                    )
                 client.writeAndFlush(message)
             }
     }
@@ -159,11 +171,13 @@ class FakeAwsIotBroker : AutoCloseable {
     private inner class Initializer : ChannelInitializer<SocketChannel>() {
         override fun initChannel(channel: SocketChannel) {
             clients.add(channel)
-            val webSocket = WebSocketServerProtocolConfig.newBuilder()
-                .websocketPath(WEBSOCKET_PATH)
-                .subprotocols(MQTT_SUBPROTOCOL)
-                .checkStartsWith(true)
-                .build()
+            val webSocket =
+                WebSocketServerProtocolConfig
+                    .newBuilder()
+                    .websocketPath(WEBSOCKET_PATH)
+                    .subprotocols(MQTT_SUBPROTOCOL)
+                    .checkStartsWith(true)
+                    .build()
             channel.pipeline().addLast(
                 HttpServerCodec(),
                 HttpObjectAggregator(MAX_HTTP_CONTENT),
@@ -179,7 +193,10 @@ class FakeAwsIotBroker : AutoCloseable {
 
     /** Records each upgrade request's URI, and refuses it with HTTP 403 in [Mode.REJECT_UPGRADE]. */
     private inner class UpgradeGate : SimpleChannelInboundHandler<FullHttpRequest>(false) {
-        override fun channelRead0(ctx: ChannelHandlerContext, request: FullHttpRequest) {
+        override fun channelRead0(
+            ctx: ChannelHandlerContext,
+            request: FullHttpRequest,
+        ) {
             handshakeUris += request.uri()
             if (mode == Mode.REJECT_UPGRADE) {
                 request.release()
@@ -193,18 +210,29 @@ class FakeAwsIotBroker : AutoCloseable {
 
     /** MQTT bytes in binary WebSocket frames, both ways. */
     private class WebSocketFrames : MessageToMessageCodec<BinaryWebSocketFrame, ByteBuf>() {
-        override fun encode(ctx: ChannelHandlerContext, bytes: ByteBuf, out: MutableList<Any>) {
+        override fun encode(
+            ctx: ChannelHandlerContext,
+            bytes: ByteBuf,
+            out: MutableList<Any>,
+        ) {
             out += BinaryWebSocketFrame(bytes.retain())
         }
 
-        override fun decode(ctx: ChannelHandlerContext, frame: BinaryWebSocketFrame, out: MutableList<Any>) {
+        override fun decode(
+            ctx: ChannelHandlerContext,
+            frame: BinaryWebSocketFrame,
+            out: MutableList<Any>,
+        ) {
             out += frame.content().retain()
         }
     }
 
     /** One client's MQTT session. */
     private inner class MqttSession : SimpleChannelInboundHandler<MqttMessage>() {
-        override fun channelRead0(ctx: ChannelHandlerContext, message: MqttMessage) {
+        override fun channelRead0(
+            ctx: ChannelHandlerContext,
+            message: MqttMessage,
+        ) {
             when (message.fixedHeader().messageType()) {
                 MqttMessageType.CONNECT -> onConnect(ctx, message as MqttConnectMessage)
                 MqttMessageType.SUBSCRIBE -> onSubscribe(ctx, message as MqttSubscribeMessage)
@@ -221,7 +249,10 @@ class FakeAwsIotBroker : AutoCloseable {
             super.channelInactive(ctx)
         }
 
-        private fun onConnect(ctx: ChannelHandlerContext, connect: MqttConnectMessage) {
+        private fun onConnect(
+            ctx: ChannelHandlerContext,
+            connect: MqttConnectMessage,
+        ) {
             connects += connect.payload().clientIdentifier()
             if (mode == Mode.HANG_UP_AFTER_CONNECT) {
                 ctx.close()
@@ -233,7 +264,10 @@ class FakeAwsIotBroker : AutoCloseable {
             }
         }
 
-        private fun onSubscribe(ctx: ChannelHandlerContext, subscribe: MqttSubscribeMessage) {
+        private fun onSubscribe(
+            ctx: ChannelHandlerContext,
+            subscribe: MqttSubscribeMessage,
+        ) {
             val requested = subscribe.payload().topicSubscriptions()
             subscribeQos += requested.map { it.qualityOfService().value() }
             if (requested.any { it.qualityOfService() == MqttQoS.EXACTLY_ONCE }) {
@@ -241,20 +275,34 @@ class FakeAwsIotBroker : AutoCloseable {
             } else {
                 val filters = requested.map { it.topicName() }
                 subscriptions += filters
-                ctx.channel().attr(SUBSCRIPTIONS).get()?.addAll(filters)
+                ctx
+                    .channel()
+                    .attr(SUBSCRIPTIONS)
+                    .get()
+                    ?.addAll(filters)
                 val granted = MqttSubAckPayload(filters.map { MqttQoS.AT_LEAST_ONCE.value() })
                 val packetId = MqttMessageIdVariableHeader.from(subscribe.variableHeader().messageId())
                 ctx.writeAndFlush(MqttSubAckMessage(fixedHeader(MqttMessageType.SUBACK), packetId, granted))
             }
         }
 
-        private fun onUnsubscribe(ctx: ChannelHandlerContext, unsubscribe: MqttUnsubscribeMessage) {
-            ctx.channel().attr(SUBSCRIPTIONS).get()?.removeAll(unsubscribe.payload().topics().toSet())
+        private fun onUnsubscribe(
+            ctx: ChannelHandlerContext,
+            unsubscribe: MqttUnsubscribeMessage,
+        ) {
+            ctx
+                .channel()
+                .attr(SUBSCRIPTIONS)
+                .get()
+                ?.removeAll(unsubscribe.payload().topics().toSet())
             val packetId = MqttMessageIdVariableHeader.from(unsubscribe.variableHeader().messageId())
             ctx.writeAndFlush(MqttUnsubAckMessage(fixedHeader(MqttMessageType.UNSUBACK), packetId))
         }
 
-        private fun onPublish(ctx: ChannelHandlerContext, publish: MqttPublishMessage) {
+        private fun onPublish(
+            ctx: ChannelHandlerContext,
+            publish: MqttPublishMessage,
+        ) {
             val payload = publish.payload().toString(Charsets.UTF_8)
             published += Published(publish.variableHeader().topicName(), payload)
             if (publish.fixedHeader().qosLevel() == MqttQoS.AT_LEAST_ONCE) {
@@ -268,7 +316,10 @@ class FakeAwsIotBroker : AutoCloseable {
 private fun fixedHeader(type: MqttMessageType) = MqttFixedHeader(type, false, MqttQoS.AT_MOST_ONCE, false, 0)
 
 /** MQTT topic filter matching with `+` (one level) and `#` (the rest). */
-private fun topicMatches(filter: String, topic: String): Boolean {
+private fun topicMatches(
+    filter: String,
+    topic: String,
+): Boolean {
     val filterLevels = filter.split('/')
     val topicLevels = topic.split('/')
     val multiLevel = filterLevels.lastOrNull() == "#"

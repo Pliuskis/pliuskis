@@ -19,7 +19,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story2CareCardStatesTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -31,7 +30,11 @@ class Story2CareCardStatesTest {
 
     private val hasProgress = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
 
-    private fun show(card: Story1TestCard, state: CareCardState, onRetry: () -> Unit = {}) {
+    private fun show(
+        card: Story1TestCard,
+        state: CareCardState,
+        onRetry: () -> Unit = {},
+    ) {
         composeTestRule.showCareCard(card, state = state, heightDp = 1200, onRetry = onRetry)
     }
 

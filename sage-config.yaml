@@ -50,4 +50,5 @@ paths:
 limits:
   max_cycles: 5
   max_parallel_workers: 4
-  global_timeout_seconds: 3600
+  global_timeout_seconds: 21600
+  timeout_work_hard: 3600

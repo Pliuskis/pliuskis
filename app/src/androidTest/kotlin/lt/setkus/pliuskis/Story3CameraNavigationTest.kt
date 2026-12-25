@@ -48,7 +48,6 @@ private const val TIMEOUT_MILLIS = 10_000L
 
 @RunWith(AndroidJUnit4::class)
 class Story3CameraNavigationTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -70,11 +69,12 @@ class Story3CameraNavigationTest {
                     connectivity = AppFakeScanConnectivity(online = true),
                     keptScans = AppInMemoryKeptScans(),
                 ),
-            )
+            ),
         )
-        val owner = object : ActivityResultRegistryOwner {
-            override val activityResultRegistry: ActivityResultRegistry = registry
-        }
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry: ActivityResultRegistry = registry
+            }
         composeTestRule.setContent {
             val connectivity: NetworkConnectivity = koinInject()
             val context = LocalContext.current

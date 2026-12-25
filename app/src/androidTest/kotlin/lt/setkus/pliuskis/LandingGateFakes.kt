@@ -25,7 +25,9 @@ internal class ScriptedAuthenticator : Authenticator {
     override suspend fun deleteUser(accessToken: String) = Unit
 }
 
-internal class GatedTokenStore(initial: AuthTokens?) : TokenStore {
+internal class GatedTokenStore(
+    initial: AuthTokens?,
+) : TokenStore {
     private val tokens = MutableStateFlow(initial)
     private val open = MutableStateFlow(false)
 
@@ -36,11 +38,12 @@ internal class GatedTokenStore(initial: AuthTokens?) : TokenStore {
         open.value = true
     }
 
-    override fun observe(): Flow<AuthTokens?> = flow {
-        open.first { it }
-        emit(tokens.value)
-        tokens.collect { emit(it) }
-    }
+    override fun observe(): Flow<AuthTokens?> =
+        flow {
+            open.first { it }
+            emit(tokens.value)
+            tokens.collect { emit(it) }
+        }
 
     override suspend fun save(tokens: AuthTokens) {
         this.tokens.value = tokens

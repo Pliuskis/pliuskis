@@ -38,14 +38,17 @@ import lt.setkus.pliuskis.core.presentation.devices.fromDomainModel
 import lt.setkus.pliuskis.data.ConnectMqttSource
 import lt.setkus.pliuskis.data.mqttclient.HiveMqttClientManager
 
-private fun infoJson(deviceId: String, name: String) =
-    """{"name":"$name","deviceId":"$deviceId","type":"plant"}"""
+private fun infoJson(
+    deviceId: String,
+    name: String,
+) = """{"name":"$name","deviceId":"$deviceId","type":"plant"}"""
 
-private fun basilItem() =
-    fromDomainModel(Device(DeviceDomainModel("Basil", "a", DeviceType.PLANT), online = false))
+private fun basilItem() = fromDomainModel(Device(DeviceDomainModel("Basil", "a", DeviceType.PLANT), online = false))
 
 /** Discovery source that emits [events] when the MQTT subscription is collected. */
-private class FakeDeviceSubscribable(private val events: Flow<DeviceEvent>) : DeviceSubscribable {
+private class FakeDeviceSubscribable(
+    private val events: Flow<DeviceEvent>,
+) : DeviceSubscribable {
     override fun subscribeDevices(): Flow<DeviceEvent> = events
 }
 
@@ -56,16 +59,20 @@ private class FakeDeviceSubscribable(private val events: Flow<DeviceEvent>) : De
 private class ViewModelHarness {
     private val store = ViewModelStore()
 
-    fun devicesViewModel(connectable: Connectable, subscribable: DeviceSubscribable): DevicesViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                DevicesViewModel(
-                    connect = ConnectUseCase(connectable),
-                    observeDevices = ObserveDevicesUseCase(subscribable),
-                    mapper = ::fromDomainModel,
-                )
+    fun devicesViewModel(
+        connectable: Connectable,
+        subscribable: DeviceSubscribable,
+    ): DevicesViewModel {
+        val factory =
+            viewModelFactory {
+                initializer {
+                    DevicesViewModel(
+                        connect = ConnectUseCase(connectable),
+                        observeDevices = ObserveDevicesUseCase(subscribable),
+                        mapper = ::fromDomainModel,
+                    )
+                }
             }
-        }
         return ViewModelProvider.create(store, factory)[DevicesViewModel::class]
     }
 
@@ -113,23 +120,20 @@ private fun runViewModelTest(block: suspend TestScope.(ViewModelHarness) -> Unit
  * shared, in core:presentation's `Story2DevicesViewModelTest`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story2AlreadyConnectedDevicesViewModelTest : FunSpec({
+class Story2AlreadyConnectedDevicesViewModelTest :
+    FunSpec({
 
-    // AC8
-    // GIVEN the MQTT client is already connected (HiveMQ throws MqttClientStateException on connect)
-    // WHEN DevicesViewModel state is collected and the use case then emits devices
-    // THEN should emit Success with those devices, not Error
-    test("testStory2_alreadyConnectedClientStillShowsDevices") {
-        runViewModelTest { harness ->
-            val connectable = ConnectMqttSource(HiveMqttClientManager(AlreadyConnectedMqtt3Client()))
-            val subscribable = FakeDeviceSubscribable(flowOf(DeviceEvent.Info("a", infoJson("a", "Basil"))))
-            val target = harness.devicesViewModel(connectable, subscribable)
+        test("testStory2_alreadyConnectedClientStillShowsDevices") {
+            runViewModelTest { harness ->
+                val connectable = ConnectMqttSource(HiveMqttClientManager(AlreadyConnectedMqtt3Client()))
+                val subscribable = FakeDeviceSubscribable(flowOf(DeviceEvent.Info("a", infoJson("a", "Basil"))))
+                val target = harness.devicesViewModel(connectable, subscribable)
 
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                awaitItem() shouldBe Success(listOf(basilItem()))
-                cancelAndIgnoreRemainingEvents()
+                target.devices.test {
+                    awaitItem() shouldBe Loading
+                    awaitItem() shouldBe Success(listOf(basilItem()))
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
-})
+    })

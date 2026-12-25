@@ -3,7 +3,7 @@ androidGradlePlugin = "9.3.1"
 androidDesugarJdkLibs = "2.0.4"
 kotlin = "2.4.21"
 detekt = "1.23.8"
-ktlint = "10.0.0"
+ktlint = "14.2.0"
 secrets = "2.0.1"
 androidTools = "32.3.1"
 androidxComposeBom = "2025.06.01"
@@ -124,6 +124,7 @@ android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", ver
 android-tools-common = { group = "com.android.tools", name = "common", version.ref = "androidTools" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
+ktlint-gradlePlugin = { group = "org.jlleitschuh.gradle", name = "ktlint-gradle", version.ref = "ktlint" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin"}

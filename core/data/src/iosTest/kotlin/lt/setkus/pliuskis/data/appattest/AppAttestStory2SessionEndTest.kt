@@ -32,58 +32,63 @@ private class FakeAppleAuthorization : AppleAuthorization {
 }
 
 private class FakeAppleTokenRevoker : AppleTokenRevoker {
-    override suspend fun revoke(authorizationCode: String, accessToken: String) = Unit
+    override suspend fun revoke(
+        authorizationCode: String,
+        accessToken: String,
+    ) = Unit
 }
 
 private fun sessionStore(keyStore: AppAttestKeyStore) = KeyDroppingTokenStore(InMemoryTokenStore(tokensOf()), keyStore)
 
-class AppAttestStory2SessionEndTest : FunSpec({
-    test("testStory2_signOutEmptiesTheKeyStoreAndTheNextSignInAttestsANewKey") {
-        runTest {
-            val keyStore = InMemoryAppAttestKeyStore(AppAttestKey("key-1", attested = true))
-            val tokenStore = sessionStore(keyStore)
+class AppAttestStory2SessionEndTest :
+    FunSpec({
+        test("testStory2_signOutEmptiesTheKeyStoreAndTheNextSignInAttestsANewKey") {
+            runTest {
+                val keyStore = InMemoryAppAttestKeyStore(AppAttestKey("key-1", attested = true))
+                val tokenStore = sessionStore(keyStore)
 
-            SignOutUseCase(FakeAuthenticator(), tokenStore)(Unit).first().isRight() shouldBe true
+                SignOutUseCase(FakeAuthenticator(), tokenStore)(Unit).first().isRight() shouldBe true
 
-            keyStore.stored.shouldBeNull()
-            tokenStore.observe().first().shouldBeNull()
-            tokenStore.save(tokensOf())
-            val backend = AppAttestBackend()
-            val service = FakeAppAttestService(existingKeys = 1)
+                keyStore.stored.shouldBeNull()
+                tokenStore.observe().first().shouldBeNull()
+                tokenStore.save(tokensOf())
+                val backend = AppAttestBackend()
+                val service = FakeAppAttestService(existingKeys = 1)
 
-            val result = identifyOutcome(appAttestRepository(backend, service, keyStore))
+                val result = identifyOutcome(appAttestRepository(backend, service, keyStore))
 
-            result.getOrNull().shouldBeInstanceOf<ScanResult.Identified>()
-            service.generatedKeyIds shouldBe listOf("key-2")
-            backend.attestCalls.size shouldBe 1
-            backend.scanCalls.single().header("X-Integrity-Key-Id") shouldBe "key-2"
-            keyStore.stored shouldBe AppAttestKey("key-2", attested = true)
+                result.getOrNull().shouldBeInstanceOf<ScanResult.Identified>()
+                service.generatedKeyIds shouldBe listOf("key-2")
+                backend.attestCalls.size shouldBe 1
+                backend.scanCalls.single().header("X-Integrity-Key-Id") shouldBe "key-2"
+                keyStore.stored shouldBe AppAttestKey("key-2", attested = true)
+            }
         }
-    }
 
-    test("testStory2_deletingTheAccountEmptiesTheKeyStoreAndNextPreparationAttestsANewKey") {
-        runTest {
-            val keyStore = InMemoryAppAttestKeyStore(AppAttestKey("key-1", attested = true))
-            val tokenStore = sessionStore(keyStore)
-            val deleteAccount = DeleteAccountUseCase(
-                FakeAuthenticator(),
-                tokenStore,
-                FakeAppleAuthorization(),
-                FakeAppleTokenRevoker(),
-            )
+        test("testStory2_deletingTheAccountEmptiesTheKeyStoreAndNextPreparationAttestsANewKey") {
+            runTest {
+                val keyStore = InMemoryAppAttestKeyStore(AppAttestKey("key-1", attested = true))
+                val tokenStore = sessionStore(keyStore)
+                val deleteAccount =
+                    DeleteAccountUseCase(
+                        FakeAuthenticator(),
+                        tokenStore,
+                        FakeAppleAuthorization(),
+                        FakeAppleTokenRevoker(),
+                    )
 
-            deleteAccount(Unit).first().isRight() shouldBe true
+                deleteAccount(Unit).first().isRight() shouldBe true
 
-            keyStore.stored.shouldBeNull()
-            tokenStore.save(tokensOf())
-            val backend = AppAttestBackend()
-            val service = FakeAppAttestService(existingKeys = 1)
+                keyStore.stored.shouldBeNull()
+                tokenStore.save(tokensOf())
+                val backend = AppAttestBackend()
+                val service = FakeAppAttestService(existingKeys = 1)
 
-            appAttestRepository(backend, service, keyStore).prepareIntegrity()
+                appAttestRepository(backend, service, keyStore).prepareIntegrity()
 
-            service.generatedKeyIds shouldBe listOf("key-2")
-            backend.attestCalls.size shouldBe 1
-            keyStore.stored shouldBe AppAttestKey("key-2", attested = true)
+                service.generatedKeyIds shouldBe listOf("key-2")
+                backend.attestCalls.size shouldBe 1
+                keyStore.stored shouldBe AppAttestKey("key-2", attested = true)
+            }
         }
-    }
-})
+    })

@@ -66,7 +66,6 @@ internal class AwsIotMqttClientManager(
     private val pendingConnectionTimeoutMillis: Long = PENDING_CONNECTION_TIMEOUT_MILLIS,
     private val reconnectDelayMillis: (attempt: Int) -> Long = ::reconnectBackoffMillis,
 ) : IotManager {
-
     private val log = Logger.withTag("AwsIotMqttClient")
     private val relay = SignedWebSocketRelay(target)
     private val connectLock = Mutex()
@@ -81,27 +80,32 @@ internal class AwsIotMqttClientManager(
     }
 
     override suspend fun connect(): MqttConnectionState {
-        val state = withTimeoutOrNull(pendingConnectionTimeoutMillis) {
-            connectLock.withLock { attemptToAwait() }?.await()
-        }
+        val state =
+            withTimeoutOrNull(pendingConnectionTimeoutMillis) {
+                connectLock.withLock { attemptToAwait() }?.await()
+            }
         return state ?: MqttConnectionState.FAILED
     }
 
     override fun getClientId(): String = current.value?.clientId ?: settings.clientId
 
-    override suspend fun publishString(message: String, topic: String) {
+    override suspend fun publishString(
+        message: String,
+        topic: String,
+    ) {
         val connection = checkNotNull(current.value) { "Not connected, so $topic was not sent" }
         connection.delegate.publishString(message, topic)
     }
 
-    override fun subscribe(topic: String): Flow<IotMessage> = current.flatMapLatest { connection ->
-        connection?.let {
-            flow {
-                connection.firstConnected.filter { it }.first()
-                emitAll(connection.delegate.subscribe(topic))
-            }
-        } ?: emptyFlow()
-    }
+    override fun subscribe(topic: String): Flow<IotMessage> =
+        current.flatMapLatest { connection ->
+            connection?.let {
+                flow {
+                    connection.firstConnected.filter { it }.first()
+                    emitAll(connection.delegate.subscribe(topic))
+                }
+            } ?: emptyFlow()
+        }
 
     override fun reconnects(): Flow<Unit> = current.flatMapLatest { it?.reconnectListener?.reconnects ?: emptyFlow() }
 
@@ -146,7 +150,10 @@ internal class AwsIotMqttClientManager(
     private fun signedUrlOrNull(): String? = runCatching { credentials.signedUrlNow() }.getOrNull()
 
     /** The HiveMQ client of one identity, and the state of its connect attempts. */
-    private inner class Connection(val clientId: String, firstSignedUrl: String) {
+    private inner class Connection(
+        val clientId: String,
+        firstSignedUrl: String,
+    ) {
         val reconnectListener = ReconnectListener()
         val firstConnected = MutableStateFlow(false)
 
@@ -164,14 +171,16 @@ internal class AwsIotMqttClientManager(
         @Volatile
         private var relayAttempt: RelayAttempt = relay.register(firstSignedUrl)
 
-        val client: Mqtt3Client = MqttClient.builder()
-            .identifier(clientId)
-            .transportConfig(relayAttempt.transportConfig())
-            .addConnectedListener(reconnectListener)
-            .addConnectedListener { onConnected() }
-            .addDisconnectedListener(::onDisconnected)
-            .useMqttVersion3()
-            .build()
+        val client: Mqtt3Client =
+            MqttClient
+                .builder()
+                .identifier(clientId)
+                .transportConfig(relayAttempt.transportConfig())
+                .addConnectedListener(reconnectListener)
+                .addConnectedListener { onConnected() }
+                .addDisconnectedListener(::onDisconnected)
+                .useMqttVersion3()
+                .build()
 
         val delegate = HiveMqttClientManager(client)
 
@@ -230,7 +239,10 @@ internal class AwsIotMqttClientManager(
          * Reconnects through HiveMQ's reconnector with a URL signed for that attempt. The attempt waits for [firstWait]
          * (or for a [connect], whichever comes first), or, with no wait, only for a [connect].
          */
-        private fun scheduleReconnect(context: MqttClientDisconnectedContext, firstWait: Long?) {
+        private fun scheduleReconnect(
+            context: MqttClientDisconnectedContext,
+            firstWait: Long?,
+        ) {
             val reconnector = context.reconnector
             val firstGate = CompletableDeferred<Unit>().also { gate = it }
             reconnector.reconnect(true).delay(0, TimeUnit.MILLISECONDS)
@@ -251,7 +263,10 @@ internal class AwsIotMqttClientManager(
          * credentials, that attempt fails and the next one waits again; null when the client is closed or the user
          * signed in as someone else.
          */
-        private suspend fun nextSignedUrl(firstGate: CompletableDeferred<Unit>, firstWait: Long?): String? {
+        private suspend fun nextSignedUrl(
+            firstGate: CompletableDeferred<Unit>,
+            firstWait: Long?,
+        ): String? {
             var waitGate = firstGate
             var wait = firstWait
             var failedTries = 0

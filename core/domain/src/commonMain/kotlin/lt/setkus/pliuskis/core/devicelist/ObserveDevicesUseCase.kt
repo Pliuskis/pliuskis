@@ -20,32 +20,40 @@ private const val ONLINE = "online"
  * misbehaving device cannot break discovery for the others.
  */
 class ObserveDevicesUseCase(
-    private val subscribable: DeviceSubscribable
+    private val subscribable: DeviceSubscribable,
 ) : BaseUseCase<Unit, List<Device>> {
-
     private val log = Logger.withTag("ObserveDevicesUseCase")
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
 
     override fun invoke(param: Unit): Flow<Either<Throwable, List<Device>>> =
-        subscribable.subscribeDevices()
+        subscribable
+            .subscribeDevices()
             .runningFold(DeviceRegistry(), ::reduce)
             .drop(1)
             .map<DeviceRegistry, Either<Throwable, List<Device>>> { it.devices().right() }
             .catch { emit(it.left()) }
 
-    private fun reduce(registry: DeviceRegistry, event: DeviceEvent): DeviceRegistry =
+    private fun reduce(
+        registry: DeviceRegistry,
+        event: DeviceEvent,
+    ): DeviceRegistry =
         when (event) {
             is DeviceEvent.Info -> reduceInfo(registry, event)
-            is DeviceEvent.Availability -> registry.copy(
-                online = registry.online + (event.deviceId to (event.payload == ONLINE))
-            )
+            is DeviceEvent.Availability ->
+                registry.copy(
+                    online = registry.online + (event.deviceId to (event.payload == ONLINE)),
+                )
         }
 
-    private fun reduceInfo(registry: DeviceRegistry, event: DeviceEvent.Info): DeviceRegistry =
+    private fun reduceInfo(
+        registry: DeviceRegistry,
+        event: DeviceEvent.Info,
+    ): DeviceRegistry =
         if (event.payload.isEmpty()) {
             registry.copy(infos = registry.infos - event.deviceId)
         } else {
@@ -58,7 +66,7 @@ class ObserveDevicesUseCase(
                     // The topic is authoritative: it is what command and status topics are built from.
                     val device = info.copy(deviceId = event.deviceId)
                     registry.copy(infos = registry.infos + (event.deviceId to device))
-                }
+                },
             )
         }
 
@@ -68,7 +76,7 @@ class ObserveDevicesUseCase(
 
 private data class DeviceRegistry(
     val infos: Map<String, DeviceDomainModel> = emptyMap(),
-    val online: Map<String, Boolean> = emptyMap()
+    val online: Map<String, Boolean> = emptyMap(),
 ) {
     fun devices(): List<Device> =
         infos

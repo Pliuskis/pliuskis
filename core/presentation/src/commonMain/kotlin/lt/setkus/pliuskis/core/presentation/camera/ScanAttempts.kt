@@ -15,16 +15,16 @@ enum class ScanAttemptOutcome {
 }
 
 class ScanAttempts {
-    private val _state = MutableStateFlow(ScanAttemptsState())
+    private val mutableState = MutableStateFlow(ScanAttemptsState())
 
-    internal val state: StateFlow<ScanAttemptsState> = _state.asStateFlow()
+    internal val state: StateFlow<ScanAttemptsState> = mutableState.asStateFlow()
 
     fun record(outcome: ScanAttemptOutcome) {
-        _state.update { it.after(outcome) }
+        mutableState.update { it.after(outcome) }
     }
 
     internal fun dismissTips() {
-        _state.update { it.copy(tipsWaiting = false) }
+        mutableState.update { it.copy(tipsWaiting = false) }
     }
 }
 
@@ -33,11 +33,12 @@ internal data class ScanAttemptsState(
     val tipsWaiting: Boolean = false,
     val photoClears: Int = 0,
 ) {
-    fun after(outcome: ScanAttemptOutcome): ScanAttemptsState = when (outcome) {
-        ScanAttemptOutcome.IDENTIFIED -> ScanAttemptsState(photoClears = photoClears + 1)
-        ScanAttemptOutcome.NO_PLANT_FOUND, ScanAttemptOutcome.FAILED -> failed()
-        ScanAttemptOutcome.OFFLINE -> this
-    }
+    fun after(outcome: ScanAttemptOutcome): ScanAttemptsState =
+        when (outcome) {
+            ScanAttemptOutcome.IDENTIFIED -> ScanAttemptsState(photoClears = photoClears + 1)
+            ScanAttemptOutcome.NO_PLANT_FOUND, ScanAttemptOutcome.FAILED -> failed()
+            ScanAttemptOutcome.OFFLINE -> this
+        }
 
     private fun failed(): ScanAttemptsState {
         val count = failedInARow + 1

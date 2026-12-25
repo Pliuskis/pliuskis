@@ -31,10 +31,14 @@ internal fun Story1TestCard.stateWith(
 ): CareCardState.Content = CareCardState.Content(card, freshness, checkedAtMillis)
 
 internal fun Story1TestCard.withSources(sources: List<CareSource>): Story1TestCard =
-    withCard { it.copy(sources = sources) }
+    withCard {
+        it.copy(sources = sources)
+    }
 
 internal fun Story1TestCard.withDraftedByAi(draftedByAi: Boolean): Story1TestCard =
-    withCard { it.copy(draftedByAi = draftedByAi) }
+    withCard {
+        it.copy(draftedByAi = draftedByAi)
+    }
 
 internal fun Story1TestCard.withAdvice(advice: CareAdvice): Story1TestCard = withCard { it.copy(advice = advice) }
 

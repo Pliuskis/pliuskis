@@ -68,9 +68,10 @@ fun CameraScreen(
     Box(modifier = modifier.fillMaxSize()) {
         PliuskisTheme(darkTheme = true) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest),
             ) {
                 Viewfinder(
                     state = state,
@@ -80,9 +81,10 @@ fun CameraScreen(
                     onSelectGuide = onSelectGuide,
                     onToggleFlash = onToggleFlash,
                     onClose = onClose,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
                 )
                 ControlPanel(
                     state = state,
@@ -90,7 +92,7 @@ fun CameraScreen(
                     onTakePhoto = onTakePhoto,
                     onChooseFromGallery = onChooseFromGallery,
                     onRemovePhoto = onRemovePhoto,
-                    onIdentify = onIdentify
+                    onIdentify = onIdentify,
                 )
             }
         }
@@ -111,40 +113,43 @@ private fun ControlPanel(
     onIdentify: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(BottomEdges))
-            .padding(horizontal = Spacing.md, vertical = Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(BottomEdges))
+                .padding(horizontal = Spacing.md, vertical = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         PhotoStrip(photos = state.photos, capacity = state.capacity, onRemovePhoto = onRemovePhoto)
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(ShutterRowHeight)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(ShutterRowHeight),
         ) {
             OverlayIconButton(
                 icon = PliuskisIcons.Gallery,
                 label = stringResource(R.string.camera_choose_from_gallery),
                 onClick = onChooseFromGallery,
                 enabled = state.canAddPhoto,
-                modifier = Modifier.align(Alignment.CenterStart)
+                modifier = Modifier.align(Alignment.CenterStart),
             )
             if (cameraAvailable) {
                 Shutter(
                     enabled = state.canAddPhoto,
                     onClick = onTakePhoto,
-                    modifier = Modifier.align(Alignment.Center)
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
         }
         Button(
             onClick = onIdentify,
             enabled = state.canIdentify,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = IdentifyHeight)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = IdentifyHeight),
         ) {
             Text(text = identifyLabel(state.photos.size), style = MaterialTheme.typography.titleMedium)
         }
@@ -160,17 +165,22 @@ private fun identifyLabel(count: Int): String =
     }
 
 @Composable
-private fun Shutter(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Shutter(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val label = stringResource(R.string.camera_take_photo)
     val color = if (enabled) Color.White else Color.White.copy(alpha = DISABLED_ALPHA)
     Box(
-        modifier = modifier
-            .size(ShutterSize)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }
-            .border(ShutterRing, color, CircleShape)
-            .padding(ShutterRing + ShutterGap)
-            .background(color, CircleShape)
+        modifier =
+            modifier
+                .size(ShutterSize)
+                .clip(CircleShape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label }
+                .border(ShutterRing, color, CircleShape)
+                .padding(ShutterRing + ShutterGap)
+                .background(color, CircleShape),
     )
 }

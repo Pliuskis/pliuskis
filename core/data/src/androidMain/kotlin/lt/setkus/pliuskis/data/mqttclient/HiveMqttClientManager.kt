@@ -33,7 +33,6 @@ class HiveMqttClientManager(
     private val pendingConnectionPollMillis: Long = PENDING_CONNECTION_POLL_MILLIS,
     connectDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : IotManager {
-
     private val log = Logger.withTag("HiveMqttClientManager")
 
     private val connectScope = CoroutineScope(SupervisorJob() + connectDispatcher)
@@ -41,12 +40,11 @@ class HiveMqttClientManager(
     /** The number of open [subscribe] flows per topic filter. Guarded by itself. */
     private val openFlows = mutableMapOf<String, Int>()
 
-    private fun mapMqtt3ConnAckCode(conn: Mqtt3ConnAck): MqttConnectionState {
-        return when (conn.returnCode) {
+    private fun mapMqtt3ConnAckCode(conn: Mqtt3ConnAck): MqttConnectionState =
+        when (conn.returnCode) {
             Mqtt3ConnAckReturnCode.SUCCESS -> MqttConnectionState.CONNECTED
             else -> MqttConnectionState.FAILED
         }
-    }
 
     /**
      * Connects a disconnected client. A client that is already connecting or reconnecting is not
@@ -54,23 +52,25 @@ class HiveMqttClientManager(
      * connect) and report [MqttConnectionState.FAILED] if it doesn't succeed in time.
      */
     override suspend fun connect(): MqttConnectionState {
-        val state = when (client.state) {
-            MqttClientState.DISCONNECTED -> connectDisconnected()
-            MqttClientState.CONNECTED -> MqttConnectionState.CONNECTED
-            else -> awaitPendingConnection()
-        }
+        val state =
+            when (client.state) {
+                MqttClientState.DISCONNECTED -> connectDisconnected()
+                MqttClientState.CONNECTED -> MqttConnectionState.CONNECTED
+                else -> awaitPendingConnection()
+            }
         return state
     }
 
     private suspend fun connectDisconnected(): MqttConnectionState {
-        val state = try {
-            val attempt = connectScope.async { client.toBlocking().connect() }
-            val connAck = withTimeoutOrNull(pendingConnectionTimeoutMillis) { attempt.await() }
-            if (connAck != null) mapMqtt3ConnAckCode(connAck) else MqttConnectionState.FAILED
-        } catch (alreadyConnecting: MqttClientStateException) {
-            log.d("MQTT client is already connecting", alreadyConnecting)
-            awaitPendingConnection()
-        }
+        val state =
+            try {
+                val attempt = connectScope.async { client.toBlocking().connect() }
+                val connAck = withTimeoutOrNull(pendingConnectionTimeoutMillis) { attempt.await() }
+                if (connAck != null) mapMqtt3ConnAckCode(connAck) else MqttConnectionState.FAILED
+            } catch (alreadyConnecting: MqttClientStateException) {
+                log.d("MQTT client is already connecting", alreadyConnecting)
+                awaitPendingConnection()
+            }
         return state
     }
 
@@ -79,11 +79,12 @@ class HiveMqttClientManager(
      * client state, suspending between reads, so the caller's thread is never blocked.
      */
     private suspend fun awaitPendingConnection(): MqttConnectionState {
-        val connected = withTimeoutOrNull(pendingConnectionTimeoutMillis) {
-            while (!client.state.isConnected) {
-                delay(pendingConnectionPollMillis)
+        val connected =
+            withTimeoutOrNull(pendingConnectionTimeoutMillis) {
+                while (!client.state.isConnected) {
+                    delay(pendingConnectionPollMillis)
+                }
             }
-        }
         return if (connected != null) MqttConnectionState.CONNECTED else MqttConnectionState.FAILED
     }
 
@@ -93,8 +94,12 @@ class HiveMqttClientManager(
         return checkNotNull(clientId) { "The MQTT client was built without a client identifier" }.toString()
     }
 
-    override suspend fun publishString(message: String, topic: String) {
-        client.toAsync()
+    override suspend fun publishString(
+        message: String,
+        topic: String,
+    ) {
+        client
+            .toAsync()
             .publishWith()
             .topic(topic)
             .payload(message.toByteArray(Charset.defaultCharset()))
@@ -110,41 +115,40 @@ class HiveMqttClientManager(
      * the filter again after its next reconnect. The SUBSCRIBE and UNSUBSCRIBE are queued under the same lock as the
      * count, so they reach the broker in the order the count changed.
      */
-    override fun subscribe(topic: String): Flow<IotMessage> = callbackFlow {
-        val listener: (Mqtt3Publish) -> Unit = { result: Mqtt3Publish ->
-            val payload = result.payloadAsBytes.toString(Charset.defaultCharset())
-            trySend(IotMessage(result.topic.toString(), payload))
-        }
+    override fun subscribe(topic: String): Flow<IotMessage> =
+        callbackFlow {
+            val listener: (Mqtt3Publish) -> Unit = { result: Mqtt3Publish ->
+                val payload = result.payloadAsBytes.toString(Charset.defaultCharset())
+                trySend(IotMessage(result.topic.toString(), payload))
+            }
 
-        synchronized(openFlows) {
-            openFlows[topic] = (openFlows[topic] ?: 0) + 1
-            client
-                .toAsync()
-                .subscribeWith()
-                .topicFilter(topic)
-                // QoS 1, as on iOS. HiveMQ's default is QoS 2, which AWS IoT does not support: it refuses the
-                // SUBSCRIBE and closes the connection.
-                .qos(AT_LEAST_ONCE)
-                .callback(listener)
-                .send()
-        }
-
-        awaitClose {
             synchronized(openFlows) {
-                val stillOpen = (openFlows[topic] ?: 1) - 1
-                if (stillOpen > 0) {
-                    openFlows[topic] = stillOpen
-                } else {
-                    openFlows.remove(topic)
-                    client
-                        .toAsync()
-                        .unsubscribeWith()
-                        .topicFilter(topic)
-                        .send()
+                openFlows[topic] = (openFlows[topic] ?: 0) + 1
+                client
+                    .toAsync()
+                    .subscribeWith()
+                    .topicFilter(topic)
+                    .qos(AT_LEAST_ONCE)
+                    .callback(listener)
+                    .send()
+            }
+
+            awaitClose {
+                synchronized(openFlows) {
+                    val stillOpen = (openFlows[topic] ?: 1) - 1
+                    if (stillOpen > 0) {
+                        openFlows[topic] = stillOpen
+                    } else {
+                        openFlows.remove(topic)
+                        client
+                            .toAsync()
+                            .unsubscribeWith()
+                            .topicFilter(topic)
+                            .send()
+                    }
                 }
             }
         }
-    }
 
     /**
      * The reconnects reported by the [ReconnectListener] that [createMqttClient] adds to the client. A client built
@@ -152,7 +156,10 @@ class HiveMqttClientManager(
      * a test double without a configuration still works for the other calls.
      */
     override fun reconnects(): Flow<Unit> {
-        val listener = client.config.connectedListeners.filterIsInstance<ReconnectListener>().firstOrNull()
+        val listener =
+            client.config.connectedListeners
+                .filterIsInstance<ReconnectListener>()
+                .firstOrNull()
         return listener?.reconnects ?: emptyFlow()
     }
 }

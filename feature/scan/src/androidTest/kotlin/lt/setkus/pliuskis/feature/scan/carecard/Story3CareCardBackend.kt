@@ -23,32 +23,36 @@ internal const val STORY3_CHANGED_DESCRIPTION = "A changed description from the 
 internal const val STORY3_KEPT_DESCRIPTION = "A climbing plant with split leaves."
 
 internal object Story3Cards {
-    private val distinctSources = listOf(
-        CareSource("Own care page", "Example Garden", "https://example.invalid/own-care-page"),
-    )
+    private val distinctSources =
+        listOf(
+            CareSource("Own care page", "Example Garden", "https://example.invalid/own-care-page"),
+        )
 
     private fun checked(card: CareCard) = CheckedCareCard(card, STORY2_CHECKED_AT_MILLIS)
 
     val monstera: CheckedCareCard = checked(Story1CareCardFixtures.monstera.card)
 
-    val monsteraChanged: CheckedCareCard = checked(
-        Story1CareCardFixtures.monstera.card.let { card ->
-            card.copy(version = "2", glance = card.glance.copy(whatItIs = STORY3_CHANGED_DESCRIPTION))
-        },
-    )
+    val monsteraChanged: CheckedCareCard =
+        checked(
+            Story1CareCardFixtures.monstera.card.let { card ->
+                card.copy(version = "2", glance = card.glance.copy(whatItIs = STORY3_CHANGED_DESCRIPTION))
+            },
+        )
 
     val mini: CheckedCareCard = checked(Story1CareCardFixtures.mini.card.copy(sources = distinctSources))
 
     val hydrangea: CheckedCareCard = checked(Story1CareCardFixtures.hydrangea.card)
 
-    fun answerFor(speciesId: String): CheckedCareCard = when (speciesId) {
-        STORY3_MONSTERA_ID -> monstera
-        STORY3_MINI_ID -> mini
-        STORY3_HYDRANGEA_ID -> hydrangea
-        else -> checked(
-            Story1CareCardFixtures.monstera.card.copy(speciesId = speciesId, sources = distinctSources),
-        )
-    }
+    fun answerFor(speciesId: String): CheckedCareCard =
+        when (speciesId) {
+            STORY3_MONSTERA_ID -> monstera
+            STORY3_MINI_ID -> mini
+            STORY3_HYDRANGEA_ID -> hydrangea
+            else ->
+                checked(
+                    Story1CareCardFixtures.monstera.card.copy(speciesId = speciesId, sources = distinctSources),
+                )
+        }
 }
 
 class Story3Gate {
@@ -73,7 +77,10 @@ class Story3CareCardRepository : CareCardRepository {
     val checks: List<String>
         get() = recordedChecks.toList()
 
-    fun keep(speciesId: String, copy: CheckedCareCard) {
+    fun keep(
+        speciesId: String,
+        copy: CheckedCareCard,
+    ) {
         keptCopies[speciesId] = copy
     }
 

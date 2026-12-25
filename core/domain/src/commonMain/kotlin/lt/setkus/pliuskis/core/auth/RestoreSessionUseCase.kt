@@ -16,10 +16,10 @@ class RestoreSessionUseCase(
     private val authenticator: Authenticator,
     private val tokenStore: TokenStore,
 ) : BaseUseCase<Unit, Boolean> {
-
-    override fun invoke(param: Unit): Flow<Either<Throwable, Boolean>> = flow {
-        emit(Either.catch { restore() })
-    }
+    override fun invoke(param: Unit): Flow<Either<Throwable, Boolean>> =
+        flow {
+            emit(Either.catch { restore() })
+        }
 
     private suspend fun restore(): Boolean {
         val stored = tokenStore.observe().first()

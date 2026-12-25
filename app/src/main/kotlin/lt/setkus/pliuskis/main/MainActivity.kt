@@ -15,7 +15,6 @@ import lt.setkus.pliuskis.ui.PliuskisApp
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
-
     private val networkConnectivity by inject<NetworkConnectivity>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,14 +29,16 @@ class MainActivity : ComponentActivity() {
 
             DisposableEffect(darkTheme) {
                 enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(
-                        android.graphics.Color.TRANSPARENT,
-                        android.graphics.Color.TRANSPARENT,
-                    ) { darkTheme },
-                    navigationBarStyle = SystemBarStyle.auto(
-                        lightScrim,
-                        darkScrim,
-                    ) { darkTheme },
+                    statusBarStyle =
+                        SystemBarStyle.auto(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT,
+                        ) { darkTheme },
+                    navigationBarStyle =
+                        SystemBarStyle.auto(
+                            lightScrim,
+                            darkScrim,
+                        ) { darkTheme },
                 )
                 onDispose {}
             }

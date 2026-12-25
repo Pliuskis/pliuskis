@@ -55,15 +55,16 @@ internal fun ScanLayout(
         backDescription = backDescription,
         modifier = modifier,
         backModifier = backModifier,
-        actions = actions
+        actions = actions,
     ) {
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(top = Spacing.sm, bottom = Spacing.md),
-            content = content
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = Spacing.sm, bottom = Spacing.md),
+            content = content,
         )
     }
 }
@@ -79,15 +80,16 @@ internal fun ScanMessageLayout(
         onBack = onBack,
         backDescription = stringResource(R.string.scan_back_to_camera),
         modifier = modifier,
-        actions = actions
+        actions = actions,
     ) {
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
-            content = content
+            content = content,
         )
     }
 }
@@ -101,14 +103,15 @@ internal fun ScanPlainLayout(
 ) {
     ScanFrame(onBack = null, backDescription = "", modifier = modifier, actions = actions) {
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(top = Spacing.md, bottom = Spacing.sm),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = Spacing.md, bottom = Spacing.sm),
             verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top,
             horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
-            content = content
+            content = content,
         )
     }
 }
@@ -124,16 +127,18 @@ private fun ScanFrame(
     body: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter
+        modifier =
+            modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = ContentMaxWidth)
-                .fillMaxSize()
-                .padding(horizontal = Spacing.screenMargin)
+            modifier =
+                Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxSize()
+                    .padding(horizontal = Spacing.screenMargin),
         ) {
             if (onBack != null) {
                 IconButton(onClick = onBack, modifier = Modifier.padding(top = Spacing.xs).then(backModifier)) {
@@ -142,45 +147,57 @@ private fun ScanFrame(
             }
             body()
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Spacing.md),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                content = actions
+                content = actions,
             )
         }
     }
 }
 
 @Composable
-internal fun ScanTitle(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
+internal fun ScanTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null,
+) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
         textAlign = textAlign,
-        modifier = modifier.semantics { heading() }
+        modifier = modifier.semantics { heading() },
     )
 }
 
 @Composable
-internal fun ScanMessage(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
+internal fun ScanMessage(
+    text: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null,
+) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = textAlign,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
 @Composable
-internal fun PlantNames(commonName: String?, latinName: String) {
+internal fun PlantNames(
+    commonName: String?,
+    latinName: String,
+) {
     Text(
         text = commonName ?: latinName,
         style = MaterialTheme.typography.headlineLarge,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.semantics { heading() }
+        modifier = Modifier.semantics { heading() },
     )
     if (commonName != null) {
         Text(
@@ -188,18 +205,23 @@ internal fun PlantNames(commonName: String?, latinName: String) {
             style = MaterialTheme.typography.titleMedium,
             fontStyle = FontStyle.Italic,
             fontWeight = FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
 @Composable
-internal fun PrimaryAction(text: String, onClick: () -> Unit, icon: ImageVector? = null) {
+internal fun PrimaryAction(
+    text: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+) {
     Button(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ActionHeight)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = ActionHeight),
     ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(Spacing.lg))
@@ -210,12 +232,16 @@ internal fun PrimaryAction(text: String, onClick: () -> Unit, icon: ImageVector?
 }
 
 @Composable
-internal fun SecondaryAction(text: String, onClick: () -> Unit) {
+internal fun SecondaryAction(
+    text: String,
+    onClick: () -> Unit,
+) {
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ActionHeight)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = ActionHeight),
     ) {
         Text(text = text, style = MaterialTheme.typography.titleMedium)
     }

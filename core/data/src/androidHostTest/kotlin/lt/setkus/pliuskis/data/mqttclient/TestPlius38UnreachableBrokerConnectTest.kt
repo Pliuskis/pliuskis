@@ -35,7 +35,7 @@ private const val CONNECT_START_WAIT_SECONDS = 5L
 private class UnreachableBrokerClient(
     initialState: MqttClientState,
     private val connAck: Mqtt3ConnAck?,
-    private val stateAfterConnect: MqttClientState
+    private val stateAfterConnect: MqttClientState,
 ) : Mqtt3Client {
     @Volatile
     var currentState = initialState
@@ -86,96 +86,102 @@ private fun connAck(code: Mqtt3ConnAckReturnCode): Mqtt3ConnAck {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TestPlius38UnreachableBrokerConnectTest : FunSpec({
+class TestPlius38UnreachableBrokerConnectTest :
+    FunSpec({
 
-    test("plius38_GIVEN a broker that never answers WHEN connecting THEN FAILED only after the 10 s limit") {
-        val client = UnreachableBrokerClient(MqttClientState.DISCONNECTED, null, MqttClientState.CONNECTING_RECONNECT)
-        try {
-            runTest {
-                var result: MqttConnectionState? = null
-                val call = async { result = HiveMqttClientManager(client).connect() }
-                runCurrent()
-                client.awaitConnectStarted()
-
-                advanceTimeBy(JUST_BEFORE_TIMEOUT_MILLIS)
-                runCurrent()
-                call.isCompleted.shouldBeFalse()
-
-                advanceTimeBy(PAST_TIMEOUT_MILLIS - JUST_BEFORE_TIMEOUT_MILLIS)
-                runCurrent()
-                call.isCompleted.shouldBeTrue()
-                result shouldBe MqttConnectionState.FAILED
-                client.connectCalls shouldBe 1
-            }
-        } finally {
-            client.stopConnecting()
-        }
-    }
-
-    listOf(
-        MqttClientState.CONNECTING,
-        MqttClientState.CONNECTING_RECONNECT,
-        MqttClientState.DISCONNECTED_RECONNECT
-    ).forEach { backgroundState ->
-        test("plius38_GIVEN a first connect still running as $backgroundState WHEN connecting again THEN one CONNECT") {
-            val client = UnreachableBrokerClient(MqttClientState.DISCONNECTED, null, backgroundState)
+        test("plius38_GIVEN a broker that never answers WHEN connecting THEN FAILED only after the 10 s limit") {
+            val client =
+                UnreachableBrokerClient(MqttClientState.DISCONNECTED, null, MqttClientState.CONNECTING_RECONNECT)
             try {
                 runTest {
-                    val manager = HiveMqttClientManager(client)
-
-                    val first = async { manager.connect() }
+                    var result: MqttConnectionState? = null
+                    val call = async { result = HiveMqttClientManager(client).connect() }
                     runCurrent()
                     client.awaitConnectStarted()
-                    advanceTimeBy(PAST_TIMEOUT_MILLIS)
-                    runCurrent()
-                    first.await() shouldBe MqttConnectionState.FAILED
 
-                    val startedAt = currentTime
-                    val second = async { manager.connect() }
-                    val connectsLater = async {
-                        delay(ATTEMPT_FINISHES_AFTER_MILLIS)
-                        client.currentState = MqttClientState.CONNECTED
-                    }
-                    second.await() shouldBe MqttConnectionState.CONNECTED
-                    connectsLater.await()
-                    (currentTime - startedAt) shouldBeLessThan SECOND_CALL_LIMIT_MILLIS
+                    advanceTimeBy(JUST_BEFORE_TIMEOUT_MILLIS)
+                    runCurrent()
+                    call.isCompleted.shouldBeFalse()
+
+                    advanceTimeBy(PAST_TIMEOUT_MILLIS - JUST_BEFORE_TIMEOUT_MILLIS)
+                    runCurrent()
+                    call.isCompleted.shouldBeTrue()
+                    result shouldBe MqttConnectionState.FAILED
                     client.connectCalls shouldBe 1
                 }
             } finally {
                 client.stopConnecting()
             }
         }
-    }
 
-    test("plius38_GIVEN a SUCCESS CONNACK at once WHEN connecting THEN CONNECTED") {
-        runTest {
-            val client = UnreachableBrokerClient(
-                MqttClientState.DISCONNECTED,
-                connAck(Mqtt3ConnAckReturnCode.SUCCESS),
-                MqttClientState.CONNECTED
-            )
+        listOf(
+            MqttClientState.CONNECTING,
+            MqttClientState.CONNECTING_RECONNECT,
+            MqttClientState.DISCONNECTED_RECONNECT,
+        ).forEach { backgroundState ->
+            test("plius38_GIVEN a first connect still running as $backgroundState WHEN reconnecting THEN one CONNECT") {
+                val client = UnreachableBrokerClient(MqttClientState.DISCONNECTED, null, backgroundState)
+                try {
+                    runTest {
+                        val manager = HiveMqttClientManager(client)
 
-            val manager = HiveMqttClientManager(client, connectDispatcher = UnconfinedTestDispatcher(testScheduler))
+                        val first = async { manager.connect() }
+                        runCurrent()
+                        client.awaitConnectStarted()
+                        advanceTimeBy(PAST_TIMEOUT_MILLIS)
+                        runCurrent()
+                        first.await() shouldBe MqttConnectionState.FAILED
 
-            manager.connect() shouldBe MqttConnectionState.CONNECTED
-            client.connectCalls shouldBe 1
+                        val startedAt = currentTime
+                        val second = async { manager.connect() }
+                        val connectsLater =
+                            async {
+                                delay(ATTEMPT_FINISHES_AFTER_MILLIS)
+                                client.currentState = MqttClientState.CONNECTED
+                            }
+                        second.await() shouldBe MqttConnectionState.CONNECTED
+                        connectsLater.await()
+                        (currentTime - startedAt) shouldBeLessThan SECOND_CALL_LIMIT_MILLIS
+                        client.connectCalls shouldBe 1
+                    }
+                } finally {
+                    client.stopConnecting()
+                }
+            }
         }
-    }
 
-    Mqtt3ConnAckReturnCode.entries.filter { it != Mqtt3ConnAckReturnCode.SUCCESS }.forEach { code ->
-        test("plius38_GIVEN a $code CONNACK WHEN connecting THEN FAILED at once") {
+        test("plius38_GIVEN a SUCCESS CONNACK at once WHEN connecting THEN CONNECTED") {
             runTest {
-                val client = UnreachableBrokerClient(
-                    MqttClientState.DISCONNECTED,
-                    connAck(code),
-                    MqttClientState.DISCONNECTED
-                )
+                val client =
+                    UnreachableBrokerClient(
+                        MqttClientState.DISCONNECTED,
+                        connAck(Mqtt3ConnAckReturnCode.SUCCESS),
+                        MqttClientState.CONNECTED,
+                    )
 
                 val manager = HiveMqttClientManager(client, connectDispatcher = UnconfinedTestDispatcher(testScheduler))
 
-                manager.connect() shouldBe MqttConnectionState.FAILED
-                currentTime shouldBe 0L
+                manager.connect() shouldBe MqttConnectionState.CONNECTED
+                client.connectCalls shouldBe 1
             }
         }
-    }
-})
+
+        Mqtt3ConnAckReturnCode.entries.filter { it != Mqtt3ConnAckReturnCode.SUCCESS }.forEach { code ->
+            test("plius38_GIVEN a $code CONNACK WHEN connecting THEN FAILED at once") {
+                runTest {
+                    val client =
+                        UnreachableBrokerClient(
+                            MqttClientState.DISCONNECTED,
+                            connAck(code),
+                            MqttClientState.DISCONNECTED,
+                        )
+
+                    val manager =
+                        HiveMqttClientManager(client, connectDispatcher = UnconfinedTestDispatcher(testScheduler))
+
+                    manager.connect() shouldBe MqttConnectionState.FAILED
+                    currentTime shouldBe 0L
+                }
+            }
+        }
+    })

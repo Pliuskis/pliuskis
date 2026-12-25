@@ -15,7 +15,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story7LowConfidenceResultTest {
-
     @get:Rule
     val koinRule = Story3SearchKoinRule()
 
@@ -29,7 +28,11 @@ class Story7LowConfidenceResultTest {
         harness.clear()
     }
 
-    private fun assertRow(commonName: String, latinName: String, band: String) {
+    private fun assertRow(
+        commonName: String,
+        latinName: String,
+        band: String,
+    ) {
         composeTestRule
             .onNode(hasText(commonName) and hasText(latinName) and hasText(band) and hasClickAction())
             .assertExists("No tappable row $commonName / $latinName / $band")

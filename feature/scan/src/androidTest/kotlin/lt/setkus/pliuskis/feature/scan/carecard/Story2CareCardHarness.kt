@@ -20,7 +20,9 @@ internal const val OPEN_SOURCE_LABEL = "Open source"
 
 internal const val MIN_TOUCH_TARGET_DP = 48
 
-internal class RecordingUriHandler(private val failure: Throwable? = null) : UriHandler {
+internal class RecordingUriHandler(
+    private val failure: Throwable? = null,
+) : UriHandler {
     val opened = mutableListOf<String>()
 
     override fun openUri(uri: String) {
@@ -29,14 +31,17 @@ internal class RecordingUriHandler(private val failure: Throwable? = null) : Uri
     }
 }
 
-internal val HasOpenSourceClick: SemanticsMatcher = SemanticsMatcher("has the click label '$OPEN_SOURCE_LABEL'") {
-    it.config.getOrNull(SemanticsActions.OnClick)?.label == OPEN_SOURCE_LABEL
-}
+internal val HasOpenSourceClick: SemanticsMatcher =
+    SemanticsMatcher("has the click label '$OPEN_SOURCE_LABEL'") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == OPEN_SOURCE_LABEL
+    }
 
 internal val IsBackButton: SemanticsMatcher = hasContentDescription("Back") and hasClickAction()
 
-internal fun ComposeContentTestRule.sourceRow(title: String, publisher: String) =
-    onNode(hasText(title) and hasText(publisher))
+internal fun ComposeContentTestRule.sourceRow(
+    title: String,
+    publisher: String,
+) = onNode(hasText(title) and hasText(publisher))
 
 internal fun ComposeContentTestRule.assertAbsent(text: String) {
     onAllNodes(hasText(text)).assertCountEquals(0)
@@ -61,7 +66,7 @@ internal fun ComposeContentTestRule.assertTopsInOrder(vararg labelsAndNodes: Pai
         val lowerBounds = lower.second.unclippedBounds()
         assertTrue(
             "'${upper.first}' $upperBounds must end above '${lower.first}' $lowerBounds",
-            upperBounds.bottom <= lowerBounds.top + 1f
+            upperBounds.bottom <= lowerBounds.top + 1f,
         )
     }
 }
@@ -70,18 +75,19 @@ internal fun ComposeContentTestRule.assertEverythingReachableUnclipped(minTexts:
     val count = unmergedTexts().fetchSemanticsNodes().size
     assertTrue("expected at least $minTexts texts, found $count", count >= minTexts)
     val area = areaBounds()
-    val problems = (0 until count).mapNotNull { index ->
-        val interaction = unmergedTexts()[index]
-        interaction.performScrollTo()
-        val node = interaction.fetchSemanticsNode()
-        val layout = checkNotNull(node.textLayout()) { "text node $index has no text layout" }
-        val text = layout.layoutInput.text.text
-        when {
-            layout.isCutOff() -> "'$text' is shortened or clipped"
-            !node.isWhollyVisibleIn(area) -> "'$text' ${node.unclippedBounds()} can't be scrolled into $area"
-            else -> null
+    val problems =
+        (0 until count).mapNotNull { index ->
+            val interaction = unmergedTexts()[index]
+            interaction.performScrollTo()
+            val node = interaction.fetchSemanticsNode()
+            val layout = checkNotNull(node.textLayout()) { "text node $index has no text layout" }
+            val text = layout.layoutInput.text.text
+            when {
+                layout.isCutOff() -> "'$text' is shortened or clipped"
+                !node.isWhollyVisibleIn(area) -> "'$text' ${node.unclippedBounds()} can't be scrolled into $area"
+                else -> null
+            }
         }
-    }
     assertEquals(emptyList<String>(), problems)
 }
 
@@ -90,19 +96,21 @@ internal fun ComposeContentTestRule.assertButtonsReachableAndTallEnough(minButto
     val count = clickable.fetchSemanticsNodes().size
     assertTrue("expected at least $minButtons clickable nodes, found $count", count >= minButtons)
     val area = areaBounds()
-    val problems = (0 until count).mapNotNull { index ->
-        val interaction = onAllNodes(hasClickAction())[index]
-        val isBack = IsBackButton.matches(interaction.fetchSemanticsNode())
-        if (!isBack) interaction.performScrollTo()
-        val node = interaction.fetchSemanticsNode()
-        val minPx = MIN_TOUCH_TARGET_DP * node.layoutInfo.density.density
-        val label = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
-            ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
-        when {
-            node.size.height < minPx - 1f -> "'$label' is ${node.size.height} px high, less than $minPx px"
-            !isBack && !node.isWhollyVisibleIn(area) -> "'$label' ${node.unclippedBounds()} is not inside $area"
-            else -> null
+    val problems =
+        (0 until count).mapNotNull { index ->
+            val interaction = onAllNodes(hasClickAction())[index]
+            val isBack = IsBackButton.matches(interaction.fetchSemanticsNode())
+            if (!isBack) interaction.performScrollTo()
+            val node = interaction.fetchSemanticsNode()
+            val minPx = MIN_TOUCH_TARGET_DP * node.layoutInfo.density.density
+            val label =
+                node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+                    ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+            when {
+                node.size.height < minPx - 1f -> "'$label' is ${node.size.height} px high, less than $minPx px"
+                !isBack && !node.isWhollyVisibleIn(area) -> "'$label' ${node.unclippedBounds()} is not inside $area"
+                else -> null
+            }
         }
-    }
     assertEquals(emptyList<String>(), problems)
 }
