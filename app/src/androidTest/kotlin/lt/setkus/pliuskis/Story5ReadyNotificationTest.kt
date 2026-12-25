@@ -36,12 +36,25 @@ class Story5ReadyNotificationTest {
                 Manifest.permission.POST_NOTIFICATIONS,
             )
         }
-        notificationManager.cancelAll()
+        clearNotifications()
     }
 
     @After
     fun tearDown() {
+        clearNotifications()
+    }
+
+    private fun clearNotifications() {
         notificationManager.cancelAll()
+        waitUntil { notificationManager.activeNotifications.isEmpty() }
+        assertEquals("Old notifications must be gone", 0, notificationManager.activeNotifications.size)
+    }
+
+    private fun waitUntil(condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + WAIT_MILLIS
+        while (!condition() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(POLL_MILLIS)
+        }
     }
 
     private fun announce(vararg scanIds: String) {
@@ -50,10 +63,7 @@ class Story5ReadyNotificationTest {
     }
 
     private fun waitForNotifications(count: Int): List<Notification> {
-        val deadline = System.currentTimeMillis() + WAIT_MILLIS
-        while (notificationManager.activeNotifications.size < count && System.currentTimeMillis() < deadline) {
-            Thread.sleep(POLL_MILLIS)
-        }
+        waitUntil { notificationManager.activeNotifications.size >= count }
         return notificationManager.activeNotifications.map { it.notification }
     }
 
