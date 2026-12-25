@@ -12,6 +12,7 @@ kotlin {
             api(libs.koin.core)
             // core:data logs with Kermit through this dependency.
             api(libs.kermit)
+            api(libs.kotlinx.datetime)
             implementation(libs.kotlinx.serialization.json)
         }
     }
