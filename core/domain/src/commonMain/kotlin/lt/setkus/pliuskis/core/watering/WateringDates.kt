@@ -39,17 +39,22 @@ private const val SEPTEMBER_INDEX = 8
 private const val MIDDLE_STEP = 1
 private const val MAX_DRYNESS_STEPS = 6
 
-fun nextWatering(water: WaterAdvice?, lastWatered: LocalDate, spot: PlantSpot): WateringResult {
+fun nextWatering(
+    water: WaterAdvice?,
+    lastWatered: LocalDate,
+    spot: PlantSpot,
+): WateringResult {
     val range = water?.days?.let { days -> if (lastWatered.isSummer()) days.summer else days.winter }
-    val result = if (water != null && range != null && range.isValid()) {
-        NextWatering(
-            date = lastWatered + DatePeriod(days = intervalIn(range, spot)),
-            checkDepthCm = water.checkDepthCm?.takeIf { it >= 1 } ?: DEFAULT_CHECK_DEPTH_CM,
-            warnings = if (spot.drainage == Drainage.NO) setOf(WateringWarning.NO_DRAINAGE) else emptySet(),
-        )
-    } else {
-        NoSourcedRange
-    }
+    val result =
+        if (water != null && range != null && range.isValid()) {
+            NextWatering(
+                date = lastWatered + DatePeriod(days = intervalIn(range, spot)),
+                checkDepthCm = water.checkDepthCm?.takeIf { it >= 1 } ?: DEFAULT_CHECK_DEPTH_CM,
+                warnings = if (spot.drainage == Drainage.NO) setOf(WateringWarning.NO_DRAINAGE) else emptySet(),
+            )
+        } else {
+            NoSourcedRange
+        }
     return result
 }
 
@@ -57,25 +62,31 @@ private fun LocalDate.isSummer(): Boolean = month.ordinal in APRIL_INDEX..SEPTEM
 
 private fun DayRange.isValid(): Boolean = min >= 1 && max >= min
 
-private fun intervalIn(range: DayRange, spot: PlantSpot): Int {
+private fun intervalIn(
+    range: DayRange,
+    spot: PlantSpot,
+): Int {
     val wetSteps = lightSteps(spot.light) + warmthSteps(spot.warmth) + potSteps(spot.potSize)
     return range.min + ((range.max - range.min) * wetSteps + MAX_DRYNESS_STEPS / 2) / MAX_DRYNESS_STEPS
 }
 
-private fun lightSteps(light: PlantLight): Int = when (light) {
-    PlantLight.BRIGHT -> 0
-    PlantLight.LOW -> 2
-    PlantLight.MEDIUM, PlantLight.UNKNOWN -> MIDDLE_STEP
-}
+private fun lightSteps(light: PlantLight): Int =
+    when (light) {
+        PlantLight.BRIGHT -> 0
+        PlantLight.LOW -> 2
+        PlantLight.MEDIUM, PlantLight.UNKNOWN -> MIDDLE_STEP
+    }
 
-private fun warmthSteps(warmth: PlantWarmth): Int = when (warmth) {
-    PlantWarmth.WARM -> 0
-    PlantWarmth.COOL -> 2
-    PlantWarmth.NORMAL, PlantWarmth.UNKNOWN -> MIDDLE_STEP
-}
+private fun warmthSteps(warmth: PlantWarmth): Int =
+    when (warmth) {
+        PlantWarmth.WARM -> 0
+        PlantWarmth.COOL -> 2
+        PlantWarmth.NORMAL, PlantWarmth.UNKNOWN -> MIDDLE_STEP
+    }
 
-private fun potSteps(potSize: PotSize): Int = when (potSize) {
-    PotSize.SMALL -> 0
-    PotSize.LARGE -> 2
-    PotSize.MEDIUM, PotSize.UNKNOWN -> MIDDLE_STEP
-}
+private fun potSteps(potSize: PotSize): Int =
+    when (potSize) {
+        PotSize.SMALL -> 0
+        PotSize.LARGE -> 2
+        PotSize.MEDIUM, PotSize.UNKNOWN -> MIDDLE_STEP
+    }
