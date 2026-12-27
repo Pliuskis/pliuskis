@@ -573,6 +573,7 @@ struct CorrectionBanner: View {
 
     @State private var report: WrongPlantReportState?
     @State private var shownStatus: ReportStatus?
+    @Environment(\.careCardAnnounce) private var announce
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -589,6 +590,11 @@ struct CorrectionBanner: View {
         }
         .allowsHitTesting(false)
         .animation(.default, value: shownStatus)
+        .onChange(of: message) { _, shown in
+            if let shown {
+                announce(shown)
+            }
+        }
         .task {
             for await latest in scan.wrongPlantReport {
                 report = latest
@@ -642,34 +648,6 @@ private struct SheetRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-}
-
-struct CareCardPlaceholderScreen: View {
-    let target: CareCardTarget
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
-                PlantNames(commonName: target.commonName, latinName: target.latinName)
-                if target.basicCareOnly {
-                    Text("Basic care only")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Flora.onClayContainer)
-                        .padding(.horizontal, Flora.Spacing.sm)
-                        .padding(.vertical, Flora.Spacing.xxs)
-                        .background(Flora.clayContainer, in: Capsule())
-                        .padding(.top, Flora.Spacing.md)
-                }
-                Text("Care card coming soon")
-                    .foregroundStyle(.secondary)
-                    .padding(.top, Flora.Spacing.md)
-            }
-            .padding(Flora.Spacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .background(Flora.canvas)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -1,8 +1,8 @@
 # Care card: ask for a card, keep it, show it offline
-**Last verified**: 2026-12-25 (PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
+**Last verified**: 2026-12-25 (plius_114_watering_dates STORY-1 / PLIUS-114, the watering dates; PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-22: ios_care_card STORY-1 to STORY-3 / PLIUS-103, the iOS screen; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
 **Scope**: the shared Kotlin logic behind a plant's care card on Android and iOS (the request, the copies on the phone,
-the states and the safety summary) and the Android care card screen. The iOS app still opens the care card placeholder
-(PLIUS-103; see [plant-identification.md](plant-identification.md)).
+the states and the safety summary), the Android care card screen and the iOS one. Where a card is opened from:
+[plant-identification.md](plant-identification.md).
 
 ## Summary
 A care card holds the advice for one plant, its sources and what is known about its safety for cats, dogs and children.
@@ -77,15 +77,47 @@ chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and pa
   scroll position) in `androidTest`; Paparazzi `Story1CareCard*SnapshotTest` and `Story2CareCard*SnapshotTest`; in `app`
   `Story3DebugCareCardEntryTest` (Debug entry). The existing `Story7*` and `Story3*` scan tests wait for the real card.
 
+## iOS screen (`iosApp/iosApp`)
+- `CareCardRouteScreen` is what every care card route of `ScanFlow` shows. It owns one `CareCardViewModel` per opening
+  through `IosViewModelStoreOwner`: a redraw sends no new request, and going back clears the ViewModel. The ViewModel
+  comes from `careCardFactory` in the environment, `createCareCardViewModel` by default.
+- `CareCardScreen(target:state:onRetry:)` is stateless; its texts and the source rows come from `CareCardText`. The words
+  and the order are the same as on Android.
+- A source row with an http or https address is a link that opens through `openURL`; any other row is plain text.
+- VoiceOver hears a new freshness note and, through `CorrectionBanner`, the wrong-plant report message
+  (`careCardAnnounce` in the environment). Each tile is one accessibility element.
+- UI tests: `-uiTestScenario careCard -careCardFixture <name>` shows the stateless screen, with `-careCardState
+  loading|errorOffline|errorFailed`, `-careCardFreshness checking|current|offline|notChecked`, `-careCardArea WxH` and
+  `-careCardAppearance light|dark` (`XCUIDevice.shared.appearance` has no effect during the first boot of a new
+  Simulator). In every other scenario a card comes from `ScriptedCareCards` (`shared` iosMain): the real ViewModel over
+  fixture cards, no network. `-careCardScript kept|failing|offline` with a scan result scenario starts with a kept copy
+  and no answer, a failing API or no connection.
+
+## Watering dates (`core/domain`, package `watering`)
+`nextWatering(water, lastWatered, spot)` works out the next watering date for both apps. `water` is the card's
+`WaterAdvice`, `lastWatered` a calendar date (`LocalDate`), `spot` a `PlantSpot` (light, warmth, pot size, drainage hole;
+each also has `UNKNOWN`).
+- **Season**: a last-watering date from 1 April to 30 September uses the summer range, otherwise the winter range.
+- **Interval**: the three answers each count 0 (drier: bright, warm, small), 1 (middle or unknown) or 2 (wetter: low, cool,
+  large). The interval is `min + round((max - min) * sum / 6)`, so it is always inside the season's range, brightest +
+  warmest + smallest gives `min`, dimmest + coolest + largest gives `max`, and a drier answer is never later.
+- **Drainage**: `NO` adds `WateringWarning.NO_DRAINAGE` and never changes the date.
+- **Check depth**: the card's `checkDepthCm` when it is 1 or more, otherwise 3.
+- **No sourced range**: no water advice, no `days`, or a season range with `min < 1` or `max < min` gives
+  `NoSourcedRange` and no date; the other season still works.
+- The result holds meanings, not display text. There is no Swift API for it yet (`shared` exports only `core:presentation`).
+- Tests: `Story1Watering*Test` in `core/domain/src/commonTest`.
+
 ## Key files
 - `core/domain/.../core/carecard/`: `CareCard`, `CareSafety`, `CareCardRepository`, `OpenCareCardUseCase`
 - `core/data/.../data/carecard/`: `CareCardApi`, `CareCardJson`, `CareCardCopies`, `CopyKeepingCareCardRepository`,
   `CopyClearingTokenStore`, `CareCardFolder` (one per platform)
 - `core/presentation/.../presentation/carecard/`: `CareCardViewModel`, `CareCardState`
 - `feature/scan/.../scan/carecard/`: `CareCardRoute`, `CareCardScreen` and its parts; `app/src/debug/.../debug/DebugCareCardRepository.kt`
+- `iosApp/iosApp/`: `CareCardRouteScreen`, `CareCardScreen`, `CareCardText`, `CareCardFixtures` (Debug); `shared/.../ScriptedCareCards` (tests)
 - Android binds the ViewModel in `scanModule` (Koin parameter: the target); Swift calls `createCareCardViewModel(target)`
 - Tests: `Story1CareCard*Test`, `Story2*`, `Story3CareCard*Test` and `Story4CareCard*` in the packages above, in `shared` and in
-  `app`
+  `app`; `iosAppTests` and `iosAppUITests` `Story1CareCard*`, `Story2CareCard*`, `Story3CareCardRouteUITests`
 
 ## Gotchas & decisions
 - **The path is encoded twice in the signature.** The scan can send IDs such as `begonia-'rex'`. The request has `%27`, the text that
