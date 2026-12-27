@@ -34,13 +34,14 @@ private fun scheduled(
     return result
 }
 
-private val allSpots = PlantLight.entries.flatMap { light ->
-    PlantWarmth.entries.flatMap { warmth ->
-        PotSize.entries.flatMap { pot ->
-            listOf(true, false).map { drainage -> spot(light, warmth, pot, drainage) }
+private val allSpots =
+    PlantLight.entries.flatMap { light ->
+        PlantWarmth.entries.flatMap { warmth ->
+            PotSize.entries.flatMap { pot ->
+                listOf(true, false).map { drainage -> spot(light, warmth, pot, drainage) }
+            }
         }
     }
-}
 
 private val summerDate = LocalDate(2026, 6, 1)
 private val winterDate = LocalDate(2026, 12, 1)

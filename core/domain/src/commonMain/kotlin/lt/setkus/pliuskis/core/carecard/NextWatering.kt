@@ -5,7 +5,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.plus
 
-enum class PlantLight(internal val dryness: Int) {
+enum class PlantLight(
+    internal val dryness: Int,
+) {
     LOW(0),
 
     MEDIUM(1),
@@ -13,7 +15,9 @@ enum class PlantLight(internal val dryness: Int) {
     BRIGHT(2),
 }
 
-enum class PlantWarmth(internal val dryness: Int) {
+enum class PlantWarmth(
+    internal val dryness: Int,
+) {
     COOL(0),
 
     NORMAL(1),
@@ -21,7 +25,9 @@ enum class PlantWarmth(internal val dryness: Int) {
     WARM(2),
 }
 
-enum class PotSize(internal val dryness: Int) {
+enum class PotSize(
+    internal val dryness: Int,
+) {
     LARGE(0),
 
     MEDIUM(1),
