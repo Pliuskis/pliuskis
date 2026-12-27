@@ -29,8 +29,8 @@ val coreModule =
         factory { RestoreSessionUseCase(get(), get()) }
         factory { ObserveSessionUseCase(get()) }
         factory { SignInUseCase(get(), get()) }
-        factory { SignOutUseCase(get(), get()) }
-        factory { DeleteAccountUseCase(get(), get(), get(), get()) }
+        factory { SignOutUseCase(get(), get(), get()) }
+        factory { DeleteAccountUseCase(get(), get(), get(), get(), get()) }
 
         factory { IdentifyPlantUseCase(get()) }
         factory { SearchPlantsByNameUseCase(get()) }

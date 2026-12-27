@@ -88,7 +88,8 @@ GitHub environment `release` (a required reviewer; deployment refs `master` and 
 `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (the text of the App Store Connect API key's `.p8`
 file; Admin role), `BROKER_HOST` and the prod stack's sign-in values `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`,
 `COGNITO_LOGIN_DOMAIN`, `COGNITO_REDIRECT_URI` (required), plus `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`,
-`AMAZON_IOT_ENDPOINT`, `APPLE_REVOKE_API_URL` and `SCAN_API_URL` (written when set); the repository has no secrets of
+`AMAZON_IOT_ENDPOINT`, `APPLE_REVOKE_API_URL`, `SCAN_API_URL` and the Firebase values `FIREBASE_API_KEY`,
+`FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID` (written when set); the repository has no secrets of
 its own. The job writes `Secrets.xcconfig`
 from its template plus `DEVELOPMENT_TEAM`, `BROKER_HOST[config=Release]` and the `COGNITO_*`/AWS values as
 `[config=Release]` (the `//` of the redirect URI, the revoke API URL and the scan API URL as `/$()/`), runs `xcodebuild archive` with cloud-managed signing
@@ -108,7 +109,7 @@ OIDC token (`id-token: write`) through `google-github-actions/auth` and the work
 provider accepts only this repository's jobs in the `release` environment, as the service account
 `GCP_SERVICE_ACCOUNT`, which has release rights on the app in Play Console. It requires those, the four `COGNITO_*` sign-in values,
 `COGNITO_IDENTITY_POOL_ID`, `AWS_REGION`, `AMAZON_IOT_ENDPOINT` and `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER`, and writes them with `APPLE_REVOKE_API_URL`,
-`APPLE_SERVICES_ID` and `SCAN_API_URL` (when set) to `secrets.properties`. It runs `./gradlew :app:bundleRelease`
+`APPLE_SERVICES_ID`, `SCAN_API_URL` and the three `FIREBASE_*` values (when set) to `secrets.properties`. It runs `./gradlew :app:bundleRelease`
 with the Gradle properties `pliuskisUploadStoreFile`, `pliuskisUploadStorePassword`, `pliuskisUploadKeyAlias`,
 `pliuskisUploadKeyPassword` (as `ORG_GRADLE_PROJECT_*` variables) and `pliuskisVersionCode` (the run number plus 1),
 checks the bundle is signed, and uploads it with `r0adkll/upload-google-play` to the `internal` track, status
@@ -149,6 +150,10 @@ Console. Like the iOS job it pins its actions to commit SHAs, uploads no artifac
     `DEBUG_COGNITO_IDENTITY_POOL_ID` and `DEBUG_AWS_REGION`; iOS `SCAN_API_URL`, `[config=Debug]` and
     `[config=Release]`, and `COGNITO_IDENTITY_POOL_ID`/`AWS_REGION` `[config=Debug]`. Debug builds use the dev identity
     pool for scanning only; their MQTT connection stays on the LAN broker
+  - For Firebase Analytics (the photo-to-care funnel, see `docs/features/analytics.md`): Android `FIREBASE_API_KEY`,
+    `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID` in `secrets.properties`; iOS the same keys, `[config=Debug]` and
+    `[config=Release]`, in `Secrets.xcconfig`. The dummy value `dummy` (or an empty one) leaves Firebase uninitialised
+    and sends nothing. Collection stays off until the user allows it in the consent dialog
   - For the iOS App Attest proof of each scan: no secret and no xcconfig key. The entitlement
     `com.apple.developer.devicecheck.appattest-environment` comes from `iosApp/project.yml` (`APP_ATTEST_ENVIRONMENT`,
     `development` Debug, `production` Release; run `xcodegen generate` after a change). The Simulator has no App Attest,

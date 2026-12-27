@@ -76,6 +76,9 @@ jobs:
           AMAZON_IOT_ENDPOINT: ${{ secrets.AMAZON_IOT_ENDPOINT }}
           APPLE_REVOKE_API_URL: ${{ secrets.APPLE_REVOKE_API_URL }}
           SCAN_API_URL: ${{ secrets.SCAN_API_URL }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           missing=0
           for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY BROKER_HOST \
@@ -106,6 +109,11 @@ jobs:
             if [ -n "$SCAN_API_URL" ]; then
               printf 'SCAN_API_URL[config=Release] = %s\n' "$(printf '%s' "$SCAN_API_URL" | sed 's#//#/$()/#g')"
             fi
+            for name in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID; do
+              if [ -n "${!name}" ]; then
+                printf '%s[config=Release] = %s\n' "$name" "${!name}"
+              fi
+            done
           } > iosApp/Configuration/Secrets.xcconfig
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/asc-api-key.p8"
 

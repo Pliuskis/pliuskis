@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lt.setkus.pliuskis.R
+import lt.setkus.pliuskis.core.analytics.AnalyticsConsent
 import lt.setkus.pliuskis.core.designsystem.component.OfflineBanner
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisBackground
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisLoading
@@ -42,7 +43,9 @@ import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.signin.AccountDeletionDialog
 import lt.setkus.pliuskis.feature.signin.AccountMenu
+import lt.setkus.pliuskis.feature.signin.AnalyticsConsentDialog
 import lt.setkus.pliuskis.feature.welcome.hasCameraPermission
+import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
 import lt.setkus.pliuskis.navigation.PliuskisNavHost
 import lt.setkus.pliuskis.navigation.startScan
 import lt.setkus.pliuskis.notification.ReadyScanOpening
@@ -56,6 +59,7 @@ fun PliuskisApp(
     appState: PliuskisAppState = rememberPliuskisAppState(connectivityMonitor),
     sessionViewModel: SessionViewModel = koinViewModel(),
     readyScanOpening: ReadyScanOpening? = null,
+    consent: AnalyticsConsent = koinInject(),
 ) {
     val session by sessionViewModel.state.collectAsStateWithLifecycle()
     val accountDeletion by sessionViewModel.accountDeletion.collectAsStateWithLifecycle()
@@ -90,11 +94,7 @@ fun PliuskisApp(
                         modifier = if (isOffline) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
                         startDestination = startDestination,
                         accountActions = { withMyDevices ->
-                            AccountMenu(
-                                onSignOut = sessionViewModel::signOut,
-                                onDeleteAccount = sessionViewModel::requestAccountDeletion,
-                                onMyDevices = if (withMyDevices) appState::openMyDevices else null,
-                            )
+                            AppAccountMenu(sessionViewModel, appState, consent, withMyDevices)
                         },
                     )
                     ScreenForSession(appState = appState, session = session)
@@ -109,11 +109,38 @@ fun PliuskisApp(
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
             )
         }
+        AnalyticsConsentPrompt(session = session, route = appState.currentDestination?.route, consent = consent)
         AccountDeletionDialog(
             state = accountDeletion,
             onConfirm = sessionViewModel::confirmAccountDeletion,
             onCancel = sessionViewModel::cancelAccountDeletion,
         )
+    }
+}
+
+@Composable
+private fun AppAccountMenu(
+    sessionViewModel: SessionViewModel,
+    appState: PliuskisAppState,
+    consent: AnalyticsConsent,
+    withMyDevices: Boolean,
+) {
+    AccountMenu(
+        onSignOut = sessionViewModel::signOut,
+        onDeleteAccount = sessionViewModel::requestAccountDeletion,
+        onMyDevices = if (withMyDevices) appState::openMyDevices else null,
+        consent = consent,
+    )
+}
+
+@Composable
+private fun AnalyticsConsentPrompt(
+    session: SessionState,
+    route: String?,
+    consent: AnalyticsConsent,
+) {
+    if (session == SessionState.SignedIn && route == WELCOME_ROUTE) {
+        AnalyticsConsentDialog(consent)
     }
 }
 
