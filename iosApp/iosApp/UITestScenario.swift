@@ -46,6 +46,7 @@ enum UITestScenario: String {
     case scanFlowOffline
     case readyScanNotification
     case readyScanColdStart
+    case careCard
 
     static func fromLaunchArguments(_ defaults: UserDefaults = .standard) -> UITestScenario? {
         defaults.string(forKey: "uiTestScenario").flatMap(UITestScenario.init(rawValue:))
@@ -76,7 +77,7 @@ enum UITestScenario: String {
              .cameraThreePhotos, .cameraFlashOn, .cameraTips, .cameraUnavailableOnePhoto, .cameraGalleryCancelled,
              .scanConfident, .scanLowConfidence, .scanNoPlant, .scanGardenPlant, .scanQueuedOffline,
              .scanKeptUnavailable, .scanError, .scanUnavailableOnDevice, .scanFlowOnline, .scanFlowOffline,
-             .readyScanNotification, .readyScanColdStart:
+             .readyScanNotification, .readyScanColdStart, .careCard:
             DevicesListScreenStateLoading.shared
         }
     }
@@ -341,7 +342,16 @@ final class UITestFakeGallery {
 struct UITestScenarioView: View {
     let scenario: UITestScenario
 
+    @StateObject private var careCards = UITestCareCards()
+
     var body: some View {
+        content
+            .environmentObject(careCards)
+            .environment(\.careCardFactory, { careCards.createViewModel($0) })
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let outcome = scenario.signInOutcome {
             UITestSessionScenarioView(scenario: scenario, outcome: outcome)
         } else if scenario.isCamera {
@@ -356,6 +366,8 @@ struct UITestScenarioView: View {
             UITestScanResultScenarioView(scenario: scenario)
         } else if let scanState = scenario.scanState {
             UITestScanScenarioView(fixture: scanState)
+        } else if scenario == .careCard {
+            UITestCareCardScenarioView()
         } else if scenario == .signedInLive {
             LiveDevices(account: nil)
         } else {
@@ -536,6 +548,7 @@ private struct UITestScanResultScenarioView: View {
     @State private var scripted: ScriptedResultScan
     @State private var state: ScanState?
     @State private var report: WrongPlantReportState?
+    @EnvironmentObject private var careCards: UITestCareCards
 
     init(scenario: UITestScenario) {
         let failing = UserDefaults.standard.string(forKey: "wrongPlantReport") == "fail"
@@ -559,25 +572,9 @@ private struct UITestScanResultScenarioView: View {
         )
         .environment(\.plantSearchFactory, { SearchablePlantKt.createPlantSearchViewModel(plants: UITestPlants.tenPlants) })
         .safeAreaInset(edge: .bottom) {
-            HStack {
-                Text("\(recorder.retakeCount)")
-                    .accessibilityIdentifier("uiTestScenario.retakeCount")
-                Text("\(recorder.retryCount)")
-                    .accessibilityIdentifier("uiTestScenario.retryCount")
-                Text("\(recorder.homeCount)")
-                    .accessibilityIdentifier("uiTestScenario.homeCount")
-                Text("\(scripted.reportCount)")
-                    .accessibilityIdentifier("uiTestScenario.reportCount")
-                Text(scripted.lastReportKeepPhotos ? "true" : "false")
-                    .accessibilityIdentifier("uiTestScenario.lastReportKeepPhotos")
-                Text("\(scripted.lastReportPhotoCount)")
-                    .accessibilityIdentifier("uiTestScenario.lastReportPhotoCount")
-                Text(scripted.lastReportCorrection)
-                    .frame(minWidth: 1, minHeight: 1)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(scripted.lastReportCorrection)
-                    .accessibilityIdentifier("uiTestScenario.lastReportCorrection")
-                Spacer()
+            VStack {
+                counters
+                UITestCareCardControls(cards: careCards)
             }
             .font(.caption)
             .padding(.horizontal)
@@ -593,6 +590,34 @@ private struct UITestScanResultScenarioView: View {
             for await latest in scan.wrongPlantReport {
                 report = latest
             }
+        }
+    }
+
+    private var counters: some View {
+        HStack {
+            Text("\(recorder.retakeCount)")
+                .accessibilityIdentifier("uiTestScenario.retakeCount")
+            Text("\(recorder.retryCount)")
+                .accessibilityIdentifier("uiTestScenario.retryCount")
+            Text("\(recorder.homeCount)")
+                .accessibilityIdentifier("uiTestScenario.homeCount")
+            Text("\(scripted.reportCount)")
+                .accessibilityIdentifier("uiTestScenario.reportCount")
+            Text(scripted.lastReportKeepPhotos ? "true" : "false")
+                .accessibilityIdentifier("uiTestScenario.lastReportKeepPhotos")
+            Text("\(scripted.lastReportPhotoCount)")
+                .accessibilityIdentifier("uiTestScenario.lastReportPhotoCount")
+            Text(scripted.lastReportCorrection)
+                .frame(minWidth: 1, minHeight: 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(scripted.lastReportCorrection)
+                .accessibilityIdentifier("uiTestScenario.lastReportCorrection")
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityLabel(careCards.requested.joined(separator: ","))
+                .accessibilityIdentifier("uiTestScenario.careCardRequests")
+            Spacer()
         }
     }
 }
