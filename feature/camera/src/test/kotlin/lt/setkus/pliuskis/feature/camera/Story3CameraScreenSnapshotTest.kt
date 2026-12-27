@@ -24,15 +24,15 @@ private const val PHOTO_WIDTH = 240
 private const val PHOTO_HEIGHT = 320
 private const val LEAF_INSET = 40
 private val PREVIEW_PLACEHOLDER = Color(0xFF4F6B52)
-private val PHOTO_BACKGROUNDS = listOf(
-    AwtColor(0x6B, 0x8F, 0x4E),
-    AwtColor(0x8A, 0x6D, 0x3B),
-    AwtColor(0x3E, 0x6E, 0x8C),
-)
+private val PHOTO_BACKGROUNDS =
+    listOf(
+        AwtColor(0x6B, 0x8F, 0x4E),
+        AwtColor(0x8A, 0x6D, 0x3B),
+        AwtColor(0x3E, 0x6E, 0x8C),
+    )
 private val PHOTO_LEAF = AwtColor(0x2F, 0x5D, 0x2A)
 
 class Story3CameraScreenSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
 
@@ -56,7 +56,10 @@ class Story3CameraScreenSnapshotTest {
         Box(modifier = Modifier.fillMaxSize().background(PREVIEW_PLACEHOLDER))
     }
 
-    private fun snapshot(state: CameraUiState, cameraAvailable: Boolean = true) {
+    private fun snapshot(
+        state: CameraUiState,
+        cameraAvailable: Boolean = true,
+    ) {
         paparazzi.snapshot {
             PliuskisTheme(darkTheme = false) {
                 PliuskisBackground {

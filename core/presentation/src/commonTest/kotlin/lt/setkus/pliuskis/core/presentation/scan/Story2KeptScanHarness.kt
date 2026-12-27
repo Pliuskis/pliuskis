@@ -30,14 +30,20 @@ internal class InMemoryKeptScanStore : KeptScanStore {
 
     private var counter = 0
 
-    override suspend fun add(photos: List<ByteArray>, keptAtMillis: Long): KeptScan {
+    override suspend fun add(
+        photos: List<ByteArray>,
+        keptAtMillis: Long,
+    ): KeptScan {
         counter += 1
         return KeptScan("kept-$counter", photos, keptAtMillis, KeptScanState.Waiting).also { entries += it }
     }
 
     override suspend fun all(): List<KeptScan> = entries.sortedBy { it.keptAtMillis }
 
-    override suspend fun markReady(id: String, outcome: KeptScanOutcome) {
+    override suspend fun markReady(
+        id: String,
+        outcome: KeptScanOutcome,
+    ) {
         val index = entries.indexOfFirst { it.id == id }
         if (index >= 0) entries[index] = entries[index].copy(state = KeptScanState.Ready(outcome))
     }
@@ -47,7 +53,9 @@ internal class InMemoryKeptScanStore : KeptScanStore {
     }
 }
 
-internal class SwitchableConnectivity(online: Boolean) : ScanConnectivity {
+internal class SwitchableConnectivity(
+    online: Boolean,
+) : ScanConnectivity {
     private val state = MutableStateFlow(online)
 
     override val isOnline: Flow<Boolean> = state
@@ -90,7 +98,11 @@ internal class KeptHarness(
         )["keptHarness$created", ScanViewModel::class]
     }
 
-    suspend fun keepReady(photos: List<ByteArray>, keptAt: Long, outcome: KeptScanOutcome): KeptScan {
+    suspend fun keepReady(
+        photos: List<ByteArray>,
+        keptAt: Long,
+        outcome: KeptScanOutcome,
+    ): KeptScan {
         val scan = store.add(photos, keptAt)
         store.markReady(scan.id, outcome)
         return scan
@@ -107,18 +119,22 @@ internal class KeptHarness(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun runKeptTest(online: Boolean = true, block: suspend TestScope.(KeptHarness) -> Unit) {
+internal fun runKeptTest(
+    online: Boolean = true,
+    block: suspend TestScope.(KeptHarness) -> Unit,
+) {
     val dispatcher = StandardTestDispatcher()
     Dispatchers.setMain(dispatcher)
     try {
         runTest(dispatcher) {
-            val harness = KeptHarness(
-                repository = ProgressScanRepository(),
-                store = InMemoryKeptScanStore(),
-                connectivity = SwitchableConnectivity(online),
-                scanAttempts = ScanAttempts(),
-                scope = this,
-            )
+            val harness =
+                KeptHarness(
+                    repository = ProgressScanRepository(),
+                    store = InMemoryKeptScanStore(),
+                    connectivity = SwitchableConnectivity(online),
+                    scanAttempts = ScanAttempts(),
+                    scope = this,
+                )
             try {
                 block(harness)
             } finally {

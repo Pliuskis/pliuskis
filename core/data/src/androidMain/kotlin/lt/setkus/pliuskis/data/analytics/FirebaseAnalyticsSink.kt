@@ -13,7 +13,9 @@ import lt.setkus.pliuskis.core.analytics.AnalyticsSink
 import lt.setkus.pliuskis.core.analytics.ConsentAnswer
 import lt.setkus.pliuskis.core.analytics.NoOpAnalyticsSink
 
-class FirebaseAnalyticsSink(private val analytics: FirebaseAnalytics) : AnalyticsSink {
+class FirebaseAnalyticsSink(
+    private val analytics: FirebaseAnalytics,
+) : AnalyticsSink {
     override fun track(event: AnalyticsEvent) {
         analytics.logEvent(event.name, event.params.toBundle())
     }
@@ -53,21 +55,27 @@ fun firebaseAnalyticsSink(
     }
 }
 
-private fun initializeApp(context: Context, settings: FirebaseSettings): FirebaseApp? {
-    val options = FirebaseOptions.Builder()
-        .setApiKey(settings.apiKey)
-        .setApplicationId(settings.appId)
-        .setProjectId(settings.projectId)
-        .build()
+private fun initializeApp(
+    context: Context,
+    settings: FirebaseSettings,
+): FirebaseApp? {
+    val options =
+        FirebaseOptions
+            .Builder()
+            .setApiKey(settings.apiKey)
+            .setApplicationId(settings.appId)
+            .setProjectId(settings.projectId)
+            .build()
     return FirebaseApp.getApps(context).firstOrNull() ?: FirebaseApp.initializeApp(context, options)
 }
 
-private fun Map<String, Any>.toBundle(): Bundle = Bundle().also { bundle ->
-    forEach { (key, value) ->
-        when (value) {
-            is Int -> bundle.putLong(key, value.toLong())
-            is Long -> bundle.putLong(key, value)
-            is String -> bundle.putString(key, value)
+private fun Map<String, Any>.toBundle(): Bundle =
+    Bundle().also { bundle ->
+        forEach { (key, value) ->
+            when (value) {
+                is Int -> bundle.putLong(key, value.toLong())
+                is Long -> bundle.putLong(key, value)
+                is String -> bundle.putString(key, value)
+            }
         }
     }
-}

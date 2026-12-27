@@ -1,13 +1,20 @@
 package lt.setkus.pliuskis.core.analytics
 
-sealed class AnalyticsEvent(val name: String, val params: Map<String, Any>) {
-    data class ScanStarted(val photoCount: Int) : AnalyticsEvent(SCAN_STARTED, mapOf(PHOTO_COUNT to photoCount))
+sealed class AnalyticsEvent(
+    val name: String,
+    val params: Map<String, Any>,
+) {
+    data class ScanStarted(
+        val photoCount: Int,
+    ) : AnalyticsEvent(SCAN_STARTED, mapOf(PHOTO_COUNT to photoCount))
 
-    data class ScanResultShown(val confidence: String) :
-        AnalyticsEvent(SCAN_RESULT_SHOWN, mapOf(CONFIDENCE to confidence))
+    data class ScanResultShown(
+        val confidence: String,
+    ) : AnalyticsEvent(SCAN_RESULT_SHOWN, mapOf(CONFIDENCE to confidence))
 
-    data class ScanResultConfirmed(val confidence: String) :
-        AnalyticsEvent(SCAN_RESULT_CONFIRMED, mapOf(CONFIDENCE to confidence))
+    data class ScanResultConfirmed(
+        val confidence: String,
+    ) : AnalyticsEvent(SCAN_RESULT_CONFIRMED, mapOf(CONFIDENCE to confidence))
 
     companion object {
         const val SCAN_STARTED = "scan_started"

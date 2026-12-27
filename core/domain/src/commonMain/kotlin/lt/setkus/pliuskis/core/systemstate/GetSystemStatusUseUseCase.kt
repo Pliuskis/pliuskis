@@ -9,15 +9,16 @@ import kotlinx.serialization.json.Json
 import lt.setkus.pliuskis.core.BaseUseCase
 
 class GetSystemStatusUseUseCase(
-    private val subsribable: SystemStateSubscribable
+    private val subsribable: SystemStateSubscribable,
 ) : BaseUseCase<String, SystemState> {
-    override fun invoke(deviceId: String) = flow<Either<Throwable, SystemState>> {
-        subsribable.subscribeState(deviceId).collect {
-            emit(decode(it).right())
+    override fun invoke(deviceId: String) =
+        flow<Either<Throwable, SystemState>> {
+            subsribable.subscribeState(deviceId).collect {
+                emit(decode(it).right())
+            }
+        }.catch {
+            emit(it.left())
         }
-    }.catch {
-        emit(it.left())
-    }
 
     private fun decode(content: String) = Json.decodeFromString(SystemState.serializer(), content)
 }

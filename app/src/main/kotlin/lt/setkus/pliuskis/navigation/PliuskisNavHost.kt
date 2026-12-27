@@ -63,10 +63,10 @@ fun PliuskisNavHost(
                     deviceId = deviceId,
                     deviceName = deviceName,
                     showBack = showBack,
-                    onBackClick = onBack
+                    onBackClick = onBack,
                 )
             },
-            topBarActions = { accountActions(false) }
+            topBarActions = { accountActions(false) },
         )
     }
 }

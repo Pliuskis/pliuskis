@@ -39,8 +39,10 @@ import platform.posix.memcpy
  *   session forgets the subscriptions when the connection drops.
  */
 internal class RetainingBrokerTransport : MqttTransport {
-
-    class Publish(val topic: String, val payload: String)
+    class Publish(
+        val topic: String,
+        val payload: String,
+    )
 
     override var listener: MqttTransportListener? = null
 
@@ -54,7 +56,11 @@ internal class RetainingBrokerTransport : MqttTransport {
     private val activeFilters = mutableListOf<String>()
     private val retained = linkedMapOf<String, String>()
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         connectCalls++
         requireListener().onConnecting()
     }
@@ -73,7 +79,10 @@ internal class RetainingBrokerTransport : MqttTransport {
         activeFilters -= topicFilter
     }
 
-    override fun publish(topic: String, payload: NSData): Int {
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int {
         publishes += Publish(topic, payload.decodeUtf8())
         val messageId = ++lastMessageId
         if (connected) {
@@ -99,20 +108,31 @@ internal class RetainingBrokerTransport : MqttTransport {
     fun startAutomaticReconnect() = requireListener().onConnecting()
 
     /** A device (or its Last Will) sets the retained message of [topic]; live subscribers get it at once. */
-    fun retain(topic: String, payload: String) {
+    fun retain(
+        topic: String,
+        payload: String,
+    ) {
         retained[topic] = payload
         if (connected && activeFilters.any { matches(it, topic) }) send(topic, payload)
     }
 
     fun publishesOn(topic: String): List<Publish> = publishes.filter { it.topic == topic }
 
-    private fun send(topic: String, payload: String) = requireListener().onMessage(topic, payload.encodeUtf8())
+    private fun send(
+        topic: String,
+        payload: String,
+    ) = requireListener().onMessage(topic, payload.encodeUtf8())
 
     private fun requireListener(): MqttTransportListener =
-        checkNotNull(listener) { "initShared never set a listener on the transport" }
+        checkNotNull(listener) {
+            "initShared never set a listener on the transport"
+        }
 
     /** MQTT filter matching for the filters the app uses: exact levels and the single-level wildcard `+`. */
-    private fun matches(filter: String, topic: String): Boolean {
+    private fun matches(
+        filter: String,
+        topic: String,
+    ): Boolean {
         val filterLevels = filter.split("/")
         val topicLevels = topic.split("/")
         return filterLevels.size == topicLevels.size &&
@@ -168,7 +188,10 @@ internal fun keepDevicesViewModel(store: ViewModelStore): DevicesViewModel =
     )[DevicesViewModel::class]
 
 /** Creates the control ViewModel of [deviceId] through the Swift-facing factory and keeps it in [store]. */
-internal fun keepControlViewModel(store: ViewModelStore, deviceId: String): ControlViewModel =
+internal fun keepControlViewModel(
+    store: ViewModelStore,
+    deviceId: String,
+): ControlViewModel =
     ViewModelProvider.create(
         store,
         viewModelFactory { addInitializer(ControlViewModel::class) { createControlViewModel(deviceId) } },

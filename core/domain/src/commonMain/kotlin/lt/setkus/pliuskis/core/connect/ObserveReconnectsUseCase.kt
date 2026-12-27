@@ -13,11 +13,11 @@ import lt.setkus.pliuskis.core.BaseUseCase
  * A failure of the source ends the flow with one `Left`.
  */
 class ObserveReconnectsUseCase(
-    private val source: Reconnectable
+    private val source: Reconnectable,
 ) : BaseUseCase<Unit, Unit> {
-
     override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> =
-        source.reconnects()
+        source
+            .reconnects()
             .map<Unit, Either<Throwable, Unit>> { it.right() }
             .catch { emit(it.left()) }
 }

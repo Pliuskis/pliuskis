@@ -31,7 +31,6 @@ private const val ERROR_TITLE = "We couldn't open this care card"
 
 @RunWith(AndroidJUnit4::class)
 class Story3DebugCareCardEntryTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 
@@ -45,7 +44,7 @@ class Story3DebugCareCardEntryTest {
             module {
                 single<Authenticator> { authenticator }
                 single<TokenStore> { tokenStore }
-            }
+            },
         )
     }
 

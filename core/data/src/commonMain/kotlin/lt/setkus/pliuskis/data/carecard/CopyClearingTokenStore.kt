@@ -23,7 +23,8 @@ internal class CopyClearingTokenStore(
             delegate.clear()
         } finally {
             withContext(NonCancellable) {
-                Either.catch { copies.clear() }
+                Either
+                    .catch { copies.clear() }
                     .onLeft { Logger.withTag(TAG).w { "The care card copies could not be deleted" } }
             }
         }

@@ -21,30 +21,38 @@ import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 private const val SCRIPTED_SCAN_ID = "scripted"
 private const val SCRIPTED_CHECKING_CARE_MILLIS = 4_000L
 
-class ScriptedScan(online: Boolean, private val onRequest: (Int) -> Unit) {
+class ScriptedScan(
+    online: Boolean,
+    private val onRequest: (Int) -> Unit,
+) {
     private val connectivity = ScriptedConnectivity(online)
     private val keptScans = InMemoryKeptScans()
     private var latest: ScriptedRequest? = null
     private val reportSender = ScriptedReportSender()
 
-    private val repository = object : ScanRepository {
-        override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult {
-            val request = ScriptedRequest(onPhotosSent)
-            latest = request
-            onRequest(photos.size)
-            return request.answer.await()
+    private val repository =
+        object : ScanRepository {
+            override suspend fun identify(
+                photos: List<ByteArray>,
+                onPhotosSent: () -> Unit,
+            ): ScanResult {
+                val request = ScriptedRequest(onPhotosSent)
+                latest = request
+                onRequest(photos.size)
+                return request.answer.await()
+            }
         }
-    }
 
-    fun createViewModel(): ScanViewModel = newScanViewModel(
-        identifyPlant = IdentifyPlantUseCase(repository),
-        scanAttempts = scanAttempts(),
-        keptScans = keptScans,
-        connectivity = connectivity,
-        clock = { 0L },
-        sendWrongPlantReport = SendWrongPlantReportUseCase(reportSender),
-        checkingCareMillis = SCRIPTED_CHECKING_CARE_MILLIS,
-    )
+    fun createViewModel(): ScanViewModel =
+        newScanViewModel(
+            identifyPlant = IdentifyPlantUseCase(repository),
+            scanAttempts = scanAttempts(),
+            keptScans = keptScans,
+            connectivity = connectivity,
+            clock = { 0L },
+            sendWrongPlantReport = SendWrongPlantReportUseCase(reportSender),
+            checkingCareMillis = SCRIPTED_CHECKING_CARE_MILLIS,
+        )
 
     fun photosSent() {
         latest?.onPhotosSent?.invoke()
@@ -68,23 +76,33 @@ class ScriptedScan(online: Boolean, private val onRequest: (Int) -> Unit) {
     }
 }
 
-private class ScriptedRequest(val onPhotosSent: () -> Unit) {
+private class ScriptedRequest(
+    val onPhotosSent: () -> Unit,
+) {
     val answer = CompletableDeferred<ScanResult>()
 }
 
-private class ScriptedConnectivity(online: Boolean) : ScanConnectivity {
+private class ScriptedConnectivity(
+    online: Boolean,
+) : ScanConnectivity {
     override val isOnline: Flow<Boolean> = flowOf(online)
 }
 
 internal class InMemoryKeptScans : KeptScanStore {
     private val entries = mutableListOf<KeptScan>()
 
-    override suspend fun add(photos: List<ByteArray>, keptAtMillis: Long): KeptScan =
+    override suspend fun add(
+        photos: List<ByteArray>,
+        keptAtMillis: Long,
+    ): KeptScan =
         KeptScan("kept-${entries.size + 1}", photos, keptAtMillis, KeptScanState.Waiting).also { entries += it }
 
     override suspend fun all(): List<KeptScan> = entries.toList()
 
-    override suspend fun markReady(id: String, outcome: KeptScanOutcome) {
+    override suspend fun markReady(
+        id: String,
+        outcome: KeptScanOutcome,
+    ) {
         val index = entries.indexOfFirst { it.id == id }
         if (index >= 0) entries[index] = entries[index].copy(state = KeptScanState.Ready(outcome))
     }

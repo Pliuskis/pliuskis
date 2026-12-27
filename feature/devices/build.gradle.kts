@@ -59,7 +59,7 @@ dependencies.constraints {
         attributes {
             attribute(
                 TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
-                objects.named(TargetJvmEnvironment::class.java, TargetJvmEnvironment.STANDARD_JVM)
+                objects.named(TargetJvmEnvironment::class.java, TargetJvmEnvironment.STANDARD_JVM),
             )
         }
         because("LayoutLib and sdk-common depend on Guava's -jre published variant.")

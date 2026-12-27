@@ -8,25 +8,28 @@ import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
 
 /** Test values only; no real token. */
-internal val STORED_TOKENS = AuthTokens(
-    idToken = "stored-id-token",
-    accessToken = "stored-access-token",
-    refreshToken = "stored-refresh-token",
-)
+internal val STORED_TOKENS =
+    AuthTokens(
+        idToken = "stored-id-token",
+        accessToken = "stored-access-token",
+        refreshToken = "stored-refresh-token",
+    )
 
 /** What a successful refresh of [STORED_TOKENS] returns: new ID and access tokens, the same refresh token. */
-internal val REFRESHED_TOKENS = AuthTokens(
-    idToken = "refreshed-id-token",
-    accessToken = "refreshed-access-token",
-    refreshToken = "stored-refresh-token",
-)
+internal val REFRESHED_TOKENS =
+    AuthTokens(
+        idToken = "refreshed-id-token",
+        accessToken = "refreshed-access-token",
+        refreshToken = "stored-refresh-token",
+    )
 
 /** What a successful sign-in returns. */
-internal val SIGNED_IN_TOKENS = AuthTokens(
-    idToken = "new-id-token",
-    accessToken = "new-access-token",
-    refreshToken = "new-refresh-token",
-)
+internal val SIGNED_IN_TOKENS =
+    AuthTokens(
+        idToken = "new-id-token",
+        accessToken = "new-access-token",
+        refreshToken = "new-refresh-token",
+    )
 
 /**
  * The auth port as Cognito would answer it. Each call is recorded in the order it arrived (the Cognito calls are this
@@ -65,7 +68,9 @@ internal class FakeAuthenticator(
 }
 
 /** The token-store port in memory; [stored] is what secure storage would hold. */
-internal class InMemoryTokenStore(initial: AuthTokens? = null) : TokenStore {
+internal class InMemoryTokenStore(
+    initial: AuthTokens? = null,
+) : TokenStore {
     private val tokens = MutableStateFlow(initial)
 
     val stored: AuthTokens?

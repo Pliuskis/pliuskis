@@ -11,7 +11,10 @@ import platform.Foundation.NSDate
 import platform.Foundation.timeIntervalSince1970
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalUnsignedTypes::class)
-internal actual fun hmacSha256(key: ByteArray, data: ByteArray): ByteArray {
+internal actual fun hmacSha256(
+    key: ByteArray,
+    data: ByteArray,
+): ByteArray {
     val digest = UByteArray(CC_SHA256_DIGEST_LENGTH)
     // usePinned needs a non-empty array for addressOf(0); an empty key or message is passed as one zero byte of
     // length 0, which CCHmac reads as empty.

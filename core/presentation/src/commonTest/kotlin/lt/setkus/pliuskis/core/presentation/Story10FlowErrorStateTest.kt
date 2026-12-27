@@ -52,67 +52,79 @@ private class StreamBroken : IllegalStateException("MQTT stream broke")
  * Emits [first], then throws [StreamBroken] once [breakStream] completes. The pause lets the collector see [first]
  * before the error; a StateFlow would otherwise conflate the two.
  */
-private fun <T> streamThatBreaks(first: T, breakStream: CompletableDeferred<Unit>): Flow<T> = flow {
-    emit(first)
-    breakStream.await()
-    throw StreamBroken()
-}
+private fun <T> streamThatBreaks(
+    first: T,
+    breakStream: CompletableDeferred<Unit>,
+): Flow<T> =
+    flow {
+        emit(first)
+        breakStream.await()
+        throw StreamBroken()
+    }
 
-private val connected = object : Connectable {
-    override suspend fun connect(): String = "CONNECTED"
-}
+private val connected =
+    object : Connectable {
+        override suspend fun connect(): String = "CONNECTED"
+    }
 
 /** Creates the ViewModels through a [ViewModelStore], so each test clears them before Dispatchers.Main is reset. */
 private class SwiftFacingHarness {
     private val store = ViewModelStore()
 
     fun devicesViewModel(devices: Flow<DeviceEvent>): DevicesViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                DevicesViewModel(
-                    connect = ConnectUseCase(connected),
-                    observeDevices = ObserveDevicesUseCase(
-                        object : DeviceSubscribable {
-                            override fun subscribeDevices(): Flow<DeviceEvent> = devices
-                        }
-                    ),
-                    mapper = ::fromDomainModel,
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    DevicesViewModel(
+                        connect = ConnectUseCase(connected),
+                        observeDevices =
+                            ObserveDevicesUseCase(
+                                object : DeviceSubscribable {
+                                    override fun subscribeDevices(): Flow<DeviceEvent> = devices
+                                },
+                            ),
+                        mapper = ::fromDomainModel,
+                    )
+                }
             }
-        }
         return ViewModelProvider.create(store, factory)[DevicesViewModel::class]
     }
 
     fun controlViewModel(statusUpdates: Flow<String>): ControlViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                ControlViewModel(
-                    deviceId = DEVICE_ID,
-                    connect = { ConnectUseCase(connected)(Unit).first() },
-                    systemStatusUseCase = RequestSystemStateUseCase(
-                        object : SystemStateRequestable {
-                            override suspend fun requestSystemState(deviceId: String) = Unit
-                        }
-                    ),
-                    getSystemStatusUseUseCase = GetSystemStatusUseUseCase(
-                        object : SystemStateSubscribable {
-                            override fun subscribeState(deviceId: String): Flow<String> = statusUpdates
-                        }
-                    ),
-                    executeCommandUseCase = ExecuteWaterCommandUseCase(
-                        object : CommandExecutable<String> {
-                            override suspend fun execute(i: String) = Unit
-                        }
-                    ),
-                    observeReconnects = ObserveReconnectsUseCase(
-                        object : Reconnectable {
-                            override fun reconnects(): Flow<Unit> = emptyFlow()
-                        }
-                    ),
-                    mapper = DeviceStatusMapper(),
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    ControlViewModel(
+                        deviceId = DEVICE_ID,
+                        connect = { ConnectUseCase(connected)(Unit).first() },
+                        systemStatusUseCase =
+                            RequestSystemStateUseCase(
+                                object : SystemStateRequestable {
+                                    override suspend fun requestSystemState(deviceId: String) = Unit
+                                },
+                            ),
+                        getSystemStatusUseUseCase =
+                            GetSystemStatusUseUseCase(
+                                object : SystemStateSubscribable {
+                                    override fun subscribeState(deviceId: String): Flow<String> = statusUpdates
+                                },
+                            ),
+                        executeCommandUseCase =
+                            ExecuteWaterCommandUseCase(
+                                object : CommandExecutable<String> {
+                                    override suspend fun execute(i: String) = Unit
+                                },
+                            ),
+                        observeReconnects =
+                            ObserveReconnectsUseCase(
+                                object : Reconnectable {
+                                    override fun reconnects(): Flow<Unit> = emptyFlow()
+                                },
+                            ),
+                        mapper = DeviceStatusMapper(),
+                    )
+                }
             }
-        }
         return ViewModelProvider.create(store, factory)[ControlViewModel::class]
     }
 
@@ -145,60 +157,55 @@ private fun runSwiftFacingTest(block: suspend TestScope.(SwiftFacingHarness) -> 
  * status payload that can't be decoded. Turbine fails the test if the StateFlow itself throws.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story10FlowErrorStateTest : FunSpec({
+class Story10FlowErrorStateTest :
+    FunSpec({
 
-    // GIVEN discovery has shown a device and the MQTT stream then throws
-    // WHEN Swift keeps collecting DevicesViewModel.devices
-    // THEN the state becomes Error with that exception, and the flow does not throw
-    test("testStory10_devicesStreamBreakingAfterDataShowsErrorState") {
-        runSwiftFacingTest { harness ->
-            val breakStream = CompletableDeferred<Unit>()
-            val target = harness.devicesViewModel(
-                streamThatBreaks(DeviceEvent.Info(DEVICE_ID, INFO_PAYLOAD), breakStream)
-            )
+        test("testStory10_devicesStreamBreakingAfterDataShowsErrorState") {
+            runSwiftFacingTest { harness ->
+                val breakStream = CompletableDeferred<Unit>()
+                val target =
+                    harness.devicesViewModel(
+                        streamThatBreaks(DeviceEvent.Info(DEVICE_ID, INFO_PAYLOAD), breakStream),
+                    )
 
-            target.devices.test {
-                awaitItem() shouldBe DevicesListScreenState.Loading
-                awaitItem().shouldBeInstanceOf<DevicesListScreenState.Success>()
-                breakStream.complete(Unit)
-                awaitItem().shouldBeInstanceOf<DevicesListScreenState.Error>().error
-                    .shouldBeInstanceOf<StreamBroken>()
-                cancelAndIgnoreRemainingEvents()
-            }
-            target.devices.value.shouldBeInstanceOf<DevicesListScreenState.Error>()
-        }
-    }
-
-    // GIVEN the control screen has shown a status and the status stream then throws
-    // WHEN Swift keeps collecting ControlViewModel.controlUiState
-    // THEN the state becomes Error with the exception message, and the flow does not throw
-    test("testStory10_controlStatusStreamBreakingAfterDataShowsErrorState") {
-        runSwiftFacingTest { harness ->
-            val breakStream = CompletableDeferred<Unit>()
-            val target = harness.controlViewModel(streamThatBreaks(STATUS_PAYLOAD, breakStream))
-
-            target.controlUiState.test {
-                awaitItem() shouldBe ControlUiState.Loading
-                awaitItem().shouldBeInstanceOf<ControlUiState.Success>()
-                breakStream.complete(Unit)
-                awaitItem() shouldBe ControlUiState.Error("MQTT stream broke")
-                cancelAndIgnoreRemainingEvents()
+                target.devices.test {
+                    awaitItem() shouldBe DevicesListScreenState.Loading
+                    awaitItem().shouldBeInstanceOf<DevicesListScreenState.Success>()
+                    breakStream.complete(Unit)
+                    awaitItem()
+                        .shouldBeInstanceOf<DevicesListScreenState.Error>()
+                        .error
+                        .shouldBeInstanceOf<StreamBroken>()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                target.devices.value.shouldBeInstanceOf<DevicesListScreenState.Error>()
             }
         }
-    }
 
-    // GIVEN the device sends a status payload that is not valid JSON
-    // WHEN Swift collects ControlViewModel.controlUiState
-    // THEN the decoding exception ends as an Error state, not a thrown exception
-    test("testStory10_controlMalformedStatusPayloadShowsErrorState") {
-        runSwiftFacingTest { harness ->
-            val target = harness.controlViewModel(flowOf("not json"))
+        test("testStory10_controlStatusStreamBreakingAfterDataShowsErrorState") {
+            runSwiftFacingTest { harness ->
+                val breakStream = CompletableDeferred<Unit>()
+                val target = harness.controlViewModel(streamThatBreaks(STATUS_PAYLOAD, breakStream))
 
-            target.controlUiState.test {
-                awaitItem() shouldBe ControlUiState.Loading
-                awaitItem().shouldBeInstanceOf<ControlUiState.Error>()
-                cancelAndIgnoreRemainingEvents()
+                target.controlUiState.test {
+                    awaitItem() shouldBe ControlUiState.Loading
+                    awaitItem().shouldBeInstanceOf<ControlUiState.Success>()
+                    breakStream.complete(Unit)
+                    awaitItem() shouldBe ControlUiState.Error("MQTT stream broke")
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
-})
+
+        test("testStory10_controlMalformedStatusPayloadShowsErrorState") {
+            runSwiftFacingTest { harness ->
+                val target = harness.controlViewModel(flowOf("not json"))
+
+                target.controlUiState.test {
+                    awaitItem() shouldBe ControlUiState.Loading
+                    awaitItem().shouldBeInstanceOf<ControlUiState.Error>()
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+    })

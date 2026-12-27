@@ -22,16 +22,20 @@ internal class DeviceCheckAppAttestService(
 ) : AppAttestService {
     override val isSupported: Boolean get() = service.isSupported()
 
-    override suspend fun generateKey(): String = suspendCancellableCoroutine { continuation ->
-        service.generateKeyWithCompletionHandler { keyId, error ->
-            when {
-                keyId != null -> continuation.resume(keyId)
-                else -> continuation.resumeWithException(error.toException())
+    override suspend fun generateKey(): String =
+        suspendCancellableCoroutine { continuation ->
+            service.generateKeyWithCompletionHandler { keyId, error ->
+                when {
+                    keyId != null -> continuation.resume(keyId)
+                    else -> continuation.resumeWithException(error.toException())
+                }
             }
         }
-    }
 
-    override suspend fun attestKey(keyId: String, clientDataHash: ByteArray): ByteArray =
+    override suspend fun attestKey(
+        keyId: String,
+        clientDataHash: ByteArray,
+    ): ByteArray =
         suspendCancellableCoroutine { continuation ->
             service.attestKey(keyId, clientDataHash.toNSData()) { attestation, error ->
                 when {
@@ -41,7 +45,10 @@ internal class DeviceCheckAppAttestService(
             }
         }
 
-    override suspend fun generateAssertion(keyId: String, clientDataHash: ByteArray): ByteArray =
+    override suspend fun generateAssertion(
+        keyId: String,
+        clientDataHash: ByteArray,
+    ): ByteArray =
         suspendCancellableCoroutine { continuation ->
             service.generateAssertion(keyId, clientDataHash.toNSData()) { assertion, error ->
                 when {

@@ -26,35 +26,44 @@ import kotlin.coroutines.resumeWithException
  * [SignInCancelledException].
  */
 internal class WebAuthenticationBrowser : AuthorizationBrowser {
-
     private val anchor = KeyWindowAnchor()
 
     /** The running session. `ASWebAuthenticationSession` must be kept alive while it is shown. */
     private var running: ASWebAuthenticationSession? = null
 
-    override suspend fun authorize(url: String, redirectUri: String): String = withContext(Dispatchers.Main) {
-        suspendCancellableCoroutine { continuation ->
-            val session = newSession(url, redirectUri.substringBefore(':')) { redirect, error ->
-                running = null
-                when {
-                    redirect != null -> continuation.resume(redirect)
-                    error?.code == ASWebAuthenticationSessionErrorCodeCanceledLogin ->
-                        continuation.resumeWithException(SignInCancelledException())
-                    else -> continuation.resumeWithException(
-                        IllegalStateException("The web authentication session failed (code ${error?.code})")
+    override suspend fun authorize(
+        url: String,
+        redirectUri: String,
+    ): String =
+        withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { continuation ->
+                val session =
+                    newSession(url, redirectUri.substringBefore(':')) { redirect, error ->
+                        running = null
+                        when {
+                            redirect != null -> continuation.resume(redirect)
+                            error?.code == ASWebAuthenticationSessionErrorCodeCanceledLogin ->
+                                continuation.resumeWithException(SignInCancelledException())
+                            else ->
+                                continuation.resumeWithException(
+                                    IllegalStateException(
+                                        "The web authentication session failed (code ${error?.code})",
+                                    ),
+                                )
+                        }
+                    }
+                session.presentationContextProvider = anchor
+                session.prefersEphemeralWebBrowserSession = false
+                running = session
+                continuation.invokeOnCancellation { dispatch_async(dispatch_get_main_queue()) { session.cancel() } }
+                if (!session.start()) {
+                    running = null
+                    continuation.resumeWithException(
+                        IllegalStateException("The web authentication session didn't start"),
                     )
                 }
             }
-            session.presentationContextProvider = anchor
-            session.prefersEphemeralWebBrowserSession = false
-            running = session
-            continuation.invokeOnCancellation { dispatch_async(dispatch_get_main_queue()) { session.cancel() } }
-            if (!session.start()) {
-                running = null
-                continuation.resumeWithException(IllegalStateException("The web authentication session didn't start"))
-            }
         }
-    }
 
     // The URL-scheme initialiser: the Callback one needs iOS 17.4, the app supports 17.0.
     @Suppress("DEPRECATION")
@@ -62,15 +71,18 @@ internal class WebAuthenticationBrowser : AuthorizationBrowser {
         url: String,
         callbackScheme: String,
         completion: (redirect: String?, error: NSError?) -> Unit,
-    ): ASWebAuthenticationSession = ASWebAuthenticationSession(
-        uRL = checkNotNull(NSURL.URLWithString(url)) { "The managed login URL is not valid" },
-        callbackURLScheme = callbackScheme,
-        completionHandler = { redirect: NSURL?, error: NSError? -> completion(redirect?.absoluteString, error) },
-    )
+    ): ASWebAuthenticationSession =
+        ASWebAuthenticationSession(
+            uRL = checkNotNull(NSURL.URLWithString(url)) { "The managed login URL is not valid" },
+            callbackURLScheme = callbackScheme,
+            completionHandler = { redirect: NSURL?, error: NSError? -> completion(redirect?.absoluteString, error) },
+        )
 }
 
 /** Shows the session over the app's key window. */
-private class KeyWindowAnchor : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
+private class KeyWindowAnchor :
+    NSObject(),
+    ASWebAuthenticationPresentationContextProvidingProtocol {
     override fun presentationAnchorForWebAuthenticationSession(
         session: ASWebAuthenticationSession,
     ): ASPresentationAnchor =

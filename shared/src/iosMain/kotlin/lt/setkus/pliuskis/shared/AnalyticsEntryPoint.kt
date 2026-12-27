@@ -18,7 +18,9 @@ fun createAnalyticsConsent(): AnalyticsConsentSetting = AnalyticsConsentSetting(
 fun createInMemoryAnalyticsConsent(initial: ConsentAnswer): AnalyticsConsentSetting =
     AnalyticsConsentSetting(InMemoryAnalyticsConsent(initial))
 
-class AnalyticsConsentSetting internal constructor(private val consent: AnalyticsConsent) {
+class AnalyticsConsentSetting internal constructor(
+    private val consent: AnalyticsConsent,
+) {
     val answer: StateFlow<ConsentAnswer> = consent.answer
 
     fun set(answer: ConsentAnswer) {
@@ -26,7 +28,9 @@ class AnalyticsConsentSetting internal constructor(private val consent: Analytic
     }
 }
 
-private class InMemoryAnalyticsConsent(initial: ConsentAnswer) : AnalyticsConsent {
+private class InMemoryAnalyticsConsent(
+    initial: ConsentAnswer,
+) : AnalyticsConsent {
     private val state = MutableStateFlow(initial)
 
     override val answer: StateFlow<ConsentAnswer> = state

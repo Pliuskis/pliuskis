@@ -5,8 +5,9 @@ import lt.setkus.pliuskis.data.photo.AndroidPhotoProcessor
 import lt.setkus.pliuskis.data.photo.PhotoProcessor
 import org.koin.dsl.module
 
-val cameraModule = module {
-    single { ScanAttempts() }
-    single<PhotoProcessor> { AndroidPhotoProcessor() }
-    factory<CameraCapture> { CameraXCapture() }
-}
+val cameraModule =
+    module {
+        single { ScanAttempts() }
+        single<PhotoProcessor> { AndroidPhotoProcessor() }
+        factory<CameraCapture> { CameraXCapture() }
+    }

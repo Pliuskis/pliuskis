@@ -26,7 +26,6 @@ internal class AppleWebAuthorization(
     private val signInSettings: SignInSettings,
     private val browser: AuthorizationBrowser,
 ) : AppleAuthorization {
-
     override suspend fun authorizationCode(): String {
         check(revokeSettings.hasApi && revokeSettings.servicesId.isNotBlank()) {
             "The Apple revoke API is not configured for this build"
@@ -38,18 +37,22 @@ internal class AppleWebAuthorization(
 
     /** Apple's authorization page for the Services ID, returning to the backend's return URL. */
     internal fun authorizeUrl(state: String): String =
-        URLBuilder(APPLE_AUTHORIZE_URL).apply {
-            parameters.append("client_id", revokeSettings.servicesId)
-            parameters.append("redirect_uri", revokeSettings.returnUrl)
-            parameters.append("response_type", "code")
-            parameters.append("response_mode", "form_post")
-            parameters.append("state", state)
-        }.buildString()
+        URLBuilder(APPLE_AUTHORIZE_URL)
+            .apply {
+                parameters.append("client_id", revokeSettings.servicesId)
+                parameters.append("redirect_uri", revokeSettings.returnUrl)
+                parameters.append("response_type", "code")
+                parameters.append("response_mode", "form_post")
+                parameters.append("state", state)
+            }.buildString()
 
     private fun appReturnUri(): String = "${signInSettings.redirectUri.substringBefore(':')}://$APPLE_RETURN_HOST"
 
     /** The code of the [redirect], after checking that it answers the request that sent [state]. */
-    private fun authorizationCode(redirect: String, state: String): String {
+    private fun authorizationCode(
+        redirect: String,
+        state: String,
+    ): String {
         val query = Url(redirect).parameters
         val error = query["error"]
         if (error == APPLE_USER_CANCELLED) {

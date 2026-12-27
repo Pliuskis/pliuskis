@@ -52,22 +52,25 @@ internal fun SignInButton(
         enabled = enabled,
         shape = CircleShape,
         border = BorderStroke(StrokeWidth, Color(STROKE)),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = fill,
-            contentColor = content,
-            disabledContainerColor = fill.copy(alpha = DISABLED_ALPHA),
-            disabledContentColor = contentColor
-        ),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = fill,
+                contentColor = content,
+                disabledContainerColor = fill.copy(alpha = DISABLED_ALPHA),
+                disabledContentColor = contentColor,
+            ),
         contentPadding = PaddingValues(horizontal = SidePadding),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ButtonHeight)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = ButtonHeight),
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .width(LogoSlotWidth)
-                .height(ButtonHeight)
+            modifier =
+                Modifier
+                    .width(LogoSlotWidth)
+                    .height(ButtonHeight),
         ) {
             if (inProgress) {
                 ButtonProgress(color = content)
@@ -82,7 +85,7 @@ internal fun SignInButton(
             fontSize = TitleSize,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         Spacer(modifier = Modifier.width(LogoSlotWidth))
     }

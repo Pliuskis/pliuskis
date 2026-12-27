@@ -29,12 +29,18 @@ class ScanStart {
     internal fun take(): ((ScanViewModel) -> Unit)? = request.also { request = null }
 }
 
-fun NavController.navigateToScan(start: ScanStart, photos: List<ByteArray>) {
+fun NavController.navigateToScan(
+    start: ScanStart,
+    photos: List<ByteArray>,
+) {
     start.hand(photos)
     navigate(SCAN_ROUTE) { launchSingleTop = true }
 }
 
-fun NavController.navigateToReadyScan(start: ScanStart, scanId: String?) {
+fun NavController.navigateToReadyScan(
+    start: ScanStart,
+    scanId: String?,
+) {
     start.handReady(scanId)
     navigate(SCAN_ROUTE) { launchSingleTop = true }
 }

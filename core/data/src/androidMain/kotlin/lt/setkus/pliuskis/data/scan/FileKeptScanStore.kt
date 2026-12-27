@@ -9,14 +9,21 @@ private const val PARTIAL_SUFFIX = ".partial"
 
 fun keptScanDirectory(noBackupFilesDir: File): File = File(noBackupFilesDir, KEPT_SCAN_FOLDER).apply { mkdirs() }
 
-class FileKeptScanStore(directory: File) : KeptScanStore by KeptScanEntries(JavaFileFolder(directory), Dispatchers.IO)
+class FileKeptScanStore(
+    directory: File,
+) : KeptScanStore by KeptScanEntries(JavaFileFolder(directory), Dispatchers.IO)
 
-internal class JavaFileFolder(private val directory: File) : KeptScanFolder {
+internal class JavaFileFolder(
+    private val directory: File,
+) : KeptScanFolder {
     override fun names(): List<String> = directory.list()?.toList().orEmpty()
 
     override fun read(name: String): String? = runCatching { File(directory, name).readText() }.getOrNull()
 
-    override fun write(name: String, text: String) {
+    override fun write(
+        name: String,
+        text: String,
+    ) {
         directory.mkdirs()
         val partial = File(directory, name + PARTIAL_SUFFIX)
         partial.writeText(text)

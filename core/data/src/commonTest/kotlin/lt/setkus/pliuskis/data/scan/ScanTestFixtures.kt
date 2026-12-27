@@ -46,7 +46,8 @@ const val DEC_05_10_00_UTC = 1_796_464_800L
 
 val JPEG_PHOTO: ByteArray = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
 
-val IDENTIFIED_BODY = """
+val IDENTIFIED_BODY =
+    """
     {
       "scanId": "6f1c2d1e-4b7a-4c55-9d8e-0a1b2c3d4e5f",
       "outcome": "identified",
@@ -82,9 +83,10 @@ val IDENTIFIED_BODY = """
         }
       ]
     }
-""".trimIndent()
+    """.trimIndent()
 
-val NULL_COMMON_NAME_BODY = """
+val NULL_COMMON_NAME_BODY =
+    """
     {
       "scanId": "0b0b0b0b-1111-4222-8333-444455556666",
       "outcome": "identified",
@@ -102,15 +104,22 @@ val NULL_COMMON_NAME_BODY = """
         }
       ]
     }
-""".trimIndent()
+    """.trimIndent()
 
-val NO_PLANT_BODY = """
+val NO_PLANT_BODY =
+    """
     {"scanId":"1c1c1c1c-2222-4333-8444-555566667777","outcome":"no_plant","provider":"plant_id","reranked":false,"candidates":[]}
-""".trimIndent()
+    """.trimIndent()
 
-class ScanAnswer(val status: Int, val body: String)
+class ScanAnswer(
+    val status: Int,
+    val body: String,
+)
 
-class IdentityPoolCall(val action: String, val body: JsonObject) {
+class IdentityPoolCall(
+    val action: String,
+    val body: JsonObject,
+) {
     val logins: Map<String, String>?
         get() = body["Logins"]?.jsonObject?.mapValues { (_, value) -> value.jsonPrimitive.content }
 
@@ -130,17 +139,22 @@ class RecordedScanRequest(
 ) {
     val contentType: ContentType? get() = contentTypeValue?.let(ContentType::parse)
 
-    fun header(name: String): String? = when (name.lowercase()) {
-        "content-type" -> contentTypeValue
-        "content-length" -> headers[HttpHeaders.ContentLength] ?: body.size.toString()
-        "host" -> headers[HttpHeaders.Host] ?: hostHeader()
-        else -> headers.getAll(name)?.joinToString(",")
-    }
+    fun header(name: String): String? =
+        when (name.lowercase()) {
+            "content-type" -> contentTypeValue
+            "content-length" -> headers[HttpHeaders.ContentLength] ?: body.size.toString()
+            "host" -> headers[HttpHeaders.Host] ?: hostHeader()
+            else -> headers.getAll(name)?.joinToString(",")
+        }
 
     private fun hostHeader(): String = if (url.port == url.protocol.defaultPort) url.host else "${url.host}:${url.port}"
 }
 
-class FakeCredentials(val accessKeyId: String, val secretKey: String, val sessionToken: String)
+class FakeCredentials(
+    val accessKeyId: String,
+    val secretKey: String,
+    val sessionToken: String,
+)
 
 class FakeScanBackend(
     val clock: FakeClock = FakeClock(DEC_05_10_00_UTC),
@@ -167,13 +181,14 @@ class FakeScanBackend(
             poolCalls += call
             respond(content = poolAnswer(call), status = HttpStatusCode.OK, headers = amzJson)
         } else {
-            scanRequests += RecordedScanRequest(
-                method = request.method,
-                url = request.url,
-                headers = request.headers,
-                contentTypeValue = request.headers[HttpHeaders.ContentType] ?: request.body.contentType?.toString(),
-                body = request.body.toByteArray(),
-            )
+            scanRequests +=
+                RecordedScanRequest(
+                    method = request.method,
+                    url = request.url,
+                    headers = request.headers,
+                    contentTypeValue = request.headers[HttpHeaders.ContentType] ?: request.body.contentType?.toString(),
+                    body = request.body.toByteArray(),
+                )
             scanFailure?.let { throw it(request) }
             respond(
                 content = scanAnswer.body,
@@ -190,11 +205,12 @@ class FakeScanBackend(
         return if (call.action == "GetId") {
             """{"IdentityId":"${if (signedIn) SIGNED_IN_IDENTITY else GUEST_IDENTITY}"}"""
         } else {
-            val credentials = fixedCredentials ?: if (signedIn) {
-                FakeCredentials(SIGNED_IN_ACCESS_KEY_ID, TEST_SCAN_SECRET_KEY, SIGNED_IN_SESSION_TOKEN)
-            } else {
-                FakeCredentials(GUEST_ACCESS_KEY_ID, TEST_SCAN_SECRET_KEY, GUEST_SESSION_TOKEN)
-            }
+            val credentials =
+                fixedCredentials ?: if (signedIn) {
+                    FakeCredentials(SIGNED_IN_ACCESS_KEY_ID, TEST_SCAN_SECRET_KEY, SIGNED_IN_SESSION_TOKEN)
+                } else {
+                    FakeCredentials(GUEST_ACCESS_KEY_ID, TEST_SCAN_SECRET_KEY, GUEST_SESSION_TOKEN)
+                }
             val expiration = clock.now() + credentialsLifetimeSeconds
             """{"IdentityId":"${call.identityId}","Credentials":{"AccessKeyId":"${credentials.accessKeyId}",""" +
                 """"SecretKey":"${credentials.secretKey}","SessionToken":"${credentials.sessionToken}",""" +
@@ -207,25 +223,31 @@ class FakeScanBackend(
     }
 }
 
-fun testScanApiSettings(): ScanApiSettings = ScanApiSettings(
-    apiUrl = SCAN_API_URL,
-    region = SCAN_REGION,
-    identityPoolId = SCAN_IDENTITY_POOL_ID,
-    userPoolId = SCAN_USER_POOL_ID,
-)
+fun testScanApiSettings(): ScanApiSettings =
+    ScanApiSettings(
+        apiUrl = SCAN_API_URL,
+        region = SCAN_REGION,
+        identityPoolId = SCAN_IDENTITY_POOL_ID,
+        userPoolId = SCAN_USER_POOL_ID,
+    )
 
 fun testScanRepository(
     backend: FakeScanBackend,
     tokenStore: TokenStore,
     settings: ScanApiSettings = testScanApiSettings(),
-): ScanRepository = ScanApiRepository(
-    settings = settings,
-    http = HttpClient(backend.engine),
-    tokenStore = tokenStore,
-    now = backend.clock::now,
-)
+): ScanRepository =
+    ScanApiRepository(
+        settings = settings,
+        http = HttpClient(backend.engine),
+        tokenStore = tokenStore,
+        now = backend.clock::now,
+    )
 
-class SigV4Authorization(val credential: String, val signedHeaders: List<String>, val signature: String)
+class SigV4Authorization(
+    val credential: String,
+    val signedHeaders: List<String>,
+    val signature: String,
+)
 
 private val authorizationPattern =
     Regex("""^AWS4-HMAC-SHA256 Credential=([^,\s]+), SignedHeaders=([^,\s]+), Signature=([0-9a-f]{64})$""")
@@ -244,33 +266,38 @@ fun referenceSigV4Signature(
     service: String,
     amzDate: String,
 ): String {
-    val canonicalHeaders = signedHeaders.joinToString("") { name ->
-        val value = checkNotNull(request.header(name)) { "The request has no '$name' header, but it is signed" }
-        "$name:${value.trim().replace(Regex("\\s+"), " ")}\n"
-    }
-    val canonicalQuery = request.url.encodedQuery
-        .split('&')
-        .filter(String::isNotEmpty)
-        .sorted()
-        .joinToString("&")
-    val canonicalRequest = listOf(
-        request.method.value,
-        request.url.encodedPath.ifEmpty { "/" },
-        canonicalQuery,
-        canonicalHeaders,
-        signedHeaders.joinToString(";"),
-        sha256(request.body).hex(),
-    ).joinToString("\n")
+    val canonicalHeaders =
+        signedHeaders.joinToString("") { name ->
+            val value = checkNotNull(request.header(name)) { "The request has no '$name' header, but it is signed" }
+            "$name:${value.trim().replace(Regex("\\s+"), " ")}\n"
+        }
+    val canonicalQuery =
+        request.url.encodedQuery
+            .split('&')
+            .filter(String::isNotEmpty)
+            .sorted()
+            .joinToString("&")
+    val canonicalRequest =
+        listOf(
+            request.method.value,
+            request.url.encodedPath.ifEmpty { "/" },
+            canonicalQuery,
+            canonicalHeaders,
+            signedHeaders.joinToString(";"),
+            sha256(request.body).hex(),
+        ).joinToString("\n")
     val date = amzDate.take(8)
     val scope = "$date/$region/$service/aws4_request"
-    val stringToSign = listOf(
-        "AWS4-HMAC-SHA256",
-        amzDate,
-        scope,
-        sha256(canonicalRequest.encodeToByteArray()).hex(),
-    ).joinToString("\n")
-    val signingKey = listOf(date, region, service, "aws4_request")
-        .fold("AWS4$secretKey".encodeToByteArray()) { key, part -> hmacSha256(key, part.encodeToByteArray()) }
+    val stringToSign =
+        listOf(
+            "AWS4-HMAC-SHA256",
+            amzDate,
+            scope,
+            sha256(canonicalRequest.encodeToByteArray()).hex(),
+        ).joinToString("\n")
+    val signingKey =
+        listOf(date, region, service, "aws4_request")
+            .fold("AWS4$secretKey".encodeToByteArray()) { key, part -> hmacSha256(key, part.encodeToByteArray()) }
     return hmacSha256(signingKey, stringToSign.encodeToByteArray()).hex()
 }
 

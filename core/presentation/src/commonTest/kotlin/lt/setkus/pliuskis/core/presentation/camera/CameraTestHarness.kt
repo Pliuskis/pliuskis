@@ -84,14 +84,15 @@ internal class CameraTestHarness(
     fun open(startingPhoto: ByteArray? = null): OpenCamera {
         val store = ViewModelStore()
         stores += store
-        val viewModel = ViewModelProvider.create(
-            store,
-            viewModelFactory {
-                addInitializer(CameraViewModel::class) {
-                    CameraViewModel(scanAttempts = scanAttempts, startingPhoto = startingPhoto)
-                }
-            },
-        )[CameraViewModel::class]
+        val viewModel =
+            ViewModelProvider.create(
+                store,
+                viewModelFactory {
+                    addInitializer(CameraViewModel::class) {
+                        CameraViewModel(scanAttempts = scanAttempts, startingPhoto = startingPhoto)
+                    }
+                },
+            )[CameraViewModel::class]
         return OpenCamera(viewModel, store, scope)
     }
 

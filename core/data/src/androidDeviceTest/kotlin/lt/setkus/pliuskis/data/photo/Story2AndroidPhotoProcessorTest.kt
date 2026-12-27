@@ -48,7 +48,6 @@ private const val DARK = 60
 
 @RunWith(AndroidJUnit4::class)
 class Story2AndroidPhotoProcessorTest {
-
     private val processor: PhotoProcessor = AndroidPhotoProcessor()
 
     private val cacheDir: File
@@ -160,7 +159,9 @@ class Story2AndroidPhotoProcessorTest {
     }
 
     private fun process(source: ByteArray): ByteArray =
-        checkNotNull(processor.process(source)) { "the processor must accept the fixture" }
+        checkNotNull(processor.process(source)) {
+            "the processor must accept the fixture"
+        }
 
     private fun decodedSize(jpeg: ByteArray): Pair<Int, Int> {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -214,7 +215,10 @@ class Story2AndroidPhotoProcessorTest {
         return bytes
     }
 
-    private fun compress(bitmap: Bitmap, format: Bitmap.CompressFormat): ByteArray {
+    private fun compress(
+        bitmap: Bitmap,
+        format: Bitmap.CompressFormat,
+    ): ByteArray {
         val stream = ByteArrayOutputStream()
         bitmap.compress(format, FIXTURE_JPEG_QUALITY, stream)
         return stream.toByteArray()

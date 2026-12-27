@@ -20,7 +20,6 @@ private const val PERCENT = 100
 @OptIn(ExperimentalObjCRefinement::class)
 @HiddenFromObjC
 class DeviceStatusMapper : (SystemState) -> DeviceStatus {
-
     override fun invoke(input: SystemState) =
         DeviceStatus(
             humidity = mapHumidity(input.humidity),
@@ -30,18 +29,19 @@ class DeviceStatusMapper : (SystemState) -> DeviceStatus {
             waterLevelPercent = percent(input.waterLevel),
         )
 
-    private fun percent(reading: Float): Int =
-        (reading / READING_SCALE_MAX * PERCENT).roundToInt().coerceIn(0, PERCENT)
+    private fun percent(reading: Float): Int = (reading / READING_SCALE_MAX * PERCENT).roundToInt().coerceIn(0, PERCENT)
 
-    private fun mapHumidity(level: Float) = if (level < LOW_HUMIDITY_THRESHOLD) {
-        HumidityStatus.THIRSTY
-    } else {
-        HumidityStatus.GOOD
-    }
+    private fun mapHumidity(level: Float) =
+        if (level < LOW_HUMIDITY_THRESHOLD) {
+            HumidityStatus.THIRSTY
+        } else {
+            HumidityStatus.GOOD
+        }
 
-    private fun mapWaterLevel(level: Float) = if (level < LOW_WATER_LEVEL_THRESHOLD) {
-        WaterLevelStatus.LOW
-    } else {
-        WaterLevelStatus.ENOUGH
-    }
+    private fun mapWaterLevel(level: Float) =
+        if (level < LOW_WATER_LEVEL_THRESHOLD) {
+            WaterLevelStatus.LOW
+        } else {
+            WaterLevelStatus.ENOUGH
+        }
 }

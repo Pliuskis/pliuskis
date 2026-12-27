@@ -17,12 +17,12 @@ private const val RECONNECT_BUFFER = 8
  * connection. Nothing is replayed: a collector gets only the reconnects after it started.
  */
 internal class ReconnectListener : MqttClientConnectedListener {
-
     private val connectedBefore = AtomicBoolean(false)
-    private val events = MutableSharedFlow<Unit>(
-        extraBufferCapacity = RECONNECT_BUFFER,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+    private val events =
+        MutableSharedFlow<Unit>(
+            extraBufferCapacity = RECONNECT_BUFFER,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     val reconnects: Flow<Unit> = events.asSharedFlow()
 

@@ -14,12 +14,13 @@ import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 
-private val settings = MqttSettings(
-    clientId = "story6android",
-    host = "10.0.2.2",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val settings =
+    MqttSettings(
+        clientId = "story6android",
+        host = "10.0.2.2",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 /**
  * Runs [block] with the Android data graph the app builds ([dataModule], [androidDataModule], the app's
@@ -49,92 +50,77 @@ private fun Mqtt3Client.receiveConnack() {
  * lost connection, and not for the client's first connection; the domain port [Reconnectable] from the data graph
  * reports the same events. The tests play HiveMQ's CONNACKs on the client the Koin graph builds.
  */
-class Story6HiveMqttReconnectsTest : FunSpec({
+class Story6HiveMqttReconnectsTest :
+    FunSpec({
 
-    // AC44
-    // GIVEN the Android graph's HiveMQ client and a collector of IotManager.reconnects()
-    // WHEN the broker accepts the client's first connection
-    // THEN reconnects() emits nothing
-    test("testStory6_firstConnackIsNotAReconnect") {
-        withAndroidGraph { koin ->
-            val client = koin.get<Mqtt3Client>()
-            val target = koin.get<IotManager>()
+        test("testStory6_firstConnackIsNotAReconnect") {
+            withAndroidGraph { koin ->
+                val client = koin.get<Mqtt3Client>()
+                val target = koin.get<IotManager>()
 
-            target.reconnects().test {
-                client.receiveConnack()
+                target.reconnects().test {
+                    client.receiveConnack()
 
-                expectNoEvents()
-                cancelAndIgnoreRemainingEvents()
+                    expectNoEvents()
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
 
-    // AC44
-    // GIVEN the client connected once
-    // WHEN the connection is lost and HiveMQ reconnects twice (two more CONNACKs)
-    // THEN reconnects() emits exactly once per reconnect CONNACK
-    test("testStory6_everyConnackAfterTheFirstEmitsOneReconnect") {
-        withAndroidGraph { koin ->
-            val client = koin.get<Mqtt3Client>()
-            val target = koin.get<IotManager>()
+        test("testStory6_everyConnackAfterTheFirstEmitsOneReconnect") {
+            withAndroidGraph { koin ->
+                val client = koin.get<Mqtt3Client>()
+                val target = koin.get<IotManager>()
 
-            target.reconnects().test {
-                client.receiveConnack()
-                expectNoEvents()
+                target.reconnects().test {
+                    client.receiveConnack()
+                    expectNoEvents()
 
-                client.receiveConnack()
-                awaitItem() shouldBe Unit
-                expectNoEvents()
+                    client.receiveConnack()
+                    awaitItem() shouldBe Unit
+                    expectNoEvents()
 
-                client.receiveConnack()
-                awaitItem() shouldBe Unit
-                expectNoEvents()
-                cancelAndIgnoreRemainingEvents()
+                    client.receiveConnack()
+                    awaitItem() shouldBe Unit
+                    expectNoEvents()
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
 
-    // AC44: the control screen opens after the first connection (the device list connected the client)
-    // GIVEN the client connected before anyone collected reconnects()
-    // WHEN a collector starts and then HiveMQ reconnects after a lost connection
-    // THEN that collector gets exactly one reconnect
-    test("testStory6_collectorStartedAfterFirstConnectGetsTheNextReconnect") {
-        withAndroidGraph { koin ->
-            val client = koin.get<Mqtt3Client>()
-            val target = koin.get<IotManager>()
-            client.receiveConnack()
-
-            target.reconnects().test {
-                expectNoEvents()
-
+        test("testStory6_collectorStartedAfterFirstConnectGetsTheNextReconnect") {
+            withAndroidGraph { koin ->
+                val client = koin.get<Mqtt3Client>()
+                val target = koin.get<IotManager>()
                 client.receiveConnack()
 
-                awaitItem() shouldBe Unit
-                expectNoEvents()
-                cancelAndIgnoreRemainingEvents()
+                target.reconnects().test {
+                    expectNoEvents()
+
+                    client.receiveConnack()
+
+                    awaitItem() shouldBe Unit
+                    expectNoEvents()
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
 
-    // AC44: the ViewModel side reads reconnects through the domain port, not IotManager
-    // GIVEN the Android data graph, connected once
-    // WHEN HiveMQ reconnects after a lost connection
-    // THEN the Reconnectable the graph provides emits exactly one reconnect
-    test("testStory6_reconnectableFromDataGraphReportsHiveMqReconnects") {
-        withAndroidGraph { koin ->
-            val client = koin.get<Mqtt3Client>()
-            val target = koin.get<Reconnectable>()
+        test("testStory6_reconnectableFromDataGraphReportsHiveMqReconnects") {
+            withAndroidGraph { koin ->
+                val client = koin.get<Mqtt3Client>()
+                val target = koin.get<Reconnectable>()
 
-            target.reconnects().test {
-                client.receiveConnack()
-                expectNoEvents()
+                target.reconnects().test {
+                    client.receiveConnack()
+                    expectNoEvents()
 
-                client.receiveConnack()
+                    client.receiveConnack()
 
-                awaitItem() shouldBe Unit
-                expectNoEvents()
-                cancelAndIgnoreRemainingEvents()
+                    awaitItem() shouldBe Unit
+                    expectNoEvents()
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
-})
+    })

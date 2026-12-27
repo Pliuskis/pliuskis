@@ -19,7 +19,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class Story4DeviceListRetryTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -32,7 +31,7 @@ class Story4DeviceListRetryTest {
                 DeviceListScreen(
                     onDeviceClick = { _, _ -> },
                     devices = Error(Throwable("socket closed")),
-                    onRetry = { retries++ }
+                    onRetry = { retries++ },
                 )
             }
         }
@@ -50,7 +49,7 @@ class Story4DeviceListRetryTest {
                 DeviceListScreen(
                     onDeviceClick = { _, _ -> },
                     devices = Success(emptyList()),
-                    onRetry = { retries++ }
+                    onRetry = { retries++ },
                 )
             }
         }

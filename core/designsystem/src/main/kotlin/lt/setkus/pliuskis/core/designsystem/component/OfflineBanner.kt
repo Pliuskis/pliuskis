@@ -37,19 +37,20 @@ fun OfflineBanner(
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            modifier =
+                Modifier
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
             Icon(
                 imageVector = PliuskisIcons.Offline,
                 contentDescription = null,
-                modifier = Modifier.size(BannerIconSize)
+                modifier = Modifier.size(BannerIconSize),
             )
             Spacer(modifier = Modifier.width(Spacing.sm))
             Text(text = message, style = MaterialTheme.typography.bodyMedium)

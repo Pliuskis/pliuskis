@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story3CareCardScrollKeptTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -26,11 +25,19 @@ class Story3CareCardScrollKeptTest {
 
     private val verticalScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
-    private fun scrollValue(): Float = composeTestRule.onNode(verticalScroll).fetchSemanticsNode()
-        .config[SemanticsProperties.VerticalScrollAxisRange].value()
+    private fun scrollValue(): Float =
+        composeTestRule
+            .onNode(verticalScroll)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
 
-    private fun scrollMaxValue(): Float = composeTestRule.onNode(verticalScroll).fetchSemanticsNode()
-        .config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
+    private fun scrollMaxValue(): Float =
+        composeTestRule
+            .onNode(verticalScroll)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .maxValue()
 
     private fun showAndScrollToWater(state: () -> CareCardState) {
         composeTestRule.showCareCardLive(
@@ -62,9 +69,10 @@ class Story3CareCardScrollKeptTest {
         showAndScrollToWater { state.value }
         val before = scrollValue()
 
-        val changed = monstera.withCard { card ->
-            card.copy(version = "2", glance = card.glance.copy(whatItIs = STORY3_CHANGED_DESCRIPTION))
-        }
+        val changed =
+            monstera.withCard { card ->
+                card.copy(version = "2", glance = card.glance.copy(whatItIs = STORY3_CHANGED_DESCRIPTION))
+            }
         state.value = changed.stateWith(CardFreshness.CURRENT)
         composeTestRule.waitForIdle()
 

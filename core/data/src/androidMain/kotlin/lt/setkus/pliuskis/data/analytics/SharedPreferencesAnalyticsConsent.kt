@@ -11,7 +11,9 @@ import lt.setkus.pliuskis.core.analytics.ConsentAnswer
 private const val FILE_NAME = "analytics_consent"
 private const val KEY_ANSWER = "answer"
 
-class SharedPreferencesAnalyticsConsent(private val preferences: SharedPreferences) : AnalyticsConsent {
+class SharedPreferencesAnalyticsConsent(
+    private val preferences: SharedPreferences,
+) : AnalyticsConsent {
     constructor(context: Context) : this(context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE))
 
     private val state = MutableStateFlow(read())
@@ -23,7 +25,8 @@ class SharedPreferencesAnalyticsConsent(private val preferences: SharedPreferenc
         state.value = answer
     }
 
-    private fun read(): ConsentAnswer = ConsentAnswer.entries
-        .firstOrNull { it.name == preferences.getString(KEY_ANSWER, null) }
-        ?: ConsentAnswer.UNKNOWN
+    private fun read(): ConsentAnswer =
+        ConsentAnswer.entries
+            .firstOrNull { it.name == preferences.getString(KEY_ANSWER, null) }
+            ?: ConsentAnswer.UNKNOWN
 }

@@ -8,7 +8,9 @@ import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-class NetworkScanConnectivity(network: NetworkConnectivity) : ScanConnectivity {
+class NetworkScanConnectivity(
+    network: NetworkConnectivity,
+) : ScanConnectivity {
     override val isOnline: Flow<Boolean> = network.isOnline.distinctUntilChanged()
 }
 

@@ -16,7 +16,10 @@ private val PHOTO_A = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0
 private val PHOTO_B = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 9, 8, 7)
 private val PHOTO_C = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 5, 5)
 
-private fun candidate(name: String, score: Double) = ScanCandidate(
+private fun candidate(
+    name: String,
+    score: Double,
+) = ScanCandidate(
     speciesId = name.lowercase(),
     latinName = "$name latinus",
     commonName = name,
@@ -26,12 +29,13 @@ private fun candidate(name: String, score: Double) = ScanCandidate(
     referencePhotos = listOf("https://example.invalid/$name/1.jpg", "https://example.invalid/$name/2.jpg"),
 )
 
-private val THREE_CANDIDATES = ScanResult.Identified(
-    scanId = "6f1c2d1e-4b7a-4c55-9d8e-0a1b2c3d4e5f",
-    provider = IdentificationProvider.PLANTNET,
-    reranked = true,
-    candidates = listOf(candidate("Monstera", 0.91), candidate("Pothos", 0.31), candidate("Ficus", 0.12)),
-)
+private val THREE_CANDIDATES =
+    ScanResult.Identified(
+        scanId = "6f1c2d1e-4b7a-4c55-9d8e-0a1b2c3d4e5f",
+        provider = IdentificationProvider.PLANTNET,
+        reranked = true,
+        candidates = listOf(candidate("Monstera", 0.91), candidate("Pothos", 0.31), candidate("Ficus", 0.12)),
+    )
 
 private fun KeptScan.comparable() = listOf(id, photos.map { it.toList() }, keptAtMillis, state)
 
@@ -42,15 +46,16 @@ internal suspend fun KeptScanStore.checkWaitingAndReadyScansSurviveANewInstance(
 
     val reread = open().all()
 
-    reread.map { it.comparable() } shouldBe listOf(
-        listOf(waiting.id, listOf(PHOTO_A.toList(), PHOTO_B.toList()), FIRST_KEPT_AT, KeptScanState.Waiting),
+    reread.map { it.comparable() } shouldBe
         listOf(
-            ready.id,
-            listOf(PHOTO_C.toList()),
-            SECOND_KEPT_AT,
-            KeptScanState.Ready(KeptScanOutcome.Answer(THREE_CANDIDATES)),
-        ),
-    )
+            listOf(waiting.id, listOf(PHOTO_A.toList(), PHOTO_B.toList()), FIRST_KEPT_AT, KeptScanState.Waiting),
+            listOf(
+                ready.id,
+                listOf(PHOTO_C.toList()),
+                SECOND_KEPT_AT,
+                KeptScanState.Ready(KeptScanOutcome.Answer(THREE_CANDIDATES)),
+            ),
+        )
 }
 
 internal suspend fun KeptScanStore.checkAnUnreadableEntryIsSkipped(

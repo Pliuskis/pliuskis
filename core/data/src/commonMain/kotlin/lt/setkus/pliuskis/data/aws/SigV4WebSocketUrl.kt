@@ -37,39 +37,48 @@ internal fun signAwsIotWebSocketUrl(
     val host = endpoint.lowercase()
     val time = SigningTime(signingTimeEpochSeconds)
     val scope = "${time.date}/$region/$IOT_SIGNING_SERVICE/$TERMINATOR"
-    val signedQuery = buildList {
-        add("X-Amz-Algorithm" to ALGORITHM)
-        add("X-Amz-Credential" to "${credentials.accessKeyId}/$scope")
-        add("X-Amz-Date" to time.dateTime)
-        add("X-Amz-SignedHeaders" to SIGNED_HEADERS)
-        if (tokenPlacement == SecurityTokenPlacement.SIGNED) add("X-Amz-Security-Token" to credentials.sessionToken)
-    }
+    val signedQuery =
+        buildList {
+            add("X-Amz-Algorithm" to ALGORITHM)
+            add("X-Amz-Credential" to "${credentials.accessKeyId}/$scope")
+            add("X-Amz-Date" to time.dateTime)
+            add("X-Amz-SignedHeaders" to SIGNED_HEADERS)
+            if (tokenPlacement == SecurityTokenPlacement.SIGNED) add("X-Amz-Security-Token" to credentials.sessionToken)
+        }
     val canonicalQuery = canonicalQuery(signedQuery)
-    val canonicalRequest = listOf(
-        "GET",
-        PATH,
-        canonicalQuery,
-        "host:$host\n",
-        SIGNED_HEADERS,
-        sha256(ByteArray(0)).toHex(),
-    ).joinToString("\n")
-    val stringToSign = listOf(
-        ALGORITHM,
-        time.dateTime,
-        scope,
-        sha256(canonicalRequest.encodeToByteArray()).toHex(),
-    ).joinToString("\n")
+    val canonicalRequest =
+        listOf(
+            "GET",
+            PATH,
+            canonicalQuery,
+            "host:$host\n",
+            SIGNED_HEADERS,
+            sha256(ByteArray(0)).toHex(),
+        ).joinToString("\n")
+    val stringToSign =
+        listOf(
+            ALGORITHM,
+            time.dateTime,
+            scope,
+            sha256(canonicalRequest.encodeToByteArray()).toHex(),
+        ).joinToString("\n")
     val signingKey = sigV4SigningKey(credentials.secretAccessKey, time.date, region, IOT_SIGNING_SERVICE)
     val signature = hmacSha256(signingKey, stringToSign.utf8()).toHex()
-    val appendedToken = if (tokenPlacement == SecurityTokenPlacement.APPENDED) {
-        "&X-Amz-Security-Token=${uriEncode(credentials.sessionToken)}"
-    } else {
-        ""
-    }
+    val appendedToken =
+        if (tokenPlacement == SecurityTokenPlacement.APPENDED) {
+            "&X-Amz-Security-Token=${uriEncode(credentials.sessionToken)}"
+        } else {
+            ""
+        }
     return "wss://$host$PATH?$canonicalQuery&X-Amz-Signature=$signature$appendedToken"
 }
 
-internal fun sigV4SigningKey(secretAccessKey: String, date: String, region: String, service: String): ByteArray =
+internal fun sigV4SigningKey(
+    secretAccessKey: String,
+    date: String,
+    region: String,
+    service: String,
+): ByteArray =
     listOf(date, region, service, TERMINATOR)
         .fold("AWS4$secretAccessKey".utf8()) { key, part -> hmacSha256(key, part.utf8()) }
 
@@ -79,12 +88,13 @@ private fun canonicalQuery(parameters: List<Pair<String, String>>): String =
         .sortedBy { it.first }
         .joinToString("&") { (key, value) -> "$key=$value" }
 
-internal fun uriEncode(value: String): String = buildString {
-    value.utf8().forEach { byte ->
-        val char = (byte.toInt() and BYTE_MASK).toChar()
-        if (char.isUnreserved()) append(char) else append('%').append(byte.toHexByte().uppercase())
+internal fun uriEncode(value: String): String =
+    buildString {
+        value.utf8().forEach { byte ->
+            val char = (byte.toInt() and BYTE_MASK).toChar()
+            if (char.isUnreserved()) append(char) else append('%').append(byte.toHexByte().uppercase())
+        }
     }
-}
 
 private fun Char.isUnreserved(): Boolean =
     this in 'A'..'Z' || this in 'a'..'z' || this in '0'..'9' || this == '-' || this == '_' || this == '.' || this == '~'
@@ -95,7 +105,9 @@ internal fun ByteArray.toHex(): String = joinToString("") { it.toHexByte() }
 
 private fun Byte.toHexByte(): String = (toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(HEX_DIGITS_PER_BYTE, '0')
 
-internal class SigningTime(epochSeconds: Long) {
+internal class SigningTime(
+    epochSeconds: Long,
+) {
     val date: String
     val dateTime: String
 

@@ -14,10 +14,14 @@ private const val PROVIDER_PLANTNET = "plantnet"
 internal val scanJson = Json { ignoreUnknownKeys = true }
 
 @Serializable
-internal class ScanRequestJson(val photos: List<PhotoJson>)
+internal class ScanRequestJson(
+    val photos: List<PhotoJson>,
+)
 
 @Serializable
-internal class PhotoJson(val data: String)
+internal class PhotoJson(
+    val data: String,
+)
 
 @Serializable
 internal class ScanResponseJson(
@@ -28,18 +32,20 @@ internal class ScanResponseJson(
     val candidates: List<CandidateJson> = emptyList(),
 ) {
     fun toScanResult(): ScanResult {
-        val identificationProvider = when (provider) {
-            PROVIDER_PLANT_ID -> IdentificationProvider.PLANT_ID
-            PROVIDER_PLANTNET -> IdentificationProvider.PLANTNET
-            else -> error("The scan API named an unknown provider '$provider'")
-        }
+        val identificationProvider =
+            when (provider) {
+                PROVIDER_PLANT_ID -> IdentificationProvider.PLANT_ID
+                PROVIDER_PLANTNET -> IdentificationProvider.PLANTNET
+                else -> error("The scan API named an unknown provider '$provider'")
+            }
         return when (outcome) {
-            OUTCOME_IDENTIFIED -> ScanResult.Identified(
-                scanId = scanId,
-                provider = identificationProvider,
-                reranked = reranked,
-                candidates = candidates.map(CandidateJson::toScanCandidate),
-            )
+            OUTCOME_IDENTIFIED ->
+                ScanResult.Identified(
+                    scanId = scanId,
+                    provider = identificationProvider,
+                    reranked = reranked,
+                    candidates = candidates.map(CandidateJson::toScanCandidate),
+                )
             OUTCOME_NO_PLANT -> ScanResult.NoPlant(scanId = scanId, provider = identificationProvider)
             else -> error("The scan API answered an unknown outcome '$outcome'")
         }
@@ -57,19 +63,26 @@ internal class CandidateJson(
     val gardenPlant: Boolean = false,
     val referencePhotos: List<String> = emptyList(),
 ) {
-    fun toScanCandidate(): ScanCandidate = ScanCandidate(
-        speciesId = speciesId,
-        latinName = latinName,
-        commonName = commonName,
-        otherCommonNames = otherCommonNames,
-        score = score,
-        gardenPlant = gardenPlant,
-        referencePhotos = referencePhotos,
-    )
+    fun toScanCandidate(): ScanCandidate =
+        ScanCandidate(
+            speciesId = speciesId,
+            latinName = latinName,
+            commonName = commonName,
+            otherCommonNames = otherCommonNames,
+            score = score,
+            gardenPlant = gardenPlant,
+            referencePhotos = referencePhotos,
+        )
 }
 
 @Serializable
-internal class ChallengeJson(val challenge: String)
+internal class ChallengeJson(
+    val challenge: String,
+)
 
 @Serializable
-internal class AttestRequestJson(val keyId: String, val challenge: String, val attestation: String)
+internal class AttestRequestJson(
+    val keyId: String,
+    val challenge: String,
+    val attestation: String,
+)

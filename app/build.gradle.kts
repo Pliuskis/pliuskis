@@ -10,16 +10,18 @@ plugins {
 }
 
 val versionFile = rootProject.layout.projectDirectory.file("version.properties")
-val versionProperties = Properties().apply {
-    load(StringReader(providers.fileContents(versionFile).asText.get()))
-}
+val versionProperties =
+    Properties().apply {
+        load(StringReader(providers.fileContents(versionFile).asText.get()))
+    }
 
-val secretsProperties = Properties().apply {
-    listOf("default.secrets.properties", "secrets.properties")
-        .map { rootProject.layout.projectDirectory.file(it) }
-        .filter { it.asFile.exists() }
-        .forEach { load(StringReader(providers.fileContents(it).asText.get())) }
-}
+val secretsProperties =
+    Properties().apply {
+        listOf("default.secrets.properties", "secrets.properties")
+            .map { rootProject.layout.projectDirectory.file(it) }
+            .filter { it.asFile.exists() }
+            .forEach { load(StringReader(providers.fileContents(it).asText.get())) }
+    }
 
 val uploadStoreFile = providers.gradleProperty("pliuskisUploadStoreFile").orNull
 
@@ -38,9 +40,10 @@ android {
     defaultConfig {
         applicationId = "lt.setkus.pliuskis"
         versionCode = providers.gradleProperty("pliuskisVersionCode").map(String::toInt).getOrElse(1)
-        versionName = checkNotNull(versionProperties.getProperty("VERSION_NAME")) {
-            "VERSION_NAME is missing in version.properties"
-        }
+        versionName =
+            checkNotNull(versionProperties.getProperty("VERSION_NAME")) {
+                "VERSION_NAME is missing in version.properties"
+            }
 
         testInstrumentationRunner = "lt.setkus.pliuskis.PliuskisTestRunner"
     }
@@ -67,7 +70,7 @@ android {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -100,11 +103,13 @@ abstract class CheckNoClientCertificate : DefaultTask() {
     @TaskAction
     fun passAssetsWithoutCertificate() {
         val assets = mergedAssets.get().asFile
-        val certificates = assets.walkTopDown()
-            .filter { it.isFile && it.extension.equals("p12", ignoreCase = true) }
-            .map { it.relativeTo(assets).path }
-            .sorted()
-            .toList()
+        val certificates =
+            assets
+                .walkTopDown()
+                .filter { it.isFile && it.extension.equals("p12", ignoreCase = true) }
+                .map { it.relativeTo(assets).path }
+                .sorted()
+                .toList()
         check(certificates.isEmpty()) {
             "The app ships no client certificate, but the assets contain ${certificates.joinToString()}. " +
                 "Delete it from the asset folder (src/<source set>/assets of app or a library module)."
@@ -120,7 +125,8 @@ androidComponents {
     onVariants { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
         val check = tasks.register<CheckNoClientCertificate>("check${name}NoClientCertificate")
-        variant.artifacts.use(check)
+        variant.artifacts
+            .use(check)
             .wiredWithDirectories(CheckNoClientCertificate::mergedAssets, CheckNoClientCertificate::checkedAssets)
             .toTransform(SingleArtifact.ASSETS)
     }

@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story2CareCardSourcesTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -109,7 +108,7 @@ class Story2CareCardSourcesTest {
     @Test
     fun testStory2_generalAdviceWithoutSourcesAndSafetySourceHasNoCareSourcesLine() {
         show(
-            Story1CareCardFixtures.hydrangea.withSafetySource(story2SafetySource())
+            Story1CareCardFixtures.hydrangea.withSafetySource(story2SafetySource()),
         )
 
         composeTestRule.heading("Sources").assertExists()
@@ -138,7 +137,7 @@ class Story2CareCardSourcesTest {
     @Test
     fun testStory2_safetySourceIsListedWithoutCareSourcesLinesWhenOnlyItExists() {
         show(
-            monstera.withSources(emptyList()).withAdvice(CareAdvice.GENERAL).withDraftedByAi(false)
+            monstera.withSources(emptyList()).withAdvice(CareAdvice.GENERAL).withDraftedByAi(false),
         )
 
         composeTestRule.heading("Sources").assertExists()
@@ -162,7 +161,14 @@ class Story2CareCardSourcesTest {
         rows.assertCountEquals(1)
         val row = composeTestRule.sourceRow("Monstera deliciosa", "Example Garden")
         assertEquals(listOf("Monstera deliciosa", "Example Garden"), row.texts())
-        assertEquals(OPEN_SOURCE_LABEL, row.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label)
+        assertEquals(
+            OPEN_SOURCE_LABEL,
+            row
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsActions.OnClick)
+                ?.label,
+        )
     }
 
     @Test
@@ -199,14 +205,15 @@ class Story2CareCardSourcesTest {
     @Test
     fun testStory2_rowsWithBlankOrNonHttpLinksCannotBeTapped() {
         val handler = RecordingUriHandler()
-        val unreachable = listOf(
-            CareSource("Empty link", "Example Garden", ""),
-            CareSource("Blank link", "Example Garden", "   "),
-            CareSource("Ftp link", "Example Garden", "ftp://example.invalid/a"),
-            CareSource("Script link", "Example Garden", "javascript:alert(1)"),
-            CareSource("Mail link", "Example Garden", "mailto:a@example.invalid"),
-            CareSource("No scheme link", "Example Garden", "example.invalid/a"),
-        )
+        val unreachable =
+            listOf(
+                CareSource("Empty link", "Example Garden", ""),
+                CareSource("Blank link", "Example Garden", "   "),
+                CareSource("Ftp link", "Example Garden", "ftp://example.invalid/a"),
+                CareSource("Script link", "Example Garden", "javascript:alert(1)"),
+                CareSource("Mail link", "Example Garden", "mailto:a@example.invalid"),
+                CareSource("No scheme link", "Example Garden", "example.invalid/a"),
+            )
         val reachable = CareSource("Reachable link", "Example Garden", "https://example.invalid/ok")
         show(monstera.withSources(unreachable + reachable), handler)
 
@@ -235,17 +242,17 @@ class Story2CareCardSourcesTest {
                 listOf(
                     CareSource("", "Only Publisher", "https://example.invalid/p"),
                     CareSource("  ", "Spaced Publisher", "https://example.invalid/q"),
-                )
-            )
+                ),
+            ),
         )
 
         assertEquals(
             listOf("Only Publisher"),
-            composeTestRule.onNode(hasText("Only Publisher") and hasClickAction()).texts()
+            composeTestRule.onNode(hasText("Only Publisher") and hasClickAction()).texts(),
         )
         assertEquals(
             listOf("Spaced Publisher"),
-            composeTestRule.onNode(hasText("Spaced Publisher") and hasClickAction()).texts()
+            composeTestRule.onNode(hasText("Spaced Publisher") and hasClickAction()).texts(),
         )
     }
 
@@ -257,8 +264,8 @@ class Story2CareCardSourcesTest {
                     CareSource("", "", "https://example.invalid/none"),
                     CareSource("  ", "  ", "https://example.invalid/none-either"),
                     CareSource("Kept", "Example Garden", "https://example.invalid/kept"),
-                )
-            )
+                ),
+            ),
         )
 
         composeTestRule.onAllNodes(HasOpenSourceClick).assertCountEquals(1)
@@ -268,7 +275,7 @@ class Story2CareCardSourcesTest {
     @Test
     fun testStory2_sourcesWithOnlyBlankRowsLeaveTheSectionOutWhenNothingElseIsThere() {
         show(
-            Story1CareCardFixtures.hydrangea.withSources(listOf(CareSource(" ", " ", "https://example.invalid/x")))
+            Story1CareCardFixtures.hydrangea.withSources(listOf(CareSource(" ", " ", "https://example.invalid/x"))),
         )
 
         composeTestRule.assertAbsent("Sources")

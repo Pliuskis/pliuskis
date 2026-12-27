@@ -41,32 +41,40 @@ internal class SignInHarness(
     private val store = ViewModelStore()
     private var created = 0
 
-    fun sessionViewModel(): SessionViewModel = keep(SessionViewModel::class) {
-        SessionViewModel(
-            restoreSession = RestoreSessionUseCase(authenticator, tokenStore),
-            observeSession = ObserveSessionUseCase(tokenStore),
-            signOut = SignOutUseCase(authenticator, tokenStore),
-            // STORY-1's tokens name no provider, so deletion takes the plain DeleteUser path; the Apple ports are
-            // never called there (STORY-5's AppleRevokeTestHarness tests them).
-            deleteAccount = DeleteAccountUseCase(
-                authenticator = authenticator,
-                tokenStore = tokenStore,
-                appleAuthorization = object : AppleAuthorization {
-                    override suspend fun authorizationCode(): String = error("Not an Apple session")
-                },
-                appleTokenRevoker = object : AppleTokenRevoker {
-                    override suspend fun revoke(authorizationCode: String, accessToken: String) =
-                        error("Not an Apple session")
-                },
-            ),
-        )
-    }
+    fun sessionViewModel(): SessionViewModel =
+        keep(SessionViewModel::class) {
+            SessionViewModel(
+                restoreSession = RestoreSessionUseCase(authenticator, tokenStore),
+                observeSession = ObserveSessionUseCase(tokenStore),
+                signOut = SignOutUseCase(authenticator, tokenStore),
+                deleteAccount =
+                    DeleteAccountUseCase(
+                        authenticator = authenticator,
+                        tokenStore = tokenStore,
+                        appleAuthorization =
+                            object : AppleAuthorization {
+                                override suspend fun authorizationCode(): String = error("Not an Apple session")
+                            },
+                        appleTokenRevoker =
+                            object : AppleTokenRevoker {
+                                override suspend fun revoke(
+                                    authorizationCode: String,
+                                    accessToken: String,
+                                ) = error("Not an Apple session")
+                            },
+                    ),
+            )
+        }
 
-    fun signInViewModel(): SignInViewModel = keep(SignInViewModel::class) {
-        SignInViewModel(signIn = SignInUseCase(authenticator, tokenStore))
-    }
+    fun signInViewModel(): SignInViewModel =
+        keep(SignInViewModel::class) {
+            SignInViewModel(signIn = SignInUseCase(authenticator, tokenStore))
+        }
 
-    private fun <VM : ViewModel> keep(viewModelClass: KClass<VM>, create: () -> VM): VM {
+    private fun <VM : ViewModel> keep(
+        viewModelClass: KClass<VM>,
+        create: () -> VM,
+    ): VM {
         created += 1
         return ViewModelProvider.create(
             store,

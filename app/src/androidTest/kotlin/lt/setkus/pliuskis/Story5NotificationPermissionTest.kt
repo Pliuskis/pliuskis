@@ -32,7 +32,9 @@ private const val API_WITHOUT_RUNTIME_PERMISSION = 29
 private const val OFFLINE_TITLE = "You're offline"
 private const val PHOTOS_SAVED = "1 photo saved on your phone"
 
-private class RecordingRegistry(private val granted: Boolean) : ActivityResultRegistry() {
+private class RecordingRegistry(
+    private val granted: Boolean,
+) : ActivityResultRegistry() {
     val requests = mutableListOf<String>()
 
     override fun <I, O> onLaunch(
@@ -59,16 +61,19 @@ private class InMemoryPermissionMemory : NotificationPermissionMemory {
 
 @RunWith(AndroidJUnit4::class)
 class Story5NotificationPermissionTest {
-
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun showKeptScreensWith(registry: RecordingRegistry, level: Int, memory: NotificationPermissionMemory):
-        (Boolean) -> Unit {
+    private fun showKeptScreensWith(
+        registry: RecordingRegistry,
+        level: Int,
+        memory: NotificationPermissionMemory,
+    ): (Boolean) -> Unit {
         var shown by mutableStateOf(false)
-        val owner = object : ActivityResultRegistryOwner {
-            override val activityResultRegistry: ActivityResultRegistry = registry
-        }
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry: ActivityResultRegistry = registry
+            }
         composeTestRule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
                 if (shown) NotificationPermissionRequest(apiLevel = AndroidApiLevel { level }, memory = memory)
@@ -122,10 +127,11 @@ class Story5NotificationPermissionTest {
     fun testStory5_theMergedManifestDeclaresThePostNotificationsPermission() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-        val requested = context.packageManager
-            .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-            .requestedPermissions
-            .orEmpty()
+        val requested =
+            context.packageManager
+                .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
 
         assertTrue(requested.contains("android.permission.POST_NOTIFICATIONS"))
     }
@@ -133,7 +139,6 @@ class Story5NotificationPermissionTest {
 
 @RunWith(AndroidJUnit4::class)
 class Story5NotificationRefusalTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 
@@ -151,7 +156,7 @@ class Story5NotificationRefusalTest {
             module {
                 single<AndroidApiLevel> { AndroidApiLevel { API_WITH_RUNTIME_PERMISSION } }
                 single<NotificationPermissionMemory> { memory }
-            }
+            },
         )
         harness.launch(online = false)
         harness.openCamera()

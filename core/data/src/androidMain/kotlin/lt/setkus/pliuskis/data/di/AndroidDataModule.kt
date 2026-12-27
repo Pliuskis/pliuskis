@@ -59,86 +59,87 @@ import lt.setkus.pliuskis.data.wrongplant.WrongPlantReportApiSender
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-val androidDataModule = module {
-    single<ClientIdStore> { SharedPreferencesClientIdStore(androidContext()) }
+val androidDataModule =
+    module {
+        single<ClientIdStore> { SharedPreferencesClientIdStore(androidContext()) }
 
-    single<AnalyticsConsent> { SharedPreferencesAnalyticsConsent(androidContext()) }
-    single<AnalyticsSink> {
-        firebaseAnalyticsSink(androidContext(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default))
-    }
-
-    single<Mqtt3Client> { createMqttClient(get()) }
-
-    single<IotManager> {
-        val settings: MqttSettings = get()
-        if (settings.tlsMode == TlsMode.WEBSOCKET_SIGV4) {
-            AwsIotMqttClientManager(
-                settings = settings,
-                credentials = get(),
-                target = get(),
-                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            )
-        } else {
-            HiveMqttClientManager(get())
+        single<AnalyticsConsent> { SharedPreferencesAnalyticsConsent(androidContext()) }
+        single<AnalyticsSink> {
+            firebaseAnalyticsSink(androidContext(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
-    }
 
-    single { AwsIotWebSocketTarget.of(get()) }
-    single {
-        AwsIotCredentialsCache(
-            settings = get(),
-            identity = CognitoIdentityClient(get(), get<SignInSettings>().userPoolId, cognitoHttpClient(Android)),
-            tokenStore = get(),
-            authenticator = get(),
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-        )
-    }
+        single<Mqtt3Client> { createMqttClient(get()) }
 
-    single<NetworkConnectivity> { AndroidConnectivityManager(androidContext()) }
+        single<IotManager> {
+            val settings: MqttSettings = get()
+            if (settings.tlsMode == TlsMode.WEBSOCKET_SIGV4) {
+                AwsIotMqttClientManager(
+                    settings = settings,
+                    credentials = get(),
+                    target = get(),
+                    scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                )
+            } else {
+                HiveMqttClientManager(get())
+            }
+        }
 
-    careCardBindings(http = { scanHttpClient(Android, CARE_CARD_TIMEOUT_MILLIS) }) {
-        fileCareCardCopies(careCardDirectory(androidContext().noBackupFilesDir))
-    }
-    single<TokenStore> {
-        CopyClearingTokenStore(
-            delegate = StoredSessionTokenStore(KeystoreSessionStorage(androidContext()), Dispatchers.IO),
-            copies = get(),
-        )
-    }
-    single<AuthorizationBrowser> { CustomTabsAuthorizationBrowser(androidContext()) }
-    single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Android)) }
+        single { AwsIotWebSocketTarget.of(get()) }
+        single {
+            AwsIotCredentialsCache(
+                settings = get(),
+                identity = CognitoIdentityClient(get(), get<SignInSettings>().userPoolId, cognitoHttpClient(Android)),
+                tokenStore = get(),
+                authenticator = get(),
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            )
+        }
 
-    single<AppleAuthorization> { AppleWebAuthorization(get(), get(), get()) }
-    single<AppleTokenRevoker> {
-        LambdaAppleTokenRevoker(get(), AppleRevokeClient.SERVICES_ID, cognitoHttpClient(Android))
-    }
+        single<NetworkConnectivity> { AndroidConnectivityManager(androidContext()) }
 
-    single {
-        PlayIntegrityProof(
-            manager = IntegrityManagerFactory.createStandard(androidContext()),
-            cloudProjectNumber = get<PlayIntegritySettings>().cloudProjectNumber,
-            dispatcher = Dispatchers.IO,
-        )
-    }
+        careCardBindings(http = { scanHttpClient(Android, CARE_CARD_TIMEOUT_MILLIS) }) {
+            fileCareCardCopies(careCardDirectory(androidContext().noBackupFilesDir))
+        }
+        single<TokenStore> {
+            CopyClearingTokenStore(
+                delegate = StoredSessionTokenStore(KeystoreSessionStorage(androidContext()), Dispatchers.IO),
+                copies = get(),
+            )
+        }
+        single<AuthorizationBrowser> { CustomTabsAuthorizationBrowser(androidContext()) }
+        single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Android)) }
 
-    single<ScanRepository> {
-        ScanApiRepository(
-            settings = get(),
-            http = scanHttpClient(Android),
-            tokenStore = get(),
-            authenticator = get(),
-            integrity = get<PlayIntegrityProof>(),
-        )
+        single<AppleAuthorization> { AppleWebAuthorization(get(), get(), get()) }
+        single<AppleTokenRevoker> {
+            LambdaAppleTokenRevoker(get(), AppleRevokeClient.SERVICES_ID, cognitoHttpClient(Android))
+        }
+
+        single {
+            PlayIntegrityProof(
+                manager = IntegrityManagerFactory.createStandard(androidContext()),
+                cloudProjectNumber = get<PlayIntegritySettings>().cloudProjectNumber,
+                dispatcher = Dispatchers.IO,
+            )
+        }
+
+        single<ScanRepository> {
+            ScanApiRepository(
+                settings = get(),
+                http = scanHttpClient(Android),
+                tokenStore = get(),
+                authenticator = get(),
+                integrity = get<PlayIntegrityProof>(),
+            )
+        }
+        single<WrongPlantReportSender> {
+            WrongPlantReportApiSender(
+                settings = get(),
+                http = scanHttpClient(Android),
+                tokenStore = get(),
+                authenticator = get(),
+            )
+        }
+        single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(androidContext().noBackupFilesDir)) }
+        single<ScanConnectivity> { AndroidScanConnectivity(androidContext(), get()) }
+        single<ScanClock> { SystemScanClock }
     }
-    single<WrongPlantReportSender> {
-        WrongPlantReportApiSender(
-            settings = get(),
-            http = scanHttpClient(Android),
-            tokenStore = get(),
-            authenticator = get(),
-        )
-    }
-    single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(androidContext().noBackupFilesDir)) }
-    single<ScanConnectivity> { AndroidScanConnectivity(androidContext(), get()) }
-    single<ScanClock> { SystemScanClock }
-}

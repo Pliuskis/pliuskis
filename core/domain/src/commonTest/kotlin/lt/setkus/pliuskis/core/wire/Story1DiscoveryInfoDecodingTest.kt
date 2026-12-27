@@ -19,28 +19,30 @@ import lt.setkus.pliuskis.core.devicelist.ObserveDevicesUseCase
  * AC3 and AC4 pin today's behaviour: an unknown `type` becomes [DeviceType.UNKNOWN], and unknown keys
  * are ignored.
  */
-class Story1DiscoveryInfoDecodingTest : FunSpec({
+class Story1DiscoveryInfoDecodingTest :
+    FunSpec({
 
-    class FakeDiscoverySource(private val payload: String) : DeviceSubscribable {
-        override fun subscribeDevices(): Flow<DeviceEvent> =
-            flowOf(DeviceEvent.Info(DomainWireFixtures.DEVICE_ID, payload))
-    }
+        class FakeDiscoverySource(
+            private val payload: String,
+        ) : DeviceSubscribable {
+            override fun subscribeDevices(): Flow<DeviceEvent> =
+                flowOf(DeviceEvent.Info(DomainWireFixtures.DEVICE_ID, payload))
+        }
 
-    suspend fun decode(payload: String) =
-        ObserveDevicesUseCase(FakeDiscoverySource(payload)).invoke(Unit).toList()
+        suspend fun decode(payload: String) = ObserveDevicesUseCase(FakeDiscoverySource(payload)).invoke(Unit).toList()
 
-    fun onlyDevice(type: DeviceType) =
-        listOf(listOf(Device(DeviceDomainModel("Basil", "pico-1", type), online = false)).right())
+        fun onlyDevice(type: DeviceType) =
+            listOf(listOf(Device(DeviceDomainModel("Basil", "pico-1", type), online = false)).right())
 
-    test("testStory1_infoPayloadDecodesNameDeviceIdAndPlantType") {
-        decode(DomainWireFixtures.INFO_PAYLOAD) shouldBe onlyDevice(DeviceType.PLANT)
-    }
+        test("testStory1_infoPayloadDecodesNameDeviceIdAndPlantType") {
+            decode(DomainWireFixtures.INFO_PAYLOAD) shouldBe onlyDevice(DeviceType.PLANT)
+        }
 
-    test("testStory1_infoPayloadWithUnknownTypeDecodesToUnknownType") {
-        decode(DomainWireFixtures.INFO_PAYLOAD_UNKNOWN_TYPE) shouldBe onlyDevice(DeviceType.UNKNOWN)
-    }
+        test("testStory1_infoPayloadWithUnknownTypeDecodesToUnknownType") {
+            decode(DomainWireFixtures.INFO_PAYLOAD_UNKNOWN_TYPE) shouldBe onlyDevice(DeviceType.UNKNOWN)
+        }
 
-    test("testStory1_infoPayloadWithExtraUnknownKeyIgnoresTheKey") {
-        decode(DomainWireFixtures.INFO_PAYLOAD_EXTRA_KEY) shouldBe onlyDevice(DeviceType.PLANT)
-    }
-})
+        test("testStory1_infoPayloadWithExtraUnknownKeyIgnoresTheKey") {
+            decode(DomainWireFixtures.INFO_PAYLOAD_EXTRA_KEY) shouldBe onlyDevice(DeviceType.PLANT)
+        }
+    })

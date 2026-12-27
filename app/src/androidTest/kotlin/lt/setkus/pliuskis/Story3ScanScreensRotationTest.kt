@@ -13,7 +13,6 @@ private const val TWO_PHOTOS_SAVED = "2 photos saved on your phone"
 
 @RunWith(AndroidJUnit4::class)
 class Story3ScanScreensRotationTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 

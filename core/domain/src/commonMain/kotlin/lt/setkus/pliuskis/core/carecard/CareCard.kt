@@ -45,11 +45,21 @@ data class CareDeep(
     val size: String?,
 )
 
-data class WaterAdvice(val text: String, val checkDepthCm: Int?, val days: WaterDays?)
+data class WaterAdvice(
+    val text: String,
+    val checkDepthCm: Int?,
+    val days: WaterDays?,
+)
 
-data class WaterDays(val summer: DayRange, val winter: DayRange)
+data class WaterDays(
+    val summer: DayRange,
+    val winter: DayRange,
+)
 
-data class DayRange(val min: Int, val max: Int)
+data class DayRange(
+    val min: Int,
+    val max: Int,
+)
 
 enum class EaseLevel {
     EASY,
@@ -59,8 +69,18 @@ enum class EaseLevel {
     DEMANDING,
 }
 
-data class EaseAdvice(val level: EaseLevel, val text: String)
+data class EaseAdvice(
+    val level: EaseLevel,
+    val text: String,
+)
 
-data class PlantSymptom(val symptom: String, val fix: String)
+data class PlantSymptom(
+    val symptom: String,
+    val fix: String,
+)
 
-data class CareSource(val title: String, val publisher: String, val url: String)
+data class CareSource(
+    val title: String,
+    val publisher: String,
+    val url: String,
+)

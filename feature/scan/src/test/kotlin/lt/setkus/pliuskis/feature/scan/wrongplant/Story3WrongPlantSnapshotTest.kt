@@ -12,7 +12,6 @@ import org.junit.Rule
 import org.junit.Test
 
 class Story3WrongPlantSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
 

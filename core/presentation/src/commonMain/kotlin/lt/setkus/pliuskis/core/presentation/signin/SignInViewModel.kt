@@ -26,7 +26,6 @@ import kotlin.native.HiddenFromObjC
 class SignInViewModel internal constructor(
     signIn: SignInUseCase,
 ) : ViewModel() {
-
     private val signInUseCase = signIn
 
     private val _state = MutableStateFlow<SignInState>(SignInState.SignedOut)
@@ -46,11 +45,12 @@ class SignInViewModel internal constructor(
         }
     }
 
-    private fun failureState(error: Throwable): SignInState = when (error) {
-        is SignInCancelledException -> SignInState.SignedOut
-        is AuthNetworkException -> SignInState.Error(SignInError.NETWORK)
-        else -> SignInState.Error(SignInError.FAILED)
-    }
+    private fun failureState(error: Throwable): SignInState =
+        when (error) {
+            is SignInCancelledException -> SignInState.SignedOut
+            is AuthNetworkException -> SignInState.Error(SignInError.NETWORK)
+            else -> SignInState.Error(SignInError.FAILED)
+        }
 }
 
 /** A sign-in ViewModel over [signIn], for the Koin graphs of Android and `shared`. Hidden from Swift. */

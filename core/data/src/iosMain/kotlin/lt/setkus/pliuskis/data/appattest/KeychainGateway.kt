@@ -11,7 +11,11 @@ internal data class KeychainQuery(
 )
 
 internal interface KeychainGateway {
-    fun add(query: KeychainQuery, data: ByteArray, accessibility: KeychainAccessibility): Boolean
+    fun add(
+        query: KeychainQuery,
+        data: ByteArray,
+        accessibility: KeychainAccessibility,
+    ): Boolean
 
     fun delete(query: KeychainQuery)
 

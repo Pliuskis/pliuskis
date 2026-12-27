@@ -14,26 +14,19 @@ private const val VALID_CLIENT_ID = "^[0-9a-zA-Z]{1,23}$"
  * `InstallClientIdKt.installClientId()`) and puts it in the `MqttSettings` it passes to `initShared`. The ID lives in
  * the app's standard UserDefaults, through [UserDefaultsClientIdStore], so every launch gets the same one.
  */
-class Story3InstallClientIdTest : FunSpec({
+class Story3InstallClientIdTest :
+    FunSpec({
 
-    // AC19
-    // GIVEN the app process
-    // WHEN Swift asks for the install client ID
-    // THEN it is a valid client ID, and it is the one stored in the standard UserDefaults
-    test("testStory3_installClientIdIsValidAndStoredInStandardUserDefaults") {
-        val clientId = installClientId()
+        test("testStory3_installClientIdIsValidAndStoredInStandardUserDefaults") {
+            val clientId = installClientId()
 
-        clientId shouldMatch VALID_CLIENT_ID
-        UserDefaultsClientIdStore(NSUserDefaults.standardUserDefaults).read() shouldBe clientId
-    }
+            clientId shouldMatch VALID_CLIENT_ID
+            UserDefaultsClientIdStore(NSUserDefaults.standardUserDefaults).read() shouldBe clientId
+        }
 
-    // AC19
-    // GIVEN the app asked for its install client ID once
-    // WHEN it asks again (a later launch reads the same UserDefaults)
-    // THEN it gets the same ID
-    test("testStory3_installClientIdIsTheSameOnEveryCall") {
-        val first = installClientId()
+        test("testStory3_installClientIdIsTheSameOnEveryCall") {
+            val first = installClientId()
 
-        installClientId() shouldBe first
-    }
-})
+            installClientId() shouldBe first
+        }
+    })

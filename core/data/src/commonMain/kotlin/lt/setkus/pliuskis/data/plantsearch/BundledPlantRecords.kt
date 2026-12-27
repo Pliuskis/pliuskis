@@ -1,14 +1,15 @@
 package lt.setkus.pliuskis.data.plantsearch
 
 internal object BundledPlantRecords {
-    val chunks: List<String> = listOf(
-        CHUNK_1,
-        CHUNK_2,
-        CHUNK_3,
-        CHUNK_4,
-        CHUNK_5,
-        CHUNK_6,
-    )
+    val chunks: List<String> =
+        listOf(
+            CHUNK_1,
+            CHUNK_2,
+            CHUNK_3,
+            CHUNK_4,
+            CHUNK_5,
+            CHUNK_6,
+        )
 
     private const val CHUNK_1 = """
 Monstera deliciosa|Monstera|Swiss cheese plant;Thai Constellation;Split-leaf philodendron plant;Mexican breadfruit||wikipedia/commons/thumb/2/2e/Monstera_deliciosa2.jpg/330px-Monstera_deliciosa2.jpg

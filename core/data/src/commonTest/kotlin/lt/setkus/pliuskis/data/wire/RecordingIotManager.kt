@@ -7,7 +7,10 @@ import lt.setkus.pliuskis.data.IotManager
 import lt.setkus.pliuskis.data.mqttclient.IotMessage
 import lt.setkus.pliuskis.data.mqttclient.MqttConnectionState
 
-data class PublishedMessage(val topic: String, val message: String)
+data class PublishedMessage(
+    val topic: String,
+    val message: String,
+)
 
 /**
  * Fake [IotManager] that records what is published, which topics are subscribed and how often the client id is read.
@@ -29,7 +32,10 @@ class RecordingIotManager(
         return clientId
     }
 
-    override suspend fun publishString(message: String, topic: String) {
+    override suspend fun publishString(
+        message: String,
+        topic: String,
+    ) {
         published += PublishedMessage(topic, message)
     }
 

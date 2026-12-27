@@ -56,7 +56,6 @@ class ControlViewModel internal constructor(
     observeReconnects: ObserveReconnectsUseCase,
     mapper: (SystemState) -> DeviceStatus,
 ) : ViewModel() {
-
     /** Bumped by [retry]; each new value connects again. */
     private val connectAttempts = MutableStateFlow(0)
 
@@ -65,12 +64,12 @@ class ControlViewModel internal constructor(
      * has connected the MQTT client. Connecting an already connected client returns at once. Emits `null` while a
      * connect is running and the result when it ends; [retry] starts a new attempt.
      */
-    private val connection: SharedFlow<Either<Throwable, String>?> = connectAttempts
-        .transformLatest {
-            emit(null)
-            emit(connect())
-        }
-        .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+    private val connection: SharedFlow<Either<Throwable, String>?> =
+        connectAttempts
+            .transformLatest {
+                emit(null)
+                emit(connect())
+            }.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
     private val _wateringState = MutableStateFlow(WateringState.IDLE)
 
@@ -90,27 +89,27 @@ class ControlViewModel internal constructor(
         }
     }
 
-    val controlUiState: StateFlow<ControlUiState> = connection
-        .flatMapLatest { result ->
-            result?.fold(
-                ifLeft = { error -> flowOf(ControlError(error.message ?: "No message")) },
-                ifRight = { statusUpdates(getSystemStatusUseUseCase, mapper) }
-            ) ?: flowOf(ControlUiState.Loading)
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = ControlUiState.Loading
-        )
+    val controlUiState: StateFlow<ControlUiState> =
+        connection
+            .flatMapLatest { result ->
+                result?.fold(
+                    ifLeft = { error -> flowOf(ControlError(error.message ?: "No message")) },
+                    ifRight = { statusUpdates(getSystemStatusUseUseCase, mapper) },
+                ) ?: flowOf(ControlUiState.Loading)
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = ControlUiState.Loading,
+            )
 
     private fun statusUpdates(
         getSystemStatusUseUseCase: GetSystemStatusUseUseCase,
-        mapper: (SystemState) -> DeviceStatus
+        mapper: (SystemState) -> DeviceStatus,
     ) = getSystemStatusUseUseCase(deviceId)
         .map { result: Either<Throwable, SystemState> ->
             result.fold(
                 ifRight = { state -> Success(mapper(state)) },
-                ifLeft = { error -> ControlError(error.message ?: "No message") }
+                ifLeft = { error -> ControlError(error.message ?: "No message") },
             )
         }
 
@@ -170,18 +169,25 @@ fun newControlViewModel(
     executeCommandUseCase: ExecuteWaterCommandUseCase,
     observeReconnects: ObserveReconnectsUseCase,
     mapper: (SystemState) -> DeviceStatus,
-): ControlViewModel = ControlViewModel(
-    deviceId = deviceId,
-    connect = connect,
-    systemStatusUseCase = systemStatusUseCase,
-    getSystemStatusUseUseCase = getSystemStatusUseUseCase,
-    executeCommandUseCase = executeCommandUseCase,
-    observeReconnects = observeReconnects,
-    mapper = mapper,
-)
+): ControlViewModel =
+    ControlViewModel(
+        deviceId = deviceId,
+        connect = connect,
+        systemStatusUseCase = systemStatusUseCase,
+        getSystemStatusUseUseCase = getSystemStatusUseUseCase,
+        executeCommandUseCase = executeCommandUseCase,
+        observeReconnects = observeReconnects,
+        mapper = mapper,
+    )
 
 sealed interface ControlUiState {
     data object Loading : ControlUiState
-    data class Error(val message: String) : ControlUiState
-    data class Success(val data: DeviceStatus) : ControlUiState
+
+    data class Error(
+        val message: String,
+    ) : ControlUiState
+
+    data class Success(
+        val data: DeviceStatus,
+    ) : ControlUiState
 }

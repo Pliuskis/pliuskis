@@ -30,7 +30,9 @@ internal const val RECREATED_TIMEOUT_MILLIS = 3_000L
 private const val SCAN_A_PLANT = "Scan a plant"
 private const val TAKE_PHOTO = "Take photo"
 
-internal class AppScanHarness(private val rule: ComposeTestRule) {
+internal class AppScanHarness(
+    private val rule: ComposeTestRule,
+) {
     val repository = AppFakeScanRepository()
     val keptScans = AppInMemoryKeptScans()
 
@@ -48,7 +50,7 @@ internal class AppScanHarness(private val rule: ComposeTestRule) {
                     single<CameraCapture> { camera }
                 },
                 appScanFakesModule(repository, AppFakeScanConnectivity(online), keptScans),
-            )
+            ),
         )
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.uiAutomation.grantRuntimePermission(
@@ -72,7 +74,10 @@ internal class AppScanHarness(private val rule: ComposeTestRule) {
         rule.waitForIdle()
     }
 
-    fun waitForText(text: String, timeoutMillis: Long = SCAN_TIMEOUT_MILLIS) {
+    fun waitForText(
+        text: String,
+        timeoutMillis: Long = SCAN_TIMEOUT_MILLIS,
+    ) {
         rule.waitUntil(timeoutMillis) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -88,9 +93,11 @@ internal class AppScanHarness(private val rule: ComposeTestRule) {
 
     fun tapText(text: String) {
         val matcher = hasText(text) and hasClickAction()
-        val inScrollingParent = rule.onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+        val inScrollingParent =
+            rule
+                .onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         val node = rule.onNode(matcher)
         if (inScrollingParent) node.performScrollTo()
         node.performClick()

@@ -11,13 +11,17 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 @OptIn(ExperimentalSerializationApi::class)
-internal val wrongPlantJson = Json {
-    explicitNulls = true
-    encodeDefaults = true
-}
+internal val wrongPlantJson =
+    Json {
+        explicitNulls = true
+        encodeDefaults = true
+    }
 
 @Serializable
-internal class ReportedPlantJson(val speciesId: String, val latinName: String)
+internal class ReportedPlantJson(
+    val speciesId: String,
+    val latinName: String,
+)
 
 @Serializable
 internal class WrongPlantReportJson(
@@ -30,16 +34,18 @@ internal class WrongPlantReportJson(
 )
 
 @OptIn(ExperimentalEncodingApi::class)
-internal fun WrongPlantReport.toJson(): WrongPlantReportJson = WrongPlantReportJson(
-    scanId = scanId,
-    provider = when (provider) {
-        IdentificationProvider.PLANT_ID -> "plant_id"
-        IdentificationProvider.PLANTNET -> "plantnet"
-    },
-    suggestions = suggestions.map { it.toJson() },
-    correction = correction?.toJson(),
-    keepPhotos = keepPhotos,
-    photos = photos.map { PhotoJson(Base64.encode(it)) },
-)
+internal fun WrongPlantReport.toJson(): WrongPlantReportJson =
+    WrongPlantReportJson(
+        scanId = scanId,
+        provider =
+            when (provider) {
+                IdentificationProvider.PLANT_ID -> "plant_id"
+                IdentificationProvider.PLANTNET -> "plantnet"
+            },
+        suggestions = suggestions.map { it.toJson() },
+        correction = correction?.toJson(),
+        keepPhotos = keepPhotos,
+        photos = photos.map { PhotoJson(Base64.encode(it)) },
+    )
 
 private fun ReportedPlant.toJson() = ReportedPlantJson(speciesId, latinName)

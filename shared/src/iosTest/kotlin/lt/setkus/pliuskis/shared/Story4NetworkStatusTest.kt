@@ -26,12 +26,13 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import platform.Foundation.NSData
 
-private val settings = MqttSettings(
-    clientId = "story4client",
-    host = "story4-broker",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val settings =
+    MqttSettings(
+        clientId = "story4client",
+        host = "story4-broker",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 /** Stands in for the NWPathMonitor-backed connectivity: the test reports the device online or offline. */
 private class Story4FakeConnectivity : NetworkConnectivity {
@@ -48,7 +49,11 @@ private class Story4FakeConnectivity : NetworkConnectivity {
 private class Story4SilentTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) = Unit
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) = Unit
 
     override fun disconnect() = Unit
 
@@ -56,7 +61,10 @@ private class Story4SilentTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 /** Keeps the [NetworkStatusViewModel] a test creates, so it can be cleared before Main is reset. */
@@ -98,41 +106,13 @@ private fun runWithMain(block: suspend TestScope.(Story4Harness) -> Unit) {
  * `IosViewModelStoreOwner`. The Swift half (banner shown, then gone) is `Story4DeviceListUITests` in `iosApp`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story4NetworkStatusTest : FunSpec({
+class Story4NetworkStatusTest :
+    FunSpec({
 
-    // AC26
-    // GIVEN the screen collects isOffline
-    // WHEN the connectivity reports offline, then online
-    // THEN isOffline is true (banner shown), then false (banner gone)
-    test("testStory4_isOfflineIsTrueWhenConnectivityIsOfflineAndFalseWhenItComesBackOnline") {
-        runWithMain { harness ->
-            val connectivity = Story4FakeConnectivity()
-            val target = harness.keep { NetworkStatusViewModel(connectivity) }
-            backgroundScope.launch { target.isOffline.collect {} }
-            runCurrent()
-
-            connectivity.report(online = false)
-            runCurrent()
-            target.isOffline.value shouldBe true
-
-            connectivity.report(online = true)
-            runCurrent()
-            target.isOffline.value shouldBe false
-        }
-    }
-
-    // AC26
-    // GIVEN initShared has started the graph and the graph's NetworkConnectivity reports offline
-    // WHEN Swift creates the state with createNetworkStatusViewModel() and collects isOffline
-    // THEN it follows the graph's connectivity: true, then false once it is online again
-    test("testStory4_networkStatusFromFactoryFollowsTheConnectivityOfTheSharedGraph") {
-        val connectivity = Story4FakeConnectivity()
-        initShared(settings, Story4SilentTransport())
-        try {
-            // Replaces the NWPathMonitor-backed connectivity of the iOS graph with the fake (Koin allows overrides).
-            loadKoinModules(module { single<NetworkConnectivity> { connectivity } })
+        test("testStory4_isOfflineIsTrueWhenConnectivityIsOfflineAndFalseWhenItComesBackOnline") {
             runWithMain { harness ->
-                val target = harness.keep { createNetworkStatusViewModel() }
+                val connectivity = Story4FakeConnectivity()
+                val target = harness.keep { NetworkStatusViewModel(connectivity) }
                 backgroundScope.launch { target.isOffline.collect {} }
                 runCurrent()
 
@@ -144,8 +124,28 @@ class Story4NetworkStatusTest : FunSpec({
                 runCurrent()
                 target.isOffline.value shouldBe false
             }
-        } finally {
-            stopKoin()
         }
-    }
-})
+
+        test("testStory4_networkStatusFromFactoryFollowsTheConnectivityOfTheSharedGraph") {
+            val connectivity = Story4FakeConnectivity()
+            initShared(settings, Story4SilentTransport())
+            try {
+                loadKoinModules(module { single<NetworkConnectivity> { connectivity } })
+                runWithMain { harness ->
+                    val target = harness.keep { createNetworkStatusViewModel() }
+                    backgroundScope.launch { target.isOffline.collect {} }
+                    runCurrent()
+
+                    connectivity.report(online = false)
+                    runCurrent()
+                    target.isOffline.value shouldBe true
+
+                    connectivity.report(online = true)
+                    runCurrent()
+                    target.isOffline.value shouldBe false
+                }
+            } finally {
+                stopKoin()
+            }
+        }
+    })

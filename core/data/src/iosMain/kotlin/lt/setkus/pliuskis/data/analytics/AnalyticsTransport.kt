@@ -6,7 +6,10 @@ import kotlin.native.ObjCName
 @OptIn(ExperimentalObjCName::class)
 @ObjCName("AnalyticsTransport", exact = true)
 interface AnalyticsTransport {
-    fun logEvent(name: String, parameters: Map<String, Any>)
+    fun logEvent(
+        name: String,
+        parameters: Map<String, Any>,
+    )
 
     fun applyConsent(analyticsStorageGranted: Boolean)
 

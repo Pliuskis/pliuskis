@@ -42,7 +42,6 @@ class DevicesViewModel(
     private val observeDevices: ObserveDevicesUseCase,
     private val mapper: (Device) -> DeviceListItem,
 ) : ViewModel() {
-
     /** Bumped by [retry]; each new value restarts the connect-then-discover attempt. */
     private val attempts = MutableStateFlow(0)
 
@@ -52,15 +51,16 @@ class DevicesViewModel(
     /** True after the broker refused the signed-in identity, until the next attempt. */
     private val noAccess = MutableStateFlow(false)
 
-    val devices: StateFlow<DevicesListScreenState> = channelFlow {
-        attempts.collectLatest {
-            connectThenDiscover().collect { state -> send(state) }
-        }
-    }.stateIn(
-        scope = viewModelScope,
-        started = WhileSubscribed(STOP_MILLIS),
-        initialValue = Loading
-    )
+    val devices: StateFlow<DevicesListScreenState> =
+        channelFlow {
+            attempts.collectLatest {
+                connectThenDiscover().collect { state -> send(state) }
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = WhileSubscribed(STOP_MILLIS),
+            initialValue = Loading,
+        )
 
     /**
      * Brings the list up to date, for example when the app returns to the foreground. After a failure, or after the
@@ -88,24 +88,24 @@ class DevicesViewModel(
         }
     }
 
-    private fun connectThenDiscover(): Flow<DevicesListScreenState> = flow {
-        emit(Loading)
-        connecting.value = true
-        noAccess.value = false
-        // The connect call suspends without blocking, so it runs on the caller's dispatcher. Discovery starts only
-        // once it succeeds.
-        val connection = try {
-            connect(Unit).first()
-        } finally {
-            connecting.value = false
-        }
-        emitAll(
-            connection.fold(
-                ifLeft = ::failedConnection,
-                ifRight = { discoverDevices() }
+    private fun connectThenDiscover(): Flow<DevicesListScreenState> =
+        flow {
+            emit(Loading)
+            connecting.value = true
+            noAccess.value = false
+            val connection =
+                try {
+                    connect(Unit).first()
+                } finally {
+                    connecting.value = false
+                }
+            emitAll(
+                connection.fold(
+                    ifLeft = ::failedConnection,
+                    ifRight = { discoverDevices() },
+                ),
             )
-        )
-    }
+        }
 
     /** A refusal of the identity is the empty list (no devices it may see); any other failure is the error screen. */
     private fun failedConnection(error: Throwable): Flow<DevicesListScreenState> {
@@ -119,10 +119,9 @@ class DevicesViewModel(
             .map { result ->
                 result.fold(
                     ifRight = { devices -> Success(devices.map(mapper)) },
-                    ifLeft = { Error(it) }
+                    ifLeft = { Error(it) },
                 )
-            }
-            .emptyAfterTimeout()
+            }.emptyAfterTimeout()
 }
 
 /**
@@ -132,10 +131,11 @@ class DevicesViewModel(
  */
 private fun Flow<DevicesListScreenState>.emptyAfterTimeout(): Flow<DevicesListScreenState> =
     channelFlow {
-        val emptyFallback = launch {
-            delay(EMPTY_LIST_TIMEOUT_MILLIS)
-            send(Success(emptyList()))
-        }
+        val emptyFallback =
+            launch {
+                delay(EMPTY_LIST_TIMEOUT_MILLIS)
+                send(Success(emptyList()))
+            }
         collect { state ->
             emptyFallback.cancel()
             send(state)

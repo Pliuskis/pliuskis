@@ -12,36 +12,44 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story1CareCardSizesTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    private data class SafetyTexts(val headline: String, val action: String)
+    private data class SafetyTexts(
+        val headline: String,
+        val action: String,
+    )
 
     private val reach = "Keep it out of their reach."
 
-    private val safetyCards = listOf(
-        Triple("MONSTERA", Story1CareCardFixtures.monstera, SafetyTexts("Toxic to cats and dogs", reach)),
-        Triple(
-            "MINI",
-            Story1CareCardFixtures.mini,
-            SafetyTexts("Unknown, treat as toxic", "Not known for cats, dogs and children. $reach")
-        ),
-        Triple(
-            "CALATHEA",
-            Story1CareCardFixtures.calathea,
-            SafetyTexts("Safe for cats and dogs", "Not known for children, keep it out of their reach.")
-        ),
-        Triple("LONG", Story1CareCardFixtures.long, SafetyTexts("Toxic to cats, dogs and children", reach)),
-    )
+    private val safetyCards =
+        listOf(
+            Triple("MONSTERA", Story1CareCardFixtures.monstera, SafetyTexts("Toxic to cats and dogs", reach)),
+            Triple(
+                "MINI",
+                Story1CareCardFixtures.mini,
+                SafetyTexts("Unknown, treat as toxic", "Not known for cats, dogs and children. $reach"),
+            ),
+            Triple(
+                "CALATHEA",
+                Story1CareCardFixtures.calathea,
+                SafetyTexts("Safe for cats and dogs", "Not known for children, keep it out of their reach."),
+            ),
+            Triple("LONG", Story1CareCardFixtures.long, SafetyTexts("Toxic to cats, dogs and children", reach)),
+        )
 
-    private fun assertSafetyTileInside(card: Story1TestCard, widthDp: Int, heightDp: Int, fontScale: Float) {
+    private fun assertSafetyTileInside(
+        card: Story1TestCard,
+        widthDp: Int,
+        heightDp: Int,
+        fontScale: Float,
+    ) {
         composeTestRule.showCareCard(card, widthDp = widthDp, heightDp = heightDp, fontScale = fontScale)
         val area = composeTestRule.areaBounds()
         val tile = composeTestRule.tile("Pets and children").fetchSemanticsNode()
         assertTrue(
             "safety tile ${tile.unclippedBounds()} is not wholly visible in $area",
-            tile.isWhollyVisibleIn(area)
+            tile.isWhollyVisibleIn(area),
         )
     }
 
@@ -65,14 +73,18 @@ class Story1CareCardSizesTest {
         assertSafetyTileInside(Story1CareCardFixtures.long, 320, 408, 1f)
     }
 
-    private fun assertSafetyLinesInside(name: String, card: Story1TestCard, texts: SafetyTexts) {
+    private fun assertSafetyLinesInside(
+        name: String,
+        card: Story1TestCard,
+        texts: SafetyTexts,
+    ) {
         composeTestRule.showCareCard(card, widthDp = 360, heightDp = 568, fontScale = 2f)
         val area = composeTestRule.areaBounds()
         listOf("Pets and children", texts.headline, texts.action).forEach { line ->
             val node = composeTestRule.firstText(line).fetchSemanticsNode()
             assertTrue(
                 "$name: '$line' ${node.unclippedBounds()} is not wholly visible in $area",
-                node.isWhollyVisibleIn(area)
+                node.isWhollyVisibleIn(area),
             )
         }
     }
@@ -106,18 +118,19 @@ class Story1CareCardSizesTest {
         val count = composeTestRule.unmergedTexts().fetchSemanticsNodes().size
         assertTrue("expected the card to show texts", count >= 8)
         val area = composeTestRule.areaBounds()
-        val incomplete = (0 until count).mapNotNull { index ->
-            val interaction = composeTestRule.unmergedTexts()[index]
-            interaction.performScrollTo()
-            val node = interaction.fetchSemanticsNode()
-            val layout = checkNotNull(node.textLayout()) { "text node $index has no text layout" }
-            val text = layout.layoutInput.text.text
-            when {
-                layout.isCutOff() -> "'$text' is shortened or clipped"
-                !node.isWhollyVisibleIn(area) -> "'$text' ${node.unclippedBounds()} can't be scrolled into $area"
-                else -> null
+        val incomplete =
+            (0 until count).mapNotNull { index ->
+                val interaction = composeTestRule.unmergedTexts()[index]
+                interaction.performScrollTo()
+                val node = interaction.fetchSemanticsNode()
+                val layout = checkNotNull(node.textLayout()) { "text node $index has no text layout" }
+                val text = layout.layoutInput.text.text
+                when {
+                    layout.isCutOff() -> "'$text' is shortened or clipped"
+                    !node.isWhollyVisibleIn(area) -> "'$text' ${node.unclippedBounds()} can't be scrolled into $area"
+                    else -> null
+                }
             }
-        }
         assertEquals(emptyList<String>(), incomplete)
     }
 

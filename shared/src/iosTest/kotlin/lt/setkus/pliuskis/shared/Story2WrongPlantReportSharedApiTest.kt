@@ -34,30 +34,36 @@ import org.koin.dsl.module
 import platform.Foundation.NSData
 import kotlin.time.Duration.Companion.seconds
 
-private val reportSettings = MqttSettings(
-    clientId = "story2wrongplantreport",
-    host = "localhost",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val reportSettings =
+    MqttSettings(
+        clientId = "story2wrongplantreport",
+        host = "localhost",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 private val REPORT_PHOTO_ONE = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1)
 private val REPORT_PHOTO_TWO = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 2)
 
-private val REPORT_MONSTERA = ScanCandidate(
-    speciesId = "monstera-deliciosa",
-    latinName = "Monstera deliciosa",
-    commonName = "Monstera",
-    otherCommonNames = emptyList(),
-    score = 0.90,
-    gardenPlant = false,
-    referencePhotos = listOf("https://example.invalid/m1.jpg"),
-)
+private val REPORT_MONSTERA =
+    ScanCandidate(
+        speciesId = "monstera-deliciosa",
+        latinName = "Monstera deliciosa",
+        commonName = "Monstera",
+        otherCommonNames = emptyList(),
+        score = 0.90,
+        gardenPlant = false,
+        referencePhotos = listOf("https://example.invalid/m1.jpg"),
+    )
 
 private class ReportNoBrokerTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         listener?.onDisconnected()
     }
 
@@ -67,7 +73,10 @@ private class ReportNoBrokerTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 private class OnlineConnectivity : ScanConnectivity {
@@ -75,7 +84,10 @@ private class OnlineConnectivity : ScanConnectivity {
 }
 
 private class ConfidentRepository : ScanRepository {
-    override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult {
+    override suspend fun identify(
+        photos: List<ByteArray>,
+        onPhotosSent: () -> Unit,
+    ): ScanResult {
         onPhotosSent()
         return ScanResult.Identified(
             scanId = "scan-confident",
@@ -97,10 +109,11 @@ private class RecordingReportSender : WrongPlantReportSender {
 private class ReportSharedHarness {
     private val store = ViewModelStore()
 
-    fun scanViewModel(): ScanViewModel = ViewModelProvider.create(
-        store,
-        viewModelFactory { addInitializer(ScanViewModel::class) { createScanViewModel() } },
-    )[ScanViewModel::class]
+    fun scanViewModel(): ScanViewModel =
+        ViewModelProvider.create(
+            store,
+            viewModelFactory { addInitializer(ScanViewModel::class) { createScanViewModel() } },
+        )[ScanViewModel::class]
 
     fun clear() = store.clear()
 }
@@ -136,28 +149,31 @@ private fun runWithSharedReport(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story2WrongPlantReportSharedApiTest : FunSpec({
-    test("testStory2_swiftApiExposesTheReportStateAndSetKeepPhotosAndSendReachTheSender") {
-        val sender = RecordingReportSender()
-        runWithSharedReport(sender) { harness ->
-            val viewModel = harness.scanViewModel()
-            viewModel.scan(listOf(REPORT_PHOTO_ONE, REPORT_PHOTO_TWO))
-            testScheduler.advanceUntilIdle()
-            viewModel.state.value.shouldBeInstanceOf<ScanState.Identified>().scanId shouldBe "scan-confident"
-            viewModel.wrongPlantReport.value.keepPhotos shouldBe false
-            viewModel.wrongPlantReport.value.report.name shouldBe "IDLE"
+class Story2WrongPlantReportSharedApiTest :
+    FunSpec({
+        test("testStory2_swiftApiExposesTheReportStateAndSetKeepPhotosAndSendReachTheSender") {
+            val sender = RecordingReportSender()
+            runWithSharedReport(sender) { harness ->
+                val viewModel = harness.scanViewModel()
+                viewModel.scan(listOf(REPORT_PHOTO_ONE, REPORT_PHOTO_TWO))
+                testScheduler.advanceUntilIdle()
+                viewModel.state.value
+                    .shouldBeInstanceOf<ScanState.Identified>()
+                    .scanId shouldBe "scan-confident"
+                viewModel.wrongPlantReport.value.keepPhotos shouldBe false
+                viewModel.wrongPlantReport.value.report.name shouldBe "IDLE"
 
-            viewModel.setKeepPhotos(true)
-            viewModel.sendWrongPlantReport()
-            testScheduler.advanceUntilIdle()
+                viewModel.setKeepPhotos(true)
+                viewModel.sendWrongPlantReport()
+                testScheduler.advanceUntilIdle()
 
-            viewModel.wrongPlantReport.value.report.name shouldBe "SENT"
-            viewModel.wrongPlantReport.value.keepPhotos shouldBe true
-            sender.reports.size shouldBe 1
-            val report = sender.reports.single()
-            report.scanId shouldBe "scan-confident"
-            report.keepPhotos shouldBe true
-            report.photos.map { it.toList() } shouldBe listOf(REPORT_PHOTO_ONE.toList(), REPORT_PHOTO_TWO.toList())
+                viewModel.wrongPlantReport.value.report.name shouldBe "SENT"
+                viewModel.wrongPlantReport.value.keepPhotos shouldBe true
+                sender.reports.size shouldBe 1
+                val report = sender.reports.single()
+                report.scanId shouldBe "scan-confident"
+                report.keepPhotos shouldBe true
+                report.photos.map { it.toList() } shouldBe listOf(REPORT_PHOTO_ONE.toList(), REPORT_PHOTO_TWO.toList())
+            }
         }
-    }
-})
+    })

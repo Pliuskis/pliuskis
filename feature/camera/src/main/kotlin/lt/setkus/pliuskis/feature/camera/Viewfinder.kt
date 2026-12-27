@@ -66,24 +66,26 @@ internal fun Viewfinder(
             preview()
         } else {
             CameraOff(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
             )
         }
         GuideFrame(guide = state.guide, modifier = Modifier.matchParentSize())
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(TopEdges))
-                .padding(Spacing.xs),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(TopEdges))
+                    .padding(Spacing.xs),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 OverlayIconButton(
                     icon = Icons.Rounded.Close,
                     label = stringResource(R.string.camera_close),
-                    onClick = onClose
+                    onClick = onClose,
                 )
                 if (showFlash) {
                     FlashButton(flash = state.flash, onToggleFlash = onToggleFlash)
@@ -103,38 +105,41 @@ private fun CameraOff(modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier.padding(horizontal = CameraOffMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             Icon(
                 imageVector = PliuskisIcons.CameraOff,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(CameraOffIconSize)
+                modifier = Modifier.size(CameraOffIconSize),
             )
             Text(
                 text = stringResource(R.string.camera_off_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 text = stringResource(R.string.camera_off_message),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
         }
     }
 }
 
 @Composable
-private fun FlashButton(flash: FlashMode, onToggleFlash: () -> Unit) {
+private fun FlashButton(
+    flash: FlashMode,
+    onToggleFlash: () -> Unit,
+) {
     val on = flash == FlashMode.ON
     OverlayIconButton(
         icon = if (on) CameraIcons.FlashOn else CameraIcons.FlashOff,
         label = stringResource(if (on) R.string.camera_flash_on else R.string.camera_flash_off),
-        onClick = onToggleFlash
+        onClick = onToggleFlash,
     )
 }
 
@@ -150,12 +155,13 @@ internal fun OverlayIconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.size(Spacing.minTouchTarget),
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = OverlayColor,
-            contentColor = Color.White,
-            disabledContainerColor = OverlayColor,
-            disabledContentColor = Color.White.copy(alpha = DISABLED_ALPHA)
-        )
+        colors =
+            IconButtonDefaults.filledIconButtonColors(
+                containerColor = OverlayColor,
+                contentColor = Color.White,
+                disabledContainerColor = OverlayColor,
+                disabledContentColor = Color.White.copy(alpha = DISABLED_ALPHA),
+            ),
     ) {
         Icon(imageVector = icon, contentDescription = label)
     }
@@ -164,56 +170,67 @@ internal fun OverlayIconButton(
 @Composable
 private fun HintPill(guide: GuideMode) {
     Text(
-        text = stringResource(
-            if (guide == GuideMode.LEAF) R.string.camera_hint_leaf else R.string.camera_hint_whole_plant
-        ),
+        text =
+            stringResource(
+                if (guide == GuideMode.LEAF) R.string.camera_hint_leaf else R.string.camera_hint_whole_plant,
+            ),
         style = MaterialTheme.typography.bodyMedium,
         color = Color.White,
         textAlign = TextAlign.Center,
-        modifier = Modifier
-            .padding(top = Spacing.xs)
-            .background(OverlayColor, CircleShape)
-            .padding(horizontal = Spacing.sm, vertical = Spacing.xxs + 2.dp)
+        modifier =
+            Modifier
+                .padding(top = Spacing.xs)
+                .background(OverlayColor, CircleShape)
+                .padding(horizontal = Spacing.sm, vertical = Spacing.xxs + 2.dp),
     )
 }
 
 @Composable
-private fun GuideSwitch(guide: GuideMode, onSelectGuide: (GuideMode) -> Unit) {
+private fun GuideSwitch(
+    guide: GuideMode,
+    onSelectGuide: (GuideMode) -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .background(OverlayColor, CircleShape)
-            .padding(Spacing.xxs)
-            .selectableGroup()
+        modifier =
+            Modifier
+                .background(OverlayColor, CircleShape)
+                .padding(Spacing.xxs)
+                .selectableGroup(),
     ) {
         GuideOption(
             label = stringResource(R.string.camera_guide_whole_plant),
             selected = guide == GuideMode.WHOLE_PLANT,
-            onClick = { onSelectGuide(GuideMode.WHOLE_PLANT) }
+            onClick = { onSelectGuide(GuideMode.WHOLE_PLANT) },
         )
         GuideOption(
             label = stringResource(R.string.camera_guide_leaf),
             selected = guide == GuideMode.LEAF,
-            onClick = { onSelectGuide(GuideMode.LEAF) }
+            onClick = { onSelectGuide(GuideMode.LEAF) },
         )
     }
 }
 
 @Composable
-private fun GuideOption(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun GuideOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     Box(
-        modifier = Modifier
-            .heightIn(min = GuideOptionHeight)
-            .clip(CircleShape)
-            .background(if (selected) Color.White else Color.Transparent)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = Spacing.md),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .heightIn(min = GuideOptionHeight)
+                .clip(CircleShape)
+                .background(if (selected) Color.White else Color.Transparent)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = Spacing.md),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.Black else Color.White
+            color = if (selected) Color.Black else Color.White,
         )
     }
 }

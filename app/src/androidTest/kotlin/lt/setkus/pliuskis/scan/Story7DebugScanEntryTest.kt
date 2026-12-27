@@ -27,7 +27,6 @@ private const val TIMEOUT_MILLIS = 5_000L
 
 @RunWith(AndroidJUnit4::class)
 class Story7DebugScanEntryTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 
@@ -41,7 +40,7 @@ class Story7DebugScanEntryTest {
             module {
                 single<Authenticator> { authenticator }
                 single<TokenStore> { tokenStore }
-            }
+            },
         )
     }
 

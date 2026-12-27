@@ -34,7 +34,10 @@ internal enum class DeletionCall {
 }
 
 /** One call to the revoke port: the fresh Apple code and the Cognito access token that authorises the call. */
-internal data class AppleRevokeRequest(val authorizationCode: String, val accessToken: String)
+internal data class AppleRevokeRequest(
+    val authorizationCode: String,
+    val accessToken: String,
+)
 
 /** The Apple port: asks the user to confirm with Apple again and returns a fresh authorization code. */
 internal class FakeAppleAuthorization(
@@ -54,7 +57,10 @@ internal class FakeAppleTokenRevoker(
 ) : AppleTokenRevoker {
     val requests = mutableListOf<AppleRevokeRequest>()
 
-    override suspend fun revoke(authorizationCode: String, accessToken: String) {
+    override suspend fun revoke(
+        authorizationCode: String,
+        accessToken: String,
+    ) {
         val request = AppleRevokeRequest(authorizationCode, accessToken)
         calls += DeletionCall.APPLE_REVOKE
         requests += request
@@ -71,7 +77,10 @@ internal class FakeAppleTokenRevoker(
  * This is the only place the STORY-5 tests say how the session knows its provider: if the Developer keeps the provider
  * some other way (stored next to the tokens, say), change this function, not the assertions.
  */
-internal fun sessionTokens(provider: AuthProvider, generation: String): AuthTokens =
+internal fun sessionTokens(
+    provider: AuthProvider,
+    generation: String,
+): AuthTokens =
     AuthTokens(
         idToken = cognitoIdToken(provider),
         accessToken = "$generation-access-token",
@@ -80,14 +89,16 @@ internal fun sessionTokens(provider: AuthProvider, generation: String): AuthToke
 
 @OptIn(ExperimentalEncodingApi::class)
 private fun cognitoIdToken(provider: AuthProvider): String {
-    val providerName = when (provider) {
-        AuthProvider.GOOGLE -> "Google"
-        AuthProvider.APPLE -> "SignInWithApple"
-    }
+    val providerName =
+        when (provider) {
+            AuthProvider.GOOGLE -> "Google"
+            AuthProvider.APPLE -> "SignInWithApple"
+        }
     val header = """{"alg":"RS256","kid":"test-key"}"""
-    val payload = """{"sub":"test-user","cognito:username":"${providerName.lowercase()}_test-user",""" +
-        """"identities":[{"userId":"test-user","providerName":"$providerName","providerType":"$providerName",""" +
-        """"primary":"true"}],"token_use":"id"}"""
+    val payload =
+        """{"sub":"test-user","cognito:username":"${providerName.lowercase()}_test-user",""" +
+            """"identities":[{"userId":"test-user","providerName":"$providerName","providerType":"$providerName",""" +
+            """"primary":"true"}],"token_use":"id"}"""
     val base64Url = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
     return listOf(header, payload).joinToString(".") { base64Url.encode(it.encodeToByteArray()) } + ".test-signature"
 }
@@ -111,37 +122,40 @@ internal class AccountDeletionHarness(
 ) {
     val calls = mutableListOf<DeletionCall>()
     val tokenStore = InMemoryTokenStore(sessionTokens(provider, STORED))
-    val authenticator = FakeAuthenticator(
-        onRefresh = { sessionTokens(provider, REFRESHED) },
-        onRevoke = { calls += DeletionCall.COGNITO_REVOKE },
-        onDeleteUser = { accessToken ->
-            calls += DeletionCall.COGNITO_DELETE_USER
-            onDeleteUser(accessToken)
-        },
-    )
+    val authenticator =
+        FakeAuthenticator(
+            onRefresh = { sessionTokens(provider, REFRESHED) },
+            onRevoke = { calls += DeletionCall.COGNITO_REVOKE },
+            onDeleteUser = { accessToken ->
+                calls += DeletionCall.COGNITO_DELETE_USER
+                onDeleteUser(accessToken)
+            },
+        )
     val appleAuthorization = FakeAppleAuthorization(calls, onAuthorizationCode)
     val appleTokenRevoker = FakeAppleTokenRevoker(calls, onAppleRevoke)
 
     private val store = ViewModelStore()
 
-    fun sessionViewModel(): SessionViewModel = ViewModelProvider.create(
-        store,
-        viewModelFactory {
-            addInitializer(SessionViewModel::class) {
-                SessionViewModel(
-                    restoreSession = RestoreSessionUseCase(authenticator, tokenStore),
-                    observeSession = ObserveSessionUseCase(tokenStore),
-                    signOut = SignOutUseCase(authenticator, tokenStore),
-                    deleteAccount = DeleteAccountUseCase(
-                        authenticator = authenticator,
-                        tokenStore = tokenStore,
-                        appleAuthorization = appleAuthorization,
-                        appleTokenRevoker = appleTokenRevoker,
-                    ),
-                )
-            }
-        },
-    )[SessionViewModel::class]
+    fun sessionViewModel(): SessionViewModel =
+        ViewModelProvider.create(
+            store,
+            viewModelFactory {
+                addInitializer(SessionViewModel::class) {
+                    SessionViewModel(
+                        restoreSession = RestoreSessionUseCase(authenticator, tokenStore),
+                        observeSession = ObserveSessionUseCase(tokenStore),
+                        signOut = SignOutUseCase(authenticator, tokenStore),
+                        deleteAccount =
+                            DeleteAccountUseCase(
+                                authenticator = authenticator,
+                                tokenStore = tokenStore,
+                                appleAuthorization = appleAuthorization,
+                                appleTokenRevoker = appleTokenRevoker,
+                            ),
+                    )
+                }
+            },
+        )[SessionViewModel::class]
 
     fun clear() = store.clear()
 }

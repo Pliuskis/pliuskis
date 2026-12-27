@@ -7,7 +7,8 @@ class ScanApiSettings(
     val userPoolId: String,
 ) {
     val isComplete: Boolean
-        get() = listOf(apiUrl, region, identityPoolId).none(String::isBlank) &&
-            identityPoolId.contains(':') &&
-            apiUrl.startsWith("https://")
+        get() =
+            listOf(apiUrl, region, identityPoolId).none(String::isBlank) &&
+                identityPoolId.contains(':') &&
+                apiUrl.startsWith("https://")
 }

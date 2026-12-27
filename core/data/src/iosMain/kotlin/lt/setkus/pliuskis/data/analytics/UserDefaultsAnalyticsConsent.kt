@@ -21,7 +21,8 @@ class UserDefaultsAnalyticsConsent(
         state.value = answer
     }
 
-    private fun read(): ConsentAnswer = ConsentAnswer.entries
-        .firstOrNull { it.name == defaults.stringForKey(CONSENT_KEY) }
-        ?: ConsentAnswer.UNKNOWN
+    private fun read(): ConsentAnswer =
+        ConsentAnswer.entries
+            .firstOrNull { it.name == defaults.stringForKey(CONSENT_KEY) }
+            ?: ConsentAnswer.UNKNOWN
 }

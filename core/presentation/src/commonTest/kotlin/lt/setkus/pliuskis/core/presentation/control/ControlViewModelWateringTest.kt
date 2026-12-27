@@ -50,7 +50,9 @@ private class GatedWaterCommand : CommandExecutable<String> {
 }
 
 /** Connect results the test hands out in order; counts the attempts. */
-private class ScriptedConnect(private vararg val results: Either<Throwable, String>) {
+private class ScriptedConnect(
+    private vararg val results: Either<Throwable, String>,
+) {
     var attempts = 0
         private set
 
@@ -59,6 +61,7 @@ private class ScriptedConnect(private vararg val results: Either<Throwable, Stri
 
 private class Requests : SystemStateRequestable {
     val devices = mutableListOf<String>()
+
     override suspend fun requestSystemState(deviceId: String) {
         devices += deviceId
     }
@@ -70,27 +73,31 @@ private fun controlViewModel(
     connect: ScriptedConnect = ScriptedConnect("CONNECTED".right()),
     requests: Requests = Requests(),
 ): ControlViewModel {
-    val factory = viewModelFactory {
-        initializer {
-            ControlViewModel(
-                deviceId = DEVICE_ID,
-                connect = { connect() },
-                systemStatusUseCase = RequestSystemStateUseCase(requests),
-                getSystemStatusUseUseCase = GetSystemStatusUseUseCase(
-                    object : SystemStateSubscribable {
-                        override fun subscribeState(deviceId: String): Flow<String> = flow { awaitCancellation() }
-                    }
-                ),
-                executeCommandUseCase = ExecuteWaterCommandUseCase(water),
-                observeReconnects = ObserveReconnectsUseCase(
-                    object : Reconnectable {
-                        override fun reconnects(): Flow<Unit> = emptyFlow()
-                    }
-                ),
-                mapper = DeviceStatusMapper(),
-            )
+    val factory =
+        viewModelFactory {
+            initializer {
+                ControlViewModel(
+                    deviceId = DEVICE_ID,
+                    connect = { connect() },
+                    systemStatusUseCase = RequestSystemStateUseCase(requests),
+                    getSystemStatusUseUseCase =
+                        GetSystemStatusUseUseCase(
+                            object : SystemStateSubscribable {
+                                override fun subscribeState(deviceId: String): Flow<String> =
+                                    flow { awaitCancellation() }
+                            },
+                        ),
+                    executeCommandUseCase = ExecuteWaterCommandUseCase(water),
+                    observeReconnects =
+                        ObserveReconnectsUseCase(
+                            object : Reconnectable {
+                                override fun reconnects(): Flow<Unit> = emptyFlow()
+                            },
+                        ),
+                    mapper = DeviceStatusMapper(),
+                )
+            }
         }
-    }
     return ViewModelProvider.create(store, factory)[ControlViewModel::class]
 }
 
@@ -114,116 +121,117 @@ private fun runViewModelTest(block: suspend TestScope.(ViewModelStore) -> Unit) 
 
 /** The water button's feedback and the control screen's Retry. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ControlViewModelWateringTest : FunSpec({
+class ControlViewModelWateringTest :
+    FunSpec({
 
-    test("GIVEN idle WHEN water is tapped THEN the command is sent and the state is SENDING until it ends") {
-        runViewModelTest { store ->
-            val water = GatedWaterCommand()
-            val target = controlViewModel(store, water)
-            target.wateringState.value shouldBe WateringState.IDLE
+        test("GIVEN idle WHEN water is tapped THEN the command is sent and the state is SENDING until it ends") {
+            runViewModelTest { store ->
+                val water = GatedWaterCommand()
+                val target = controlViewModel(store, water)
+                target.wateringState.value shouldBe WateringState.IDLE
 
-            target.waterPlant()
-            runCurrent()
+                target.waterPlant()
+                runCurrent()
 
-            target.wateringState.value shouldBe WateringState.SENDING
-            water.calls shouldBe 1
-        }
-    }
-
-    test("GIVEN the command is sent WHEN it succeeds THEN STARTED, and IDLE again after the confirmation") {
-        runViewModelTest { store ->
-            val water = GatedWaterCommand()
-            val target = controlViewModel(store, water)
-
-            target.waterPlant()
-            water.outcome.complete(Unit)
-            runCurrent()
-            target.wateringState.value shouldBe WateringState.STARTED
-
-            advanceTimeBy(CONFIRMATION_MILLIS + 1)
-            target.wateringState.value shouldBe WateringState.IDLE
-        }
-    }
-
-    test("GIVEN the command is sent WHEN it fails THEN FAILED, and it stays there") {
-        runViewModelTest { store ->
-            val water = GatedWaterCommand()
-            val target = controlViewModel(store, water)
-
-            target.waterPlant()
-            water.outcome.completeExceptionally(IllegalStateException("not connected"))
-            runCurrent()
-            advanceTimeBy(CONFIRMATION_MILLIS * 2)
-
-            target.wateringState.value shouldBe WateringState.FAILED
-        }
-    }
-
-    test("GIVEN a command is still sending WHEN water is tapped again THEN it is not sent twice") {
-        runViewModelTest { store ->
-            val water = GatedWaterCommand()
-            val target = controlViewModel(store, water)
-
-            target.waterPlant()
-            runCurrent()
-            target.waterPlant()
-            runCurrent()
-
-            water.calls shouldBe 1
-        }
-    }
-
-    test("GIVEN a failed command WHEN water is tapped again THEN it is sent again") {
-        runViewModelTest { store ->
-            val water = GatedWaterCommand()
-            val target = controlViewModel(store, water)
-            target.waterPlant()
-            water.outcome.completeExceptionally(IllegalStateException("not connected"))
-            runCurrent()
-
-            water.outcome = CompletableDeferred()
-            target.waterPlant()
-            runCurrent()
-
-            target.wateringState.value shouldBe WateringState.SENDING
-            water.calls shouldBe 2
-        }
-    }
-
-    test("GIVEN the connection failed WHEN retry THEN it connects again and asks for the status") {
-        runViewModelTest { store ->
-            val connect = ScriptedConnect(IllegalStateException("offline").left(), "CONNECTED".right())
-            val requests = Requests()
-            val target = controlViewModel(store, connect = connect, requests = requests)
-
-            target.controlUiState.test {
-                awaitItem() shouldBe ControlUiState.Loading
-                awaitItem().shouldBeInstanceOf<ControlUiState.Error>()
-
-                target.retry()
-
-                awaitItem() shouldBe ControlUiState.Loading
-                testScheduler.runCurrent()
-                connect.attempts shouldBe 2
-                requests.devices shouldBe listOf(DEVICE_ID)
-                cancelAndIgnoreRemainingEvents()
+                target.wateringState.value shouldBe WateringState.SENDING
+                water.calls shouldBe 1
             }
         }
-    }
 
-    test("GIVEN the screen is loading WHEN retry THEN nothing reconnects") {
-        runViewModelTest { store ->
-            val connect = ScriptedConnect("CONNECTED".right())
-            val target = controlViewModel(store, connect = connect)
+        test("GIVEN the command is sent WHEN it succeeds THEN STARTED, and IDLE again after the confirmation") {
+            runViewModelTest { store ->
+                val water = GatedWaterCommand()
+                val target = controlViewModel(store, water)
 
-            target.controlUiState.test {
-                awaitItem() shouldBe ControlUiState.Loading
-                target.retry()
-                testScheduler.runCurrent()
+                target.waterPlant()
+                water.outcome.complete(Unit)
+                runCurrent()
+                target.wateringState.value shouldBe WateringState.STARTED
 
-                connect.attempts shouldBe 1
-                cancelAndIgnoreRemainingEvents()
+                advanceTimeBy(CONFIRMATION_MILLIS + 1)
+                target.wateringState.value shouldBe WateringState.IDLE
             }
         }
-    }
-})
+
+        test("GIVEN the command is sent WHEN it fails THEN FAILED, and it stays there") {
+            runViewModelTest { store ->
+                val water = GatedWaterCommand()
+                val target = controlViewModel(store, water)
+
+                target.waterPlant()
+                water.outcome.completeExceptionally(IllegalStateException("not connected"))
+                runCurrent()
+                advanceTimeBy(CONFIRMATION_MILLIS * 2)
+
+                target.wateringState.value shouldBe WateringState.FAILED
+            }
+        }
+
+        test("GIVEN a command is still sending WHEN water is tapped again THEN it is not sent twice") {
+            runViewModelTest { store ->
+                val water = GatedWaterCommand()
+                val target = controlViewModel(store, water)
+
+                target.waterPlant()
+                runCurrent()
+                target.waterPlant()
+                runCurrent()
+
+                water.calls shouldBe 1
+            }
+        }
+
+        test("GIVEN a failed command WHEN water is tapped again THEN it is sent again") {
+            runViewModelTest { store ->
+                val water = GatedWaterCommand()
+                val target = controlViewModel(store, water)
+                target.waterPlant()
+                water.outcome.completeExceptionally(IllegalStateException("not connected"))
+                runCurrent()
+
+                water.outcome = CompletableDeferred()
+                target.waterPlant()
+                runCurrent()
+
+                target.wateringState.value shouldBe WateringState.SENDING
+                water.calls shouldBe 2
+            }
+        }
+
+        test("GIVEN the connection failed WHEN retry THEN it connects again and asks for the status") {
+            runViewModelTest { store ->
+                val connect = ScriptedConnect(IllegalStateException("offline").left(), "CONNECTED".right())
+                val requests = Requests()
+                val target = controlViewModel(store, connect = connect, requests = requests)
+
+                target.controlUiState.test {
+                    awaitItem() shouldBe ControlUiState.Loading
+                    awaitItem().shouldBeInstanceOf<ControlUiState.Error>()
+
+                    target.retry()
+
+                    awaitItem() shouldBe ControlUiState.Loading
+                    testScheduler.runCurrent()
+                    connect.attempts shouldBe 2
+                    requests.devices shouldBe listOf(DEVICE_ID)
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+
+        test("GIVEN the screen is loading WHEN retry THEN nothing reconnects") {
+            runViewModelTest { store ->
+                val connect = ScriptedConnect("CONNECTED".right())
+                val target = controlViewModel(store, connect = connect)
+
+                target.controlUiState.test {
+                    awaitItem() shouldBe ControlUiState.Loading
+                    target.retry()
+                    testScheduler.runCurrent()
+
+                    connect.attempts shouldBe 1
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+    })

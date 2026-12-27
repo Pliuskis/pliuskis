@@ -39,7 +39,11 @@ private val TARGET = CareCardTarget("monstera-deliciosa", "Monstera", "Monstera 
 private class NoCareCardBrokerTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         listener?.onDisconnected()
     }
 
@@ -49,7 +53,10 @@ private class NoCareCardBrokerTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,38 +72,44 @@ private fun runWithShared(block: suspend TestScope.() -> Unit) {
     }
 }
 
-class Story4CareCardSharedApiTest : FunSpec({
-    test("testStory4_theFactoryViewModelGoesFromLoadingToAnErrorWithoutASession") {
-        runWithShared {
-            val store = ViewModelStore()
-            val viewModel = ViewModelProvider.create(
-                store,
-                viewModelFactory { addInitializer(CareCardViewModel::class) { createCareCardViewModel(TARGET) } },
-            )[CareCardViewModel::class]
-            try {
-                viewModel.target shouldBe TARGET
-                viewModel.state.test(timeout = 30.seconds) {
-                    awaitItem() shouldBe CareCardState.Loading
-                    awaitItem().shouldBeInstanceOf<CareCardState.Error>()
-                    cancelAndIgnoreRemainingEvents()
+class Story4CareCardSharedApiTest :
+    FunSpec({
+        test("testStory4_theFactoryViewModelGoesFromLoadingToAnErrorWithoutASession") {
+            runWithShared {
+                val store = ViewModelStore()
+                val viewModel =
+                    ViewModelProvider.create(
+                        store,
+                        viewModelFactory {
+                            addInitializer(
+                                CareCardViewModel::class,
+                            ) { createCareCardViewModel(TARGET) }
+                        },
+                    )[CareCardViewModel::class]
+                try {
+                    viewModel.target shouldBe TARGET
+                    viewModel.state.test(timeout = 30.seconds) {
+                        awaitItem() shouldBe CareCardState.Loading
+                        awaitItem().shouldBeInstanceOf<CareCardState.Error>()
+                        cancelAndIgnoreRemainingEvents()
+                    }
+                } finally {
+                    store.clear()
                 }
-            } finally {
-                store.clear()
             }
         }
-    }
 
-    test("testStory4_removingTheStoredSessionDeletesTheKeptCards") {
-        runWithShared {
-            val files = NSFileManager.defaultManager
-            val session = KoinPlatform.getKoin().get<TokenStore>()
-            val folder = "${applicationSupportPath()}/care-cards"
-            files.createDirectoryAtPath(folder, true, null, null)
-            files.createFileAtPath("$folder/kept.json", null, null) shouldBe true
+        test("testStory4_removingTheStoredSessionDeletesTheKeptCards") {
+            runWithShared {
+                val files = NSFileManager.defaultManager
+                val session = KoinPlatform.getKoin().get<TokenStore>()
+                val folder = "${applicationSupportPath()}/care-cards"
+                files.createDirectoryAtPath(folder, true, null, null)
+                files.createFileAtPath("$folder/kept.json", null, null) shouldBe true
 
-            runCatching { session.clear() }
+                runCatching { session.clear() }
 
-            files.contentsOfDirectoryAtPath(folder, null).orEmpty() shouldBe emptyList<Any?>()
+                files.contentsOfDirectoryAtPath(folder, null).orEmpty() shouldBe emptyList<Any?>()
+            }
         }
-    }
-})
+    })

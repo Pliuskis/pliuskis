@@ -31,7 +31,9 @@ private const val DONT_ALLOW = "Don't allow"
 private const val ACCOUNT = "Account"
 private const val SHARE_USAGE_DATA = "Share usage data"
 
-private class StoredConsent(initial: ConsentAnswer) : AnalyticsConsent {
+private class StoredConsent(
+    initial: ConsentAnswer,
+) : AnalyticsConsent {
     private val state = MutableStateFlow(initial)
 
     override val answer: StateFlow<ConsentAnswer> = state
@@ -43,7 +45,6 @@ private class StoredConsent(initial: ConsentAnswer) : AnalyticsConsent {
 
 @RunWith(AndroidJUnit4::class)
 class Plius120AnalyticsConsentTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 

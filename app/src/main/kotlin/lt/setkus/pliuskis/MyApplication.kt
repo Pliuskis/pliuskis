@@ -34,7 +34,6 @@ import timber.log.Timber.DebugTree
 class MyApplication :
     Application(),
     Configuration.Provider {
-
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
 
@@ -42,26 +41,27 @@ class MyApplication :
         super.onCreate()
         Timber.plant(DebugTree())
 
-        val koin = startKoin {
-            androidLogger()
-            androidContext(this@MyApplication)
-            modules(
-                brokerModule,
-                signInSettingsModule,
-                analyticsSettingsModule,
-                scanSettingsModule,
-                dataModule,
-                androidDataModule,
-                coreModule,
-                mainModule,
-                signInModule,
-                devicesModule,
-                controlModule,
-                cameraModule,
-                scanModule,
-                notificationModule,
-            )
-        }.koin
+        val koin =
+            startKoin {
+                androidLogger()
+                androidContext(this@MyApplication)
+                modules(
+                    brokerModule,
+                    signInSettingsModule,
+                    analyticsSettingsModule,
+                    scanSettingsModule,
+                    dataModule,
+                    androidDataModule,
+                    coreModule,
+                    mainModule,
+                    signInModule,
+                    devicesModule,
+                    controlModule,
+                    cameraModule,
+                    scanModule,
+                    notificationModule,
+                )
+            }.koin
         koin.get<AnalyticsSink>()
         scheduleWaitingScans(koin.get())
         warmUpIntegrity(koin.get())

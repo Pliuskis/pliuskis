@@ -6,7 +6,6 @@ import java.time.ZoneId
 import java.util.Locale
 
 class Story2CheckedAtFormatterTest {
-
     private val checkedAt = story2Millis("2026-12-19T12:00:00Z")
 
     @Test
@@ -79,10 +78,11 @@ class Story2CheckedAtFormatterTest {
 
     @Test
     fun testStory2_monthNameFollowsTheGivenLocale() {
-        val formatter = story2Formatter(
-            nowMillis = story2Millis("2026-12-20T09:00:00Z"),
-            locale = Locale.GERMAN,
-        )
+        val formatter =
+            story2Formatter(
+                nowMillis = story2Millis("2026-12-20T09:00:00Z"),
+                locale = Locale.GERMAN,
+            )
 
         assertEquals("Dez. 19, 12:00", formatter.format(checkedAt))
     }

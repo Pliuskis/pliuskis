@@ -13,7 +13,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story2CareCardSizesTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -21,7 +20,10 @@ class Story2CareCardSizesTest {
 
     private val hydrangea get() = Story1CareCardFixtures.hydrangea
 
-    private fun showLarge(card: Story1TestCard, state: CareCardState) {
+    private fun showLarge(
+        card: Story1TestCard,
+        state: CareCardState,
+    ) {
         composeTestRule.showCareCard(
             card,
             state = state,
@@ -74,14 +76,15 @@ class Story2CareCardSizesTest {
 
     @Test
     fun testStory2_longSourceRowsScrollIntoViewUnclippedAtLargeText() {
-        val longSources = listOf(
-            CareSource(
-                "A very long source title that needs several lines at large text size",
-                "A publisher with a rather long name as well",
-                "https://example.invalid/long-one",
-            ),
-            CareSource("Pt", "Pb", "https://example.invalid/short"),
-        )
+        val longSources =
+            listOf(
+                CareSource(
+                    "A very long source title that needs several lines at large text size",
+                    "A publisher with a rather long name as well",
+                    "https://example.invalid/long-one",
+                ),
+                CareSource("Pt", "Pb", "https://example.invalid/short"),
+            )
         val card = monstera.withSources(longSources)
         showLarge(card, card.stateWith(CardFreshness.CURRENT))
 

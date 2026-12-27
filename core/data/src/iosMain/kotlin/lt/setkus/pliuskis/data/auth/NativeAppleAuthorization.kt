@@ -35,28 +35,29 @@ import kotlin.coroutines.resumeWithException
  * (`iosApp/project.yml`). Closing the sheet is [SignInCancelledException].
  */
 internal class NativeAppleAuthorization : AppleAuthorization {
-
     /** The running request. The controller holds its delegate weakly, so the delegate is kept here while it runs. */
     private var running: AppleIdRequestDelegate? = null
 
-    override suspend fun authorizationCode(): String = withContext(Dispatchers.Main) {
-        suspendCancellableCoroutine { continuation ->
-            val request = ASAuthorizationAppleIDProvider().createRequest()
-            val controller = ASAuthorizationController(authorizationRequests = listOf(request))
-            val delegate = AppleIdRequestDelegate { result ->
-                running = null
-                result.fold(
-                    onSuccess = { code -> continuation.resume(code) },
-                    onFailure = { error -> continuation.resumeWithException(error) },
-                )
+    override suspend fun authorizationCode(): String =
+        withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { continuation ->
+                val request = ASAuthorizationAppleIDProvider().createRequest()
+                val controller = ASAuthorizationController(authorizationRequests = listOf(request))
+                val delegate =
+                    AppleIdRequestDelegate { result ->
+                        running = null
+                        result.fold(
+                            onSuccess = { code -> continuation.resume(code) },
+                            onFailure = { error -> continuation.resumeWithException(error) },
+                        )
+                    }
+                controller.delegate = delegate
+                controller.presentationContextProvider = delegate
+                running = delegate
+                continuation.invokeOnCancellation { dispatch_async(dispatch_get_main_queue()) { controller.cancel() } }
+                controller.performRequests()
             }
-            controller.delegate = delegate
-            controller.presentationContextProvider = delegate
-            running = delegate
-            continuation.invokeOnCancellation { dispatch_async(dispatch_get_main_queue()) { controller.cancel() } }
-            controller.performRequests()
         }
-    }
 }
 
 /** Answers the Apple ID request once: the authorization code, [SignInCancelledException], or a failure. */
@@ -65,7 +66,6 @@ private class AppleIdRequestDelegate(
 ) : NSObject(),
     ASAuthorizationControllerDelegateProtocol,
     ASAuthorizationControllerPresentationContextProvidingProtocol {
-
     override fun authorizationController(
         controller: ASAuthorizationController,
         didCompleteWithAuthorization: ASAuthorization,
@@ -77,19 +77,22 @@ private class AppleIdRequestDelegate(
                 Result.success(code)
             } else {
                 Result.failure(IllegalStateException("Apple returned no authorization code"))
-            }
+            },
         )
     }
 
-    override fun authorizationController(controller: ASAuthorizationController, didCompleteWithError: NSError) {
+    override fun authorizationController(
+        controller: ASAuthorizationController,
+        didCompleteWithError: NSError,
+    ) {
         onResult(
             Result.failure(
                 if (didCompleteWithError.code == ASAuthorizationErrorCanceled) {
                     SignInCancelledException()
                 } else {
                     IllegalStateException("The Apple ID request failed (code ${didCompleteWithError.code})")
-                }
-            )
+                },
+            ),
         )
     }
 

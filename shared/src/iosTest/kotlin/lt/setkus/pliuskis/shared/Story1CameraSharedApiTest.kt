@@ -31,17 +31,22 @@ import org.koin.core.context.stopKoin
 import platform.Foundation.NSData
 import platform.Foundation.create
 
-private val cameraSettings = MqttSettings(
-    clientId = "story1camera",
-    host = "localhost",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val cameraSettings =
+    MqttSettings(
+        clientId = "story1camera",
+        host = "localhost",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 private class CameraNoBrokerTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         listener?.onDisconnected()
     }
 
@@ -51,7 +56,10 @@ private class CameraNoBrokerTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -82,16 +90,19 @@ private class SharedCamera(
     }
 }
 
-private class SharedCameraHarness(private val scope: TestScope) {
+private class SharedCameraHarness(
+    private val scope: TestScope,
+) {
     private val store = ViewModelStore()
     private var created = 0
 
     fun keep(create: () -> CameraViewModel): SharedCamera {
         created += 1
-        val viewModel = ViewModelProvider.create(
-            store,
-            viewModelFactory { addInitializer(CameraViewModel::class) { create() } },
-        )["sharedCamera$created", CameraViewModel::class]
+        val viewModel =
+            ViewModelProvider.create(
+                store,
+                viewModelFactory { addInitializer(CameraViewModel::class) { create() } },
+            )["sharedCamera$created", CameraViewModel::class]
         return SharedCamera(viewModel, scope)
     }
 
@@ -119,40 +130,41 @@ private fun runWithSharedCamera(block: suspend TestScope.(SharedCameraHarness) -
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story1CameraSharedApiTest : FunSpec({
+class Story1CameraSharedApiTest :
+    FunSpec({
 
-    test("testStory1_cameraViewModelFromFactoryStartsWithWholePlantGuideAndNoPhotos") {
-        runWithSharedCamera { harness ->
-            val camera = harness.keep { createCameraViewModel() }
+        test("testStory1_cameraViewModelFromFactoryStartsWithWholePlantGuideAndNoPhotos") {
+            runWithSharedCamera { harness ->
+                val camera = harness.keep { createCameraViewModel() }
 
-            camera.state.guide shouldBe GuideMode.WHOLE_PLANT
-            camera.state.photos.shouldBeEmpty()
+                camera.state.guide shouldBe GuideMode.WHOLE_PLANT
+                camera.state.photos.shouldBeEmpty()
+            }
         }
-    }
 
-    test("testStory1_cameraViewModelFromFactoryWithStartingPhotoHoldsThoseBytes") {
-        runWithSharedCamera { harness ->
-            val startingPhoto = byteArrayOf(0x01, 0x02, 0x03)
+        test("testStory1_cameraViewModelFromFactoryWithStartingPhotoHoldsThoseBytes") {
+            runWithSharedCamera { harness ->
+                val startingPhoto = byteArrayOf(0x01, 0x02, 0x03)
 
-            val camera = harness.keep { createCameraViewModel(startingPhoto = startingPhoto) }
+                val camera = harness.keep { createCameraViewModel(startingPhoto = startingPhoto) }
 
-            camera.state.photos.map { it.toList() } shouldContainExactly listOf(listOf<Byte>(0x01, 0x02, 0x03))
+                camera.state.photos.map { it.toList() } shouldContainExactly listOf(listOf<Byte>(0x01, 0x02, 0x03))
+            }
         }
-    }
 
-    test("testStory1_swiftDataPhotoAndTwoFailedOutcomesThroughSharedShowTips") {
-        runWithSharedCamera { harness ->
-            val camera = harness.keep { createCameraViewModel() }
-            val photo = byteArrayOf(0x11, 0x22, 0x33, 0x44)
+        test("testStory1_swiftDataPhotoAndTwoFailedOutcomesThroughSharedShowTips") {
+            runWithSharedCamera { harness ->
+                val camera = harness.keep { createCameraViewModel() }
+                val photo = byteArrayOf(0x11, 0x22, 0x33, 0x44)
 
-            camera.addPhoto(toByteArray(data = swiftStyleData(photo)))
+                camera.addPhoto(toByteArray(data = swiftStyleData(photo)))
 
-            camera.state.photos.map { it.toList() } shouldContainExactly listOf(photo.toList())
+                camera.state.photos.map { it.toList() } shouldContainExactly listOf(photo.toList())
 
-            scanAttempts().record(ScanAttemptOutcome.NO_PLANT_FOUND)
-            scanAttempts().record(ScanAttemptOutcome.FAILED)
+                scanAttempts().record(ScanAttemptOutcome.NO_PLANT_FOUND)
+                scanAttempts().record(ScanAttemptOutcome.FAILED)
 
-            camera.state.tipsVisible shouldBe true
+                camera.state.tipsVisible shouldBe true
+            }
         }
-    }
-})
+    })

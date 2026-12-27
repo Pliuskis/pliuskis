@@ -15,34 +15,39 @@ import lt.setkus.pliuskis.core.scan.ScanReadyAnnouncer
 private const val CHANNEL_ID = "scan_results"
 private const val NOTIFICATION_ID = 1
 
-class ScanReadyNotifications(private val context: Context) : ScanReadyAnnouncer {
+class ScanReadyNotifications(
+    private val context: Context,
+) : ScanReadyAnnouncer {
     private val manager = NotificationManagerCompat.from(context)
 
     override fun announce(scanId: String) {
         manager.createNotificationChannel(
-            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            NotificationChannelCompat
+                .Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName(context.getString(R.string.scan_results_channel))
-                .build()
+                .build(),
         )
-        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+        val granted =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
         if (granted || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             manager.notify(scanId, NOTIFICATION_ID, notification(scanId))
         }
     }
 
-    private fun notification(scanId: String) = NotificationCompat.Builder(context, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_notification_scan)
-        .setContentTitle(context.getString(R.string.scan_ready_title))
-        .setContentText(context.getString(R.string.scan_ready_text))
-        .setContentIntent(
-            PendingIntent.getActivity(
-                context,
-                scanId.hashCode(),
-                readyScanIntent(context, scanId),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-        )
-        .setAutoCancel(true)
-        .build()
+    private fun notification(scanId: String) =
+        NotificationCompat
+            .Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_scan)
+            .setContentTitle(context.getString(R.string.scan_ready_title))
+            .setContentText(context.getString(R.string.scan_ready_text))
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    scanId.hashCode(),
+                    readyScanIntent(context, scanId),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            ).setAutoCancel(true)
+            .build()
 }

@@ -4,7 +4,6 @@ import lt.setkus.pliuskis.libs
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
-import org.gradle.api.tasks.SourceTask
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
@@ -38,11 +37,6 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                 group = LifecycleBasePlugin.VERIFICATION_GROUP
                 description = "Runs the commonTest tests on the Android host, like `test` in an Android module."
                 dependsOn(HOST_TEST_TASK)
-            }
-
-            val buildDir = layout.buildDirectory.get().asFile
-            tasks.withType<SourceTask>().matching { it.name.startsWith(KTLINT_TASK_PREFIX) }.configureEach {
-                exclude { it.file.startsWith(buildDir) }
             }
 
             extensions.configure<DetektExtension> {
@@ -82,7 +76,6 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
 
     private companion object {
         const val NAMESPACE_ROOT = "lt.setkus.pliuskis"
-        const val KTLINT_TASK_PREFIX = "runKtlint"
         const val TEST_TASK = "test"
         const val HOST_TEST_TASK = "testAndroidHostTest"
 

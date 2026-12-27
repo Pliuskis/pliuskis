@@ -45,17 +45,19 @@ internal fun WelcomeScreen(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter
+        modifier =
+            modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = ContentMaxWidth)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.screenMargin, vertical = Spacing.lg)
+            modifier =
+                Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.screenMargin, vertical = Spacing.lg),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Brand(modifier = Modifier.weight(1f))
@@ -68,19 +70,19 @@ internal fun WelcomeScreen(
                 text = stringResource(R.string.welcome_title),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(modifier = Modifier.height(Spacing.xs))
             Text(
                 text = stringResource(R.string.welcome_message),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(Spacing.lg))
             PrimaryAction(
                 text = stringResource(R.string.welcome_scan),
                 onClick = onScanPlant,
-                icon = PliuskisIcons.Camera
+                icon = PliuskisIcons.Camera,
             )
         }
     }
@@ -91,19 +93,19 @@ private fun Brand(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         Icon(
             imageVector = PliuskisIcons.Plant,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(BrandIconSize)
+            modifier = Modifier.size(BrandIconSize),
         )
         Text(
             text = stringResource(R.string.welcome_brand),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -112,18 +114,19 @@ private fun Brand(modifier: Modifier = Modifier) {
 private fun Illustration(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.welcome_illustration)
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = IllustrationMinHeight)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = IllustrationMinHeight)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge)
+                .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = PliuskisIcons.Plant,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(IllustrationIconSize)
+            modifier = Modifier.size(IllustrationIconSize),
         )
     }
 }

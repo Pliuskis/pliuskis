@@ -27,7 +27,10 @@ import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanResult
 import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 
-internal data class SentEvent(val name: String, val params: Map<String, Any>)
+internal data class SentEvent(
+    val name: String,
+    val params: Map<String, Any>,
+)
 
 internal class RecordingSink : AnalyticsTracker {
     val sent = mutableListOf<SentEvent>()
@@ -39,7 +42,9 @@ internal class RecordingSink : AnalyticsTracker {
     fun named(name: String): List<SentEvent> = sent.filter { it.name == name }
 }
 
-internal class FakeAnalyticsConsent(initial: ConsentAnswer) : AnalyticsConsent {
+internal class FakeAnalyticsConsent(
+    initial: ConsentAnswer,
+) : AnalyticsConsent {
     private val state = MutableStateFlow(initial)
 
     override val answer: StateFlow<ConsentAnswer> = state
@@ -122,10 +127,11 @@ internal fun AnalyticsHarness.answering(result: ScanResult): ScanViewModel {
     return viewModel()
 }
 
-internal fun resultWithFirstScore(score: Double): ScanResult = identified(
-    MONSTERA.copy(score = score),
-    MINI_MONSTERA.copy(score = 0.04),
-    SPLIT_LEAF.copy(score = 0.02),
-)
+internal fun resultWithFirstScore(score: Double): ScanResult =
+    identified(
+        MONSTERA.copy(score = score),
+        MINI_MONSTERA.copy(score = 0.04),
+        SPLIT_LEAF.copy(score = 0.02),
+    )
 
 internal fun ScanCandidate.identifiers(): List<String> = listOfNotNull(speciesId, latinName, commonName)

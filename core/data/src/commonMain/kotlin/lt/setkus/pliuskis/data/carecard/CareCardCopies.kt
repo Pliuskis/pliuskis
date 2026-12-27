@@ -15,7 +15,11 @@ import lt.setkus.pliuskis.data.scan.KeptScanFolder
 private const val COPY_SUFFIX = ".json"
 private const val TAG = "CareCardCopies"
 
-internal class CareCardCopy(val card: CareCard, val body: String, val checkedAtMillis: Long)
+internal class CareCardCopy(
+    val card: CareCard,
+    val body: String,
+    val checkedAtMillis: Long,
+)
 
 internal class CareCardCopies(
     private val folder: KeptScanFolder,
@@ -26,15 +30,22 @@ internal class CareCardCopies(
 
     suspend fun clearings(): Int = lock.withLock { clearings }
 
-    suspend fun read(speciesId: String): CareCardCopy? = locked {
-        Either.catch { folder.read(copyName(speciesId))?.let { decode(speciesId, it) } }.getOrNull()
-    }
+    suspend fun read(speciesId: String): CareCardCopy? =
+        locked {
+            Either.catch { folder.read(copyName(speciesId))?.let { decode(speciesId, it) } }.getOrNull()
+        }
 
-    suspend fun keep(speciesId: String, body: String, checkedAtMillis: Long, knownClearings: Int) {
+    suspend fun keep(
+        speciesId: String,
+        body: String,
+        checkedAtMillis: Long,
+        knownClearings: Int,
+    ) {
         val text = careCardJson.encodeToString(CopyJson.serializer(), CopyJson(speciesId, checkedAtMillis, body))
         locked {
             if (knownClearings == clearings) {
-                Either.catch { folder.write(copyName(speciesId), text) }
+                Either
+                    .catch { folder.write(copyName(speciesId), text) }
                     .onLeft { Logger.withTag(TAG).w { "A care card copy could not be written" } }
             }
         }
@@ -49,7 +60,10 @@ internal class CareCardCopies(
 
     private suspend fun <T> locked(block: () -> T): T = lock.withLock { withContext(io) { block() } }
 
-    private fun decode(speciesId: String, text: String): CareCardCopy? {
+    private fun decode(
+        speciesId: String,
+        text: String,
+    ): CareCardCopy? {
         val copy = careCardJson.decodeFromString(CopyJson.serializer(), text)
         val card = decodeCareCard(copy.answer)
         return CareCardCopy(card, copy.answer, copy.checkedAtMillis)
@@ -60,4 +74,8 @@ internal class CareCardCopies(
 }
 
 @Serializable
-private class CopyJson(val speciesId: String, val checkedAtMillis: Long, val answer: String)
+private class CopyJson(
+    val speciesId: String,
+    val checkedAtMillis: Long,
+    val answer: String,
+)

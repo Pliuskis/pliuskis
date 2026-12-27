@@ -15,9 +15,9 @@ import lt.setkus.pliuskis.core.BaseUseCase
 class ObserveSessionUseCase(
     private val tokenStore: TokenStore,
 ) : BaseUseCase<Unit, Boolean> {
-
     override fun invoke(param: Unit): Flow<Either<Throwable, Boolean>> =
-        tokenStore.observe()
+        tokenStore
+            .observe()
             .map<AuthTokens?, Either<Throwable, Boolean>> { tokens -> (tokens != null).right() }
             .catch { error -> emit(error.left()) }
 }

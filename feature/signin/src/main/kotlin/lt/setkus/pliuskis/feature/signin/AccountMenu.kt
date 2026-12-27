@@ -49,7 +49,7 @@ fun AccountMenu(
                     onClick = {
                         expanded = false
                         onMyDevices()
-                    }
+                    },
                 )
             }
             if (consent != null) {
@@ -60,7 +60,7 @@ fun AccountMenu(
                 onClick = {
                     expanded = false
                     onSignOut()
-                }
+                },
             )
             DropdownMenuItem(
                 text = {
@@ -69,7 +69,7 @@ fun AccountMenu(
                 onClick = {
                     expanded = false
                     onDeleteAccount()
-                }
+                },
             )
         }
     }
@@ -80,15 +80,15 @@ private fun ShareUsageDataToggle(consent: AnalyticsConsent) {
     val answer by consent.answer.collectAsState()
     val shared = answer == ConsentAnswer.GRANTED
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .toggleable(
-                value = shared,
-                role = Role.Switch,
-                onValueChange = { consent.set(if (it) ConsentAnswer.GRANTED else ConsentAnswer.DENIED) },
-            )
-            .padding(horizontal = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(
+                    value = shared,
+                    role = Role.Switch,
+                    onValueChange = { consent.set(if (it) ConsentAnswer.GRANTED else ConsentAnswer.DENIED) },
+                ).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

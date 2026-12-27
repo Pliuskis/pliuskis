@@ -44,29 +44,34 @@ private class DeviceCalls {
     val subscribed = mutableListOf<String>()
     val watered = mutableListOf<String>()
 
-    fun connectable() = object : Connectable {
-        override suspend fun connect(): String = "CONNECTED"
-    }
-
-    fun requestable() = object : SystemStateRequestable {
-        override suspend fun requestSystemState(deviceId: String) {
-            requested += deviceId
+    fun connectable() =
+        object : Connectable {
+            override suspend fun connect(): String = "CONNECTED"
         }
-    }
 
-    fun subscribable() = object : SystemStateSubscribable {
-        override fun subscribeState(deviceId: String): Flow<String> = flow {
-            subscribed += deviceId
-            emit(STATUS_PAYLOAD)
-            awaitCancellation()
+    fun requestable() =
+        object : SystemStateRequestable {
+            override suspend fun requestSystemState(deviceId: String) {
+                requested += deviceId
+            }
         }
-    }
 
-    fun waterCommand() = object : CommandExecutable<String> {
-        override suspend fun execute(i: String) {
-            watered += i
+    fun subscribable() =
+        object : SystemStateSubscribable {
+            override fun subscribeState(deviceId: String): Flow<String> =
+                flow {
+                    subscribed += deviceId
+                    emit(STATUS_PAYLOAD)
+                    awaitCancellation()
+                }
         }
-    }
+
+    fun waterCommand() =
+        object : CommandExecutable<String> {
+            override suspend fun execute(i: String) {
+                watered += i
+            }
+        }
 }
 
 /** Creates the ViewModel through a [ViewModelStore] so each test clears it before Main is reset. */
@@ -74,23 +79,25 @@ private class ControlStore {
     private val store = ViewModelStore()
 
     fun controlViewModel(calls: DeviceCalls): ControlViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                ControlViewModel(
-                    deviceId = DEVICE_ID,
-                    connect = { ConnectUseCase(calls.connectable())(Unit).first() },
-                    systemStatusUseCase = RequestSystemStateUseCase(calls.requestable()),
-                    getSystemStatusUseUseCase = GetSystemStatusUseUseCase(calls.subscribable()),
-                    executeCommandUseCase = ExecuteWaterCommandUseCase(calls.waterCommand()),
-                    observeReconnects = ObserveReconnectsUseCase(
-                        object : Reconnectable {
-                            override fun reconnects(): Flow<Unit> = emptyFlow()
-                        }
-                    ),
-                    mapper = DeviceStatusMapper(),
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    ControlViewModel(
+                        deviceId = DEVICE_ID,
+                        connect = { ConnectUseCase(calls.connectable())(Unit).first() },
+                        systemStatusUseCase = RequestSystemStateUseCase(calls.requestable()),
+                        getSystemStatusUseUseCase = GetSystemStatusUseUseCase(calls.subscribable()),
+                        executeCommandUseCase = ExecuteWaterCommandUseCase(calls.waterCommand()),
+                        observeReconnects =
+                            ObserveReconnectsUseCase(
+                                object : Reconnectable {
+                                    override fun reconnects(): Flow<Unit> = emptyFlow()
+                                },
+                            ),
+                        mapper = DeviceStatusMapper(),
+                    )
+                }
             }
-        }
         return ViewModelProvider.create(store, factory)[ControlViewModel::class]
     }
 
@@ -120,50 +127,44 @@ private fun runControlTest(block: suspend TestScope.(ControlStore) -> Unit) {
  * Covers AC42 and, as a commonTest ViewModel test with the kotlinx-coroutines-test Main dispatcher, AC45.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story9ControlViewModelDeviceIdTest : FunSpec({
+class Story9ControlViewModelDeviceIdTest :
+    FunSpec({
 
-    // AC42
-    // GIVEN ControlViewModel constructed with deviceId = "pico-1" and a client that connects
-    // WHEN its state is collected
-    // THEN it requests status for "pico-1", subscribes to "pico-1", and shows that device's status
-    test("testStory9_controlViewModelRequestsAndSubscribesForGivenDeviceId") {
-        runControlTest { store ->
-            val calls = DeviceCalls()
-            val target = store.controlViewModel(calls)
+        test("testStory9_controlViewModelRequestsAndSubscribesForGivenDeviceId") {
+            runControlTest { store ->
+                val calls = DeviceCalls()
+                val target = store.controlViewModel(calls)
 
-            target.controlUiState.test {
-                awaitItem() shouldBe ControlUiState.Loading
-                awaitItem() shouldBe ControlUiState.Success(
-                    DeviceStatus(
-                        humidity = HumidityStatus.THIRSTY,
-                        waterLevel = WaterLevelStatus.ENOUGH,
-                        updatedAt = Instant.fromEpochSeconds(READ_AT_EPOCH_SECONDS),
-                        soilMoisturePercent = 30,
-                        waterLevelPercent = 100,
-                    )
-                )
-                testScheduler.runCurrent()
+                target.controlUiState.test {
+                    awaitItem() shouldBe ControlUiState.Loading
+                    awaitItem() shouldBe
+                        ControlUiState.Success(
+                            DeviceStatus(
+                                humidity = HumidityStatus.THIRSTY,
+                                waterLevel = WaterLevelStatus.ENOUGH,
+                                updatedAt = Instant.fromEpochSeconds(READ_AT_EPOCH_SECONDS),
+                                soilMoisturePercent = 30,
+                                waterLevelPercent = 100,
+                            ),
+                        )
+                    testScheduler.runCurrent()
 
-                calls.requested shouldBe listOf(DEVICE_ID)
-                calls.subscribed shouldBe listOf(DEVICE_ID)
-                cancelAndIgnoreRemainingEvents()
+                    calls.requested shouldBe listOf(DEVICE_ID)
+                    calls.subscribed shouldBe listOf(DEVICE_ID)
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
 
-    // AC42
-    // GIVEN ControlViewModel constructed with deviceId = "pico-1"
-    // WHEN the user waters the plant
-    // THEN the water command goes to "pico-1"
-    test("testStory9_waterPlantSendsCommandToGivenDeviceId") {
-        runControlTest { store ->
-            val calls = DeviceCalls()
-            val target = store.controlViewModel(calls)
+        test("testStory9_waterPlantSendsCommandToGivenDeviceId") {
+            runControlTest { store ->
+                val calls = DeviceCalls()
+                val target = store.controlViewModel(calls)
 
-            target.waterPlant()
-            testScheduler.runCurrent()
+                target.waterPlant()
+                testScheduler.runCurrent()
 
-            calls.watered shouldBe listOf(DEVICE_ID)
+                calls.watered shouldBe listOf(DEVICE_ID)
+            }
         }
-    }
-})
+    })

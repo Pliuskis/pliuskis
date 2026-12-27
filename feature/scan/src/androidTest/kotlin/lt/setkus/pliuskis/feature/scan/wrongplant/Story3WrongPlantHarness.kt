@@ -30,7 +30,6 @@ import lt.setkus.pliuskis.feature.scan.Story7FakeScanRepository
 import lt.setkus.pliuskis.feature.scan.Story7KeptScans
 import lt.setkus.pliuskis.feature.scan.Story7Online
 import lt.setkus.pliuskis.feature.scan.Story7ScanAnswers
-import lt.setkus.pliuskis.feature.scan.Story7ScanFlowHarness
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
@@ -69,10 +68,14 @@ internal object Story3WrongPlantAnswers {
 
     val photos: List<ByteArray> = listOf(firstPhoto, secondPhoto)
 
-    private fun withScanId(result: ScanResult, scanId: String): ScanResult = when (result) {
-        is ScanResult.Identified -> result.copy(scanId = scanId)
-        is ScanResult.NoPlant -> result.copy(scanId = scanId)
-    }
+    private fun withScanId(
+        result: ScanResult,
+        scanId: String,
+    ): ScanResult =
+        when (result) {
+            is ScanResult.Identified -> result.copy(scanId = scanId)
+            is ScanResult.NoPlant -> result.copy(scanId = scanId)
+        }
 
     val confident: ScanResult = withScanId(Story7ScanAnswers.confident, CONFIDENT_SCAN_ID)
 
@@ -83,7 +86,9 @@ internal object Story3WrongPlantAnswers {
     val noPlant: ScanResult = withScanId(Story7ScanAnswers.noPlant, "scan-none")
 }
 
-internal class Story3WrongPlantHarness(private val rule: ScanComposeRule) {
+internal class Story3WrongPlantHarness(
+    private val rule: ScanComposeRule,
+) {
     private val store = ViewModelStore()
 
     val sender = Story3RecordingSender()
@@ -97,21 +102,22 @@ internal class Story3WrongPlantHarness(private val rule: ScanComposeRule) {
     ) {
         val repository = Story7FakeScanRepository(Story7ScanAnswers.answering(result))
         val recordingSender = sender
-        viewModel = ViewModelProvider.create(
-            store,
-            viewModelFactory {
-                addInitializer(ScanViewModel::class) {
-                    newScanViewModel(
-                        identifyPlant = IdentifyPlantUseCase(repository),
-                        scanAttempts = ScanAttempts(),
-                        keptScans = Story7KeptScans(),
-                        connectivity = Story7Online,
-                        clock = ScanClock { 0L },
-                        sendWrongPlantReport = SendWrongPlantReportUseCase(recordingSender),
-                    )
-                }
-            },
-        )[ScanViewModel::class]
+        viewModel =
+            ViewModelProvider.create(
+                store,
+                viewModelFactory {
+                    addInitializer(ScanViewModel::class) {
+                        newScanViewModel(
+                            identifyPlant = IdentifyPlantUseCase(repository),
+                            scanAttempts = ScanAttempts(),
+                            keptScans = Story7KeptScans(),
+                            connectivity = Story7Online,
+                            clock = ScanClock { 0L },
+                            sendWrongPlantReport = SendWrongPlantReportUseCase(recordingSender),
+                        )
+                    }
+                },
+            )[ScanViewModel::class]
         rule.runOnUiThread { viewModel.scan(Story3WrongPlantAnswers.photos) }
         setContent {
             PliuskisTheme(darkTheme = false) {
@@ -142,7 +148,11 @@ internal class Story3WrongPlantHarness(private val rule: ScanComposeRule) {
         texts.forEach { assertTrue("Unexpected text: $it", !isShown(it)) }
     }
 
-    fun openSheet(result: ScanResult, readyText: String, opener: String) {
+    fun openSheet(
+        result: ScanResult,
+        readyText: String,
+        opener: String,
+    ) {
         launch(result)
         waitForText(readyText)
         tap(opener)
@@ -158,17 +168,20 @@ internal class Story3WrongPlantHarness(private val rule: ScanComposeRule) {
     }
 
     private fun click(matcher: SemanticsMatcher) {
-        val inScrollingParent = rule.onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+        val inScrollingParent =
+            rule
+                .onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         val node = rule.onNode(matcher)
         if (inScrollingParent) node.performScrollTo()
         node.performClick()
         rule.waitForIdle()
     }
 
-    fun keepPhotoRow(): SemanticsMatcher = SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState) and
-        hasText(KEEP_PHOTO_LABEL)
+    fun keepPhotoRow(): SemanticsMatcher =
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState) and
+            hasText(KEEP_PHOTO_LABEL)
 
     fun keepPhotoRowState(): ToggleableState {
         val node = rule.onNode(keepPhotoRow()).fetchSemanticsNode()

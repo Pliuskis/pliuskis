@@ -33,8 +33,7 @@ import lt.setkus.pliuskis.core.presentation.devices.DevicesListScreenState.Succe
 private const val RETRIES_IN_A_ROW = 3
 private const val CONNECTED = "CONNECTED"
 
-private fun mintItem() =
-    fromDomainModel(Device(DeviceDomainModel("Mint", "m", DeviceType.PLANT), online = false))
+private fun mintItem() = fromDomainModel(Device(DeviceDomainModel("Mint", "m", DeviceType.PLANT), online = false))
 
 private class MintSubscribable : DeviceSubscribable {
     override fun subscribeDevices(): Flow<DeviceEvent> =
@@ -45,7 +44,9 @@ private class MintSubscribable : DeviceSubscribable {
  * Suspending connect source. Each call is recorded in [calls]; call N (1-based) waits for the N-th entry of
  * [outcomes] to be completed by the test, so a connect stays running until the test decides. No thread blocks.
  */
-private class GatedConnectable(vararg val outcomes: CompletableDeferred<Result<String>>) : Connectable {
+private class GatedConnectable(
+    vararg val outcomes: CompletableDeferred<Result<String>>,
+) : Connectable {
     var calls = 0
         private set
 
@@ -61,15 +62,16 @@ private class NonBlockingHarness {
     private val store = ViewModelStore()
 
     fun devicesViewModel(connectable: Connectable): DevicesViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                DevicesViewModel(
-                    connect = ConnectUseCase(connectable),
-                    observeDevices = ObserveDevicesUseCase(MintSubscribable()),
-                    mapper = ::fromDomainModel,
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    DevicesViewModel(
+                        connect = ConnectUseCase(connectable),
+                        observeDevices = ObserveDevicesUseCase(MintSubscribable()),
+                        mapper = ::fromDomainModel,
+                    )
+                }
             }
-        }
         return ViewModelProvider.create(store, factory)[DevicesViewModel::class]
     }
 
@@ -100,69 +102,61 @@ private fun runNonBlockingTest(block: suspend TestScope.(NonBlockingHarness) -> 
  * no other connect. Everything runs on the test dispatcher; no thread is blocked.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story4NonBlockingRetryTest : FunSpec({
+class Story4NonBlockingRetryTest :
+    FunSpec({
 
-    // AC17
-    // GIVEN DevicesViewModel is in Error after a failed connect, and the next connect suspends until released
-    // WHEN retry() is called three times in a row while that connect is running
-    // THEN exactly one more connect is recorded, the state stays Loading meanwhile,
-    // and the devices show once it connects
-    test("testStory4_retriesWhileSuspendedConnectRunsRecordOneConnect") {
-        runNonBlockingTest { harness ->
-            val firstConnect = CompletableDeferred(Result.failure<String>(IllegalStateException("offline")))
-            val secondConnect = CompletableDeferred<Result<String>>()
-            val connectable = GatedConnectable(firstConnect, secondConnect)
-            val target = harness.devicesViewModel(connectable)
+        test("testStory4_retriesWhileSuspendedConnectRunsRecordOneConnect") {
+            runNonBlockingTest { harness ->
+                val firstConnect = CompletableDeferred(Result.failure<String>(IllegalStateException("offline")))
+                val secondConnect = CompletableDeferred<Result<String>>()
+                val connectable = GatedConnectable(firstConnect, secondConnect)
+                val target = harness.devicesViewModel(connectable)
 
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                awaitItem().shouldBeInstanceOf<Error>()
+                target.devices.test {
+                    awaitItem() shouldBe Loading
+                    awaitItem().shouldBeInstanceOf<Error>()
 
-                target.retry()
-                testScheduler.runCurrent()
-                awaitItem() shouldBe Loading
-                repeat(RETRIES_IN_A_ROW) {
                     target.retry()
                     testScheduler.runCurrent()
+                    awaitItem() shouldBe Loading
+                    repeat(RETRIES_IN_A_ROW) {
+                        target.retry()
+                        testScheduler.runCurrent()
+                    }
+
+                    connectable.calls shouldBe 2
+                    expectNoEvents()
+
+                    secondConnect.complete(Result.success(CONNECTED))
+                    awaitItem() shouldBe Success(listOf(mintItem()))
+                    connectable.calls shouldBe 2
+                    cancelAndIgnoreRemainingEvents()
                 }
-
-                connectable.calls shouldBe 2
-                expectNoEvents()
-
-                secondConnect.complete(Result.success(CONNECTED))
-                awaitItem() shouldBe Success(listOf(mintItem()))
-                connectable.calls shouldBe 2
-                cancelAndIgnoreRemainingEvents()
             }
         }
-    }
 
-    // AC17
-    // GIVEN the first connect of DevicesViewModel is still running (suspended)
-    // WHEN retry() is called
-    // THEN no other connect starts, and the screen shows the devices once that first connect succeeds
-    test("testStory4_retryDuringFirstConnectStartsNoOtherConnect") {
-        runNonBlockingTest { harness ->
-            val firstConnect = CompletableDeferred<Result<String>>()
-            val connectable = GatedConnectable(firstConnect)
-            val target = harness.devicesViewModel(connectable)
+        test("testStory4_retryDuringFirstConnectStartsNoOtherConnect") {
+            runNonBlockingTest { harness ->
+                val firstConnect = CompletableDeferred<Result<String>>()
+                val connectable = GatedConnectable(firstConnect)
+                val target = harness.devicesViewModel(connectable)
 
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                testScheduler.runCurrent()
-
-                repeat(RETRIES_IN_A_ROW) {
-                    target.retry()
+                target.devices.test {
+                    awaitItem() shouldBe Loading
                     testScheduler.runCurrent()
-                }
-                connectable.calls shouldBe 1
-                expectNoEvents()
 
-                firstConnect.complete(Result.success(CONNECTED))
-                awaitItem() shouldBe Success(listOf(mintItem()))
-                connectable.calls shouldBe 1
-                cancelAndIgnoreRemainingEvents()
+                    repeat(RETRIES_IN_A_ROW) {
+                        target.retry()
+                        testScheduler.runCurrent()
+                    }
+                    connectable.calls shouldBe 1
+                    expectNoEvents()
+
+                    firstConnect.complete(Result.success(CONNECTED))
+                    awaitItem() shouldBe Success(listOf(mintItem()))
+                    connectable.calls shouldBe 1
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
-})
+    })

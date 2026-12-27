@@ -21,7 +21,10 @@ internal interface KeptScanFolder {
 
     fun read(name: String): String?
 
-    fun write(name: String, text: String)
+    fun write(
+        name: String,
+        text: String,
+    )
 
     fun remove(name: String)
 }
@@ -33,7 +36,10 @@ internal class KeptScanEntries(
     private val lock = Mutex()
 
     @OptIn(ExperimentalUuidApi::class)
-    override suspend fun add(photos: List<ByteArray>, keptAtMillis: Long): KeptScan {
+    override suspend fun add(
+        photos: List<ByteArray>,
+        keptAtMillis: Long,
+    ): KeptScan {
         val scan = KeptScan(Uuid.random().toString(), photos.toList(), keptAtMillis, KeptScanState.Waiting)
         locked { write(scan) }
         return scan
@@ -41,7 +47,10 @@ internal class KeptScanEntries(
 
     override suspend fun all(): List<KeptScan> = locked { readAll() }
 
-    override suspend fun markReady(id: String, outcome: KeptScanOutcome) {
+    override suspend fun markReady(
+        id: String,
+        outcome: KeptScanOutcome,
+    ) {
         locked {
             readAll().firstOrNull { it.id == id }?.let { write(it.copy(state = KeptScanState.Ready(outcome))) }
         }
@@ -57,10 +66,12 @@ internal class KeptScanEntries(
         folder.write(entryName(scan.id), keptScanJson.encodeToString(KeptScanJson.serializer(), scan.toJson()))
     }
 
-    private fun readAll(): List<KeptScan> = folder.names()
-        .filter { it.endsWith(ENTRY_SUFFIX) }
-        .mapNotNull { name -> folder.read(name)?.let(::decode) }
-        .sortedWith(compareBy(KeptScan::keptAtMillis, KeptScan::id))
+    private fun readAll(): List<KeptScan> =
+        folder
+            .names()
+            .filter { it.endsWith(ENTRY_SUFFIX) }
+            .mapNotNull { name -> folder.read(name)?.let(::decode) }
+            .sortedWith(compareBy(KeptScan::keptAtMillis, KeptScan::id))
 
     private fun decode(text: String): KeptScan? =
         runCatching { keptScanJson.decodeFromString(KeptScanJson.serializer(), text).toKeptScan() }.getOrNull()

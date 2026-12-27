@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -15,6 +13,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
 import org.junit.Assert.assertEquals
@@ -34,7 +34,6 @@ private const val LONG_MESSAGE = "We couldn't reach your devices. Check your con
  */
 @RunWith(AndroidJUnit4::class)
 class Story1ErrorScreenTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -77,14 +76,18 @@ class Story1ErrorScreenTest {
                             title = TITLE,
                             message = LONG_MESSAGE,
                             actionLabel = ACTION,
-                            onAction = { clicks++ }
+                            onAction = { clicks++ },
                         )
                     }
                 }
             }
         }
 
-        composeTestRule.onNodeWithText(ACTION).performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule
+            .onNodeWithText(ACTION)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
 
         assertEquals(1, clicks)
     }

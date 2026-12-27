@@ -44,22 +44,27 @@ private const val SCHEDULE_PATH =
 private const val FLAG_PATH =
     "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6H14.4zM18,14h-4.6l-0.4,-2H7V6h5.6l0.4,2H18V14z"
 
-private fun outlinedIcon(name: String, pathData: String, slashed: Boolean = false): ImageVector =
-    ImageVector.Builder(
-        name = name,
-        defaultWidth = VIEWPORT.dp,
-        defaultHeight = VIEWPORT.dp,
-        viewportWidth = VIEWPORT,
-        viewportHeight = VIEWPORT,
-    ).apply {
-        addPath(pathData = addPathNodes(pathData), fill = SolidColor(Color.Black))
-        if (slashed) {
-            path(stroke = SolidColor(Color.Black), strokeLineWidth = SLASH_WIDTH, strokeLineCap = StrokeCap.Round) {
-                moveTo(SLASH_START, SLASH_START)
-                lineTo(SLASH_END, SLASH_END)
+private fun outlinedIcon(
+    name: String,
+    pathData: String,
+    slashed: Boolean = false,
+): ImageVector =
+    ImageVector
+        .Builder(
+            name = name,
+            defaultWidth = VIEWPORT.dp,
+            defaultHeight = VIEWPORT.dp,
+            viewportWidth = VIEWPORT,
+            viewportHeight = VIEWPORT,
+        ).apply {
+            addPath(pathData = addPathNodes(pathData), fill = SolidColor(Color.Black))
+            if (slashed) {
+                path(stroke = SolidColor(Color.Black), strokeLineWidth = SLASH_WIDTH, strokeLineCap = StrokeCap.Round) {
+                    moveTo(SLASH_START, SLASH_START)
+                    lineTo(SLASH_END, SLASH_END)
+                }
             }
-        }
-    }.build()
+        }.build()
 
 internal val OutlinedPhotoCamera: ImageVector by lazy { outlinedIcon("Outlined.PhotoCamera", CAMERA_PATH) }
 

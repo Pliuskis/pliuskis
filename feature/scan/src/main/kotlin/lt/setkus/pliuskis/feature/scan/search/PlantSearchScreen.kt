@@ -72,10 +72,10 @@ fun PlantSearchScreen(
                 PrimaryAction(
                     text = stringResource(R.string.scan_retake_photo),
                     onClick = onRetake,
-                    icon = PliuskisIcons.Camera
+                    icon = PliuskisIcons.Camera,
                 )
             }
-        }
+        },
     ) {
         ScanTitle(text = stringResource(R.string.scan_search_by_name))
         Spacer(modifier = Modifier.height(Spacing.md))
@@ -88,15 +88,19 @@ fun PlantSearchScreen(
 }
 
 @Composable
-private fun SearchField(text: String, onTextChange: (String) -> Unit) {
+private fun SearchField(
+    text: String,
+    onTextChange: (String) -> Unit,
+) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     OutlinedTextField(
         value = text,
         onValueChange = onTextChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
         singleLine = true,
         shape = CircleShape,
         placeholder = { Text(text = stringResource(R.string.scan_search_field_hint)) },
@@ -106,17 +110,20 @@ private fun SearchField(text: String, onTextChange: (String) -> Unit) {
                 IconButton(onClick = { onTextChange("") }) {
                     Icon(
                         imageVector = PliuskisIcons.Close,
-                        contentDescription = stringResource(R.string.scan_search_clear)
+                        contentDescription = stringResource(R.string.scan_search_clear),
                     )
                 }
             }
         },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     )
 }
 
 @Composable
-private fun ColumnScope.SearchBody(state: PlantSearchState, onChoose: (String) -> Unit) {
+private fun ColumnScope.SearchBody(
+    state: PlantSearchState,
+    onChoose: (String) -> Unit,
+) {
     when (state) {
         PlantSearchState.Empty -> Unit
         PlantSearchState.NoMatch -> NoMatchMessage()
@@ -130,20 +137,21 @@ private fun ColumnScope.NoMatchMessage() {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         Row(
-            modifier = Modifier
-                .size(NoMatchIconCircle)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+            modifier =
+                Modifier
+                    .size(NoMatchIconCircle)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = PliuskisIcons.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(NoMatchIconSize)
+                modifier = Modifier.size(NoMatchIconSize),
             )
         }
         ScanTitle(text = stringResource(R.string.scan_no_match_title), textAlign = TextAlign.Center)
@@ -152,10 +160,13 @@ private fun ColumnScope.NoMatchMessage() {
 }
 
 @Composable
-private fun SuggestionCard(rows: List<PlantSuggestionRow>, onChoose: (String) -> Unit) {
+private fun SuggestionCard(
+    rows: List<PlantSuggestionRow>,
+    onChoose: (String) -> Unit,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
@@ -165,39 +176,43 @@ private fun SuggestionCard(rows: List<PlantSuggestionRow>, onChoose: (String) ->
 }
 
 @Composable
-private fun SuggestionRow(row: PlantSuggestionRow, onClick: () -> Unit) {
+private fun SuggestionRow(
+    row: PlantSuggestionRow,
+    onClick: () -> Unit,
+) {
     val heading = row.commonName ?: row.latinName
     val description = if (row.commonName != null) "$heading, ${row.latinName}" else heading
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Spacing.minTouchTarget)
-            .clickable(onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = description }
-            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.minTouchTarget)
+                .clickable(onClick = onClick)
+                .semantics(mergeDescendants = true) { contentDescription = description }
+                .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         ReferencePhoto(url = row.photoUrl, modifier = Modifier.size(RowPhotoSize))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = heading,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
             )
             if (row.commonName != null) {
                 Text(
                     text = row.latinName,
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = FontStyle.Italic,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         Icon(
             imageVector = PliuskisIcons.Forward,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
