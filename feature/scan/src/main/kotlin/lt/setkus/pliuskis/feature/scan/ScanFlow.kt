@@ -15,12 +15,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
+import lt.setkus.pliuskis.core.presentation.plants.SavePlantDraft
+import lt.setkus.pliuskis.core.presentation.plants.SavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ReportStatus
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
 import lt.setkus.pliuskis.feature.scan.carecard.CareCardRoute
 import lt.setkus.pliuskis.feature.scan.carecard.koinCareCardViewModel
+import lt.setkus.pliuskis.feature.scan.save.SavePlantRoute
+import lt.setkus.pliuskis.feature.scan.save.koinSavePlantViewModel
 import lt.setkus.pliuskis.feature.scan.search.PlantSearchRoute
 
 private sealed interface ScanDestination {
@@ -62,6 +66,24 @@ private val DestinationSaver = listSaver<ScanDestination, Any?>(
 )
 
 @Stable
+private class SaveSheet(shownState: MutableState<Boolean>, sessionState: MutableIntState) {
+    var shown by shownState
+        private set
+    var session by sessionState
+        private set
+
+    fun open() {
+        session += 1
+        shown = true
+    }
+
+    fun close() {
+        shown = false
+    }
+}
+
+@Stable
+@Suppress("LongParameterList")
 private class ScanFlowNavigation(
     destinationState: MutableState<ScanDestination>,
     sheetShownState: MutableState<Boolean>,
@@ -69,6 +91,7 @@ private class ScanFlowNavigation(
     careCardOpenedFromSearchState: MutableState<Boolean>,
     searchSessionState: MutableIntState,
     careCardSessionState: MutableIntState,
+    val saveSheet: SaveSheet,
 ) {
     var destination by destinationState
     var sheetShown by sheetShownState
@@ -81,6 +104,7 @@ private class ScanFlowNavigation(
 
     fun reset() {
         sheetShown = false
+        saveSheet.close()
         searchOpenedFromSheet = false
         careCardOpenedFromSearch = false
         destination = ScanDestination.Result
@@ -108,6 +132,7 @@ private class ScanFlowNavigation(
     }
 
     fun back() {
+        saveSheet.close()
         val shown = destination
         if (shown is ScanDestination.CareCard && careCardOpenedFromSearch) {
             destination = ScanDestination.SearchByName
@@ -128,6 +153,8 @@ private fun rememberScanFlowNavigation(): ScanFlowNavigation {
     val careCardOpenedFromSearch = rememberSaveable { mutableStateOf(false) }
     val searchSession = rememberSaveable { mutableIntStateOf(0) }
     val careCardSession = rememberSaveable { mutableIntStateOf(0) }
+    val saveSheetShown = rememberSaveable { mutableStateOf(false) }
+    val saveSession = rememberSaveable { mutableIntStateOf(0) }
     return remember {
         ScanFlowNavigation(
             destination,
@@ -136,6 +163,7 @@ private fun rememberScanFlowNavigation(): ScanFlowNavigation {
             careCardOpenedFromSearch,
             searchSession,
             careCardSession,
+            SaveSheet(saveSheetShown, saveSession),
         )
     }
 }
@@ -152,6 +180,9 @@ fun ScanFlow(
     careCardViewModel: @Composable (CareCardTarget, Int) -> CareCardViewModel = { target, session ->
         koinCareCardViewModel(target, session)
     },
+    onPlantSaved: (name: String) -> Unit = {},
+    savePlantViewModel: @Composable (CareCardTarget, ByteArray?, SavePlantDraft, Int) -> SavePlantViewModel =
+        { target, photo, draft, session -> koinSavePlantViewModel(target, photo, draft, session) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val reportState by viewModel.wrongPlantReport.collectAsStateWithLifecycle()
@@ -190,7 +221,16 @@ fun ScanFlow(
         },
         onRetake = retake,
         onBack = navigation::back,
+        onSave = navigation.saveSheet::open,
         modifier = modifier,
+    )
+
+    SaveSheetHost(
+        sheet = navigation.saveSheet,
+        destination = navigation.destination,
+        state = state,
+        savePlantViewModel = savePlantViewModel,
+        onPlantSaved = onPlantSaved,
     )
 
     if (state is ScanState.Kept) keptScanEffects()
@@ -203,6 +243,29 @@ fun ScanFlow(
             onSearchByName = navigation::openSearchByName,
             onKeepPhotosChange = viewModel::setKeepPhotos,
             onSendReport = viewModel::sendWrongPlantReport,
+        )
+    }
+}
+
+@Composable
+private fun SaveSheetHost(
+    sheet: SaveSheet,
+    destination: ScanDestination,
+    state: ScanState,
+    savePlantViewModel: @Composable (CareCardTarget, ByteArray?, SavePlantDraft, Int) -> SavePlantViewModel,
+    onPlantSaved: (name: String) -> Unit,
+) {
+    if (sheet.shown && destination is ScanDestination.CareCard) {
+        SavePlantRoute(
+            target = destination.target,
+            photo = state.firstPhoto(),
+            session = sheet.session,
+            savePlantViewModel = savePlantViewModel,
+            onDismiss = sheet::close,
+            onSaved = { name ->
+                sheet.close()
+                onPlantSaved(name)
+            },
         )
     }
 }
@@ -220,6 +283,7 @@ private fun ScanDestinationContent(
     onChooseFromSearch: (CareCardTarget) -> Unit,
     onRetake: () -> Unit,
     onBack: () -> Unit,
+    onSave: () -> Unit,
     modifier: Modifier,
 ) {
     when (destination) {
@@ -231,6 +295,7 @@ private fun ScanDestinationContent(
             onBack = onBack,
             modifier = modifier,
             correction = correction,
+            onSave = onSave,
         )
         ScanDestination.SearchByName -> PlantSearchRoute(
             session = searchSession,
@@ -240,6 +305,13 @@ private fun ScanDestinationContent(
             modifier = modifier
         )
     }
+}
+
+private fun ScanState.firstPhoto(): ByteArray? = when (this) {
+    is ScanState.Identified -> userPhoto
+    is ScanState.LowConfidence -> userPhoto
+    is ScanState.NoPlantFound -> userPhoto
+    else -> null
 }
 
 private fun ScanViewModel.resultActions(

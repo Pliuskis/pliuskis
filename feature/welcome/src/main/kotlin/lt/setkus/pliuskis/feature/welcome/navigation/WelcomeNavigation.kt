@@ -31,6 +31,7 @@ fun NavGraphBuilder.welcomeScreens(
     isCameraGranted: (Context) -> Boolean = ::hasCameraPermission,
     openSettings: (Context) -> Unit = ::openAppSettings,
     homeActions: @Composable RowScope.() -> Unit = {},
+    openMyPlants: @Composable () -> (() -> Unit)? = { null },
 ) {
     composable(route = WELCOME_ROUTE) {
         val context = LocalContext.current
@@ -38,6 +39,7 @@ fun NavGraphBuilder.welcomeScreens(
             onScanPlant = {
                 if (isCameraGranted(context)) onOpenCamera() else navController.navigateToCameraExplainer()
             },
+            onOpenMyPlants = openMyPlants(),
             actions = homeActions
         )
     }

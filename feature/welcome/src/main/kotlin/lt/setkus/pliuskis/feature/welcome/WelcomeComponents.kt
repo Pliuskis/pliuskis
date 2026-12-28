@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -136,6 +137,18 @@ internal fun PrimaryAction(text: String, onClick: () -> Unit, icon: ImageVector?
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(Spacing.lg))
             Spacer(modifier = Modifier.size(Spacing.xs))
         }
+        Text(text = text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+internal fun SecondaryAction(text: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = PrimaryButtonHeight)
+    ) {
         Text(text = text, style = MaterialTheme.typography.titleMedium)
     }
 }

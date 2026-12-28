@@ -2,7 +2,6 @@ package lt.setkus.pliuskis.feature.scan.carecard
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -108,7 +107,7 @@ class Story1CareCardSizesTest {
         val area = composeTestRule.areaBounds()
         val incomplete = (0 until count).mapNotNull { index ->
             val interaction = composeTestRule.unmergedTexts()[index]
-            interaction.performScrollTo()
+            interaction.scrollToUnlessPinned()
             val node = interaction.fetchSemanticsNode()
             val layout = checkNotNull(node.textLayout()) { "text node $index has no text layout" }
             val text = layout.layoutInput.text.text

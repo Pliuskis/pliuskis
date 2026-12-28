@@ -21,6 +21,7 @@ import lt.setkus.pliuskis.core.auth.RestoreSessionUseCase
 import lt.setkus.pliuskis.core.auth.SessionRejectedException
 import lt.setkus.pliuskis.core.auth.SignOutUseCase
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.data.aws.InMemoryTokenStore
 import lt.setkus.pliuskis.data.aws.tokensOf
 import lt.setkus.pliuskis.data.scan.SCAN_ID_TOKEN
@@ -66,7 +67,8 @@ class Story2CareCardSessionEndTest : FunSpec({
             val setup = SessionRig()
             setup.rig.repository.check(MONSTERA_ID)
 
-            DeleteAccountUseCase(SessionAuthenticator(), setup.session, NoApple(), NoApple())(Unit).first()
+            val noPlants = AccountPlantsRemover {}
+            DeleteAccountUseCase(SessionAuthenticator(), setup.session, NoApple(), NoApple(), noPlants)(Unit).first()
 
             setup.folder.files.size shouldBe 0
         }

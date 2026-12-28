@@ -1,5 +1,5 @@
 # Care card: ask for a card, keep it, show it offline
-**Last verified**: 2026-12-19 (android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
+**Last verified**: 2026-12-23 (save_my_plant STORY-3: the pinned "Save to My plants" button; android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
 **Scope**: the shared Kotlin logic behind a plant's care card on Android and iOS (the request, the copies on the phone,
 the states and the safety summary) and the Android care card screen. The iOS app still opens the care card placeholder
 (PLIUS-103; see [plant-identification.md](plant-identification.md)).
@@ -46,7 +46,8 @@ happens by itself when the connection comes back. There is never more than one r
 ## Android screen (`feature/scan`, package `carecard`)
 `ScanFlow` opens it after "Yes, that's it", a tapped option of "Is it one of these?", "Save with basic care" and a plant
 chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and passes its state to the stateless
-`CareCardScreen(target, state, onBack, onRetry, modifier, correction)`; "Try again" calls the ViewModel's `retry()`.
+`CareCardScreen(target, state, onBack, onRetry, modifier, correction)` with `onSave`; "Try again" calls the ViewModel's
+`retry()`.
 
 - **One ViewModel per opening.** The route asks for it with `koinViewModel(key = "care-card-<session>")` and the target as
   the Koin parameter. `ScanFlowNavigation.careCardSession` goes up on every opening, from a result and from the search, and
@@ -56,7 +57,9 @@ chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and pa
 - **Order.** Back, names (from the target, so they never change), safety tile, notes (freshness, "Basic care only",
   advice notice), the tiles What it is, Water, Where to put it, How easy it is, then Sources. `Loading` and `Error` show
   the back button, the names and the chip, then the state. A report message ("Thanks, report sent", "Couldn't send the
-  report.") lies over the bottom in every state.
+  report.") lies over the bottom of the card in every state, above the button.
+- **Save to My plants** is pinned under the scrolling card in every state and opens the save sheet (see
+  [my-plants.md](my-plants.md)).
 - **Wording** is in `feature/scan/src/main/res/values/strings.xml` (`care_card_*`) and mapped in `SafetyTexts.kt`,
   `CareCardMapping.kt` and `CheckedAtFormatter.kt`: the safety tile has a headline, an action and a detail line
   ("Toxic to cats and dogs" / "Keep it out of their reach."; "Unknown, treat as toxic"; "Safe for cats and dogs";

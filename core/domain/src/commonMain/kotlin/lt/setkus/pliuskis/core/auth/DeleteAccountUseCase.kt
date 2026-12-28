@@ -1,27 +1,25 @@
 package lt.setkus.pliuskis.core.auth
 
 import arrow.core.Either
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import lt.setkus.pliuskis.core.BaseUseCase
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
+import lt.setkus.pliuskis.core.plants.plantWrites
 
-/**
- * Deletes the signed-in user's account (App Store guideline 5.1.1(v), Google Play account deletion): Cognito
- * DeleteUser with the stored access token, then the stored session is removed. When DeleteUser fails, nothing is
- * removed and the user stays signed in.
- *
- * A user who signed in with Apple (the ID token's `identities` claim, [signInProvider]) first confirms with Apple
- * again: [appleAuthorization] returns a fresh Apple authorization code, and [appleTokenRevoker] has the backend revoke
- * the user's Apple tokens with it. DeleteUser runs only after the revoke succeeded. If the user cancels the Apple
- * confirmation ([SignInCancelledException]) or the revoke fails, that is the failure and nothing is deleted. Google
- * users, and a session whose provider can't be read, go straight to DeleteUser.
- */
+private const val TAG = "DeleteAccount"
+
 class DeleteAccountUseCase(
     private val authenticator: Authenticator,
     private val tokenStore: TokenStore,
     private val appleAuthorization: AppleAuthorization,
     private val appleTokenRevoker: AppleTokenRevoker,
+    private val accountPlants: AccountPlantsRemover,
 ) : BaseUseCase<Unit, Unit> {
 
     override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> = flow {
@@ -34,6 +32,14 @@ class DeleteAccountUseCase(
             revokeAppleTokens(stored.accessToken)
         }
         authenticator.deleteUser(stored.accessToken)
+        withContext(NonCancellable) { plantWrites.withLock { removeLocalData(stored.accountId()) } }
+    }
+
+    private suspend fun removeLocalData(accountId: String?) {
+        accountId?.let { id ->
+            Either.catch { accountPlants.deleteAll(id) }
+                .onLeft { Logger.withTag(TAG).w { "The plants of the deleted account could not be deleted" } }
+        }
         tokenStore.clear()
     }
 

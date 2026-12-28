@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -23,17 +26,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisLoading
+import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardError
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardState
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ReportStatus
+import lt.setkus.pliuskis.feature.scan.ContentMaxWidth
 import lt.setkus.pliuskis.feature.scan.PrimaryAction
 import lt.setkus.pliuskis.feature.scan.R
 import lt.setkus.pliuskis.feature.scan.ScanLayout
@@ -50,6 +56,7 @@ internal fun CareCardScreen(
     modifier: Modifier = Modifier,
     correction: ReportStatus = ReportStatus.IDLE,
     checkedAtFormatter: CheckedAtFormatter = CheckedAtFormatter(),
+    onSave: () -> Unit = {},
 ) {
     val snackbarHost = remember { SnackbarHostState() }
     val sentMessage = stringResource(R.string.scan_report_sent)
@@ -62,25 +69,39 @@ internal fun CareCardScreen(
         }
         if (message != null) snackbarHost.showSnackbar(message, duration = SnackbarDuration.Short)
     }
-    Box(modifier = modifier) {
-        ScanLayout(
-            onBack = onBack,
-            backDescription = stringResource(R.string.scan_back),
-            backModifier = Modifier.size(Spacing.minTouchTarget)
-        ) {
-            CareCardNames(target)
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            when (state) {
-                is CareCardState.Content -> CareCardContent(target, state, checkedAtFormatter, onRetry)
-                CareCardState.Loading -> CareCardLoading(target)
-                is CareCardState.Error -> CareCardError(target, state.reason, onRetry)
+    Column(modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(modifier = Modifier.weight(1f)) {
+            ScanLayout(
+                onBack = onBack,
+                backDescription = stringResource(R.string.scan_back),
+                backModifier = Modifier.size(Spacing.minTouchTarget)
+            ) {
+                CareCardNames(target)
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                when (state) {
+                    is CareCardState.Content -> CareCardContent(target, state, checkedAtFormatter, onRetry)
+                    CareCardState.Loading -> CareCardLoading(target)
+                    is CareCardState.Error -> CareCardError(target, state.reason, onRetry)
+                }
             }
+            SnackbarHost(hostState = snackbarHost, modifier = Modifier.align(Alignment.BottomCenter))
         }
-        SnackbarHost(
-            hostState = snackbarHost,
+        SaveBar(onSave)
+    }
+}
+
+@Composable
+private fun SaveBar(onSave: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalDivider()
+        PrimaryAction(
+            text = stringResource(R.string.save_plant_title),
+            onClick = onSave,
+            icon = PliuskisIcons.Add,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .widthIn(max = ContentMaxWidth)
+                .padding(horizontal = Spacing.screenMargin, vertical = Spacing.sm)
+                .testTag("saveToMyPlants")
         )
     }
 }

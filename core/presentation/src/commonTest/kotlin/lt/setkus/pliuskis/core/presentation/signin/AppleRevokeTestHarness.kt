@@ -18,14 +18,13 @@ import lt.setkus.pliuskis.core.auth.DeleteAccountUseCase
 import lt.setkus.pliuskis.core.auth.ObserveSessionUseCase
 import lt.setkus.pliuskis.core.auth.RestoreSessionUseCase
 import lt.setkus.pliuskis.core.auth.SignOutUseCase
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.core.presentation.session.SessionViewModel
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
-/** A test value only; no real Apple authorization code. */
 internal const val APPLE_AUTHORIZATION_CODE = "fresh-apple-authorization-code"
 
-/** The calls that leave the phone during an account deletion, in the order they arrive. */
 internal enum class DeletionCall {
     APPLE_AUTHORIZATION_CODE,
     APPLE_REVOKE,
@@ -33,10 +32,8 @@ internal enum class DeletionCall {
     COGNITO_REVOKE,
 }
 
-/** One call to the revoke port: the fresh Apple code and the Cognito access token that authorises the call. */
 internal data class AppleRevokeRequest(val authorizationCode: String, val accessToken: String)
 
-/** The Apple port: asks the user to confirm with Apple again and returns a fresh authorization code. */
 internal class FakeAppleAuthorization(
     private val calls: MutableList<DeletionCall>,
     private val onAuthorizationCode: suspend () -> String,
@@ -47,7 +44,6 @@ internal class FakeAppleAuthorization(
     }
 }
 
-/** The revoke port: the backend's revoke Lambda, which exchanges the code with Apple and revokes the token. */
 internal class FakeAppleTokenRevoker(
     private val calls: MutableList<DeletionCall>,
     private val onRevoke: suspend (AppleRevokeRequest) -> Unit,
@@ -62,15 +58,6 @@ internal class FakeAppleTokenRevoker(
     }
 }
 
-/**
- * The session tokens of a user who signed in with [provider]; [generation] names the token set ("stored" at launch,
- * "refreshed" after the launch refresh). The ID token has the shape of a Cognito ID token of a federated user: its
- * `identities` claim names the provider (`SignInWithApple` or `Google`), as Cognito writes it. Test values only; the
- * signature is not real.
- *
- * This is the only place the STORY-5 tests say how the session knows its provider: if the Developer keeps the provider
- * some other way (stored next to the tokens, say), change this function, not the assertions.
- */
 internal fun sessionTokens(provider: AuthProvider, generation: String): AuthTokens =
     AuthTokens(
         idToken = cognitoIdToken(provider),
@@ -95,14 +82,6 @@ private fun cognitoIdToken(provider: AuthProvider): String {
 internal const val STORED = "stored"
 internal const val REFRESHED = "refreshed"
 
-/**
- * The session ViewModel of a user signed in with [provider], over fake auth, token-store, Apple and revoke ports.
- * Every call that leaves the phone is recorded in [calls], in order. The stored session is [STORED]; the launch
- * refresh returns [REFRESHED] tokens of the same provider.
- *
- * This is the only place the STORY-5 tests construct the use cases and the ViewModel: if the Developer wires the
- * Apple and revoke ports differently, change the wiring here, not the assertions.
- */
 internal class AccountDeletionHarness(
     val provider: AuthProvider,
     onAuthorizationCode: suspend () -> String,
@@ -137,6 +116,7 @@ internal class AccountDeletionHarness(
                         tokenStore = tokenStore,
                         appleAuthorization = appleAuthorization,
                         appleTokenRevoker = appleTokenRevoker,
+                        accountPlants = AccountPlantsRemover {},
                     ),
                 )
             }
@@ -146,11 +126,6 @@ internal class AccountDeletionHarness(
     fun clear() = store.clear()
 }
 
-/**
- * Runs [block] with a test Main dispatcher and an [AccountDeletionHarness] for [provider]. By default the Apple port
- * returns [APPLE_AUTHORIZATION_CODE], and the revoke port and Cognito DeleteUser succeed. The harness is cleared before
- * Dispatchers.Main is reset.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun runAccountDeletionTest(
     provider: AuthProvider,

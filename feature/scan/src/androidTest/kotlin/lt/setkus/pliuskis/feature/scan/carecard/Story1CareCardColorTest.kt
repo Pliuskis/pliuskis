@@ -28,7 +28,7 @@ class Story1CareCardColorTest {
         assertTrue("expected the card to show texts", count >= 8)
         for (index in 0 until count) {
             val interaction = composeTestRule.unmergedTexts()[index]
-            interaction.performScrollTo()
+            interaction.scrollToUnlessPinned()
             val node = interaction.fetchSemanticsNode()
             val layout = node.textLayout()
             assertNotNull("text node $index has no text layout", layout)

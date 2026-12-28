@@ -195,9 +195,9 @@ Big cross-cutting flows live in `docs/features/`. Before you explore a flow, rea
 
 Pliuškis has two apps, Android and iOS, built from one Kotlin Multiplatform codebase with Clean Architecture + MVVM,
 organized in a Gradle multi-module setup. The shared modules (`core/domain`, `core/data`, `core/presentation`) hold
-the use cases, the MQTT integration and the ViewModels for both apps. The Android app draws them with Jetpack Compose
-(`app`, `feature/*`, `core/designsystem`); the iOS app draws them with SwiftUI (`iosApp`, through the `shared`
-framework).
+the use cases, the plant storage (see `docs/features/my-plants.md`), the MQTT integration and the ViewModels for both
+apps. The Android app draws them with Jetpack Compose (`app`, `feature/*`, `core/designsystem`); the iOS app draws them
+with SwiftUI (`iosApp`, through the `shared` framework).
 
 ### Module Structure
 
@@ -216,8 +216,11 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
   control/             — Device control screen (`ControlPane`, the detail pane)
   signin/              — Landing screen (`LandingScreen`, the signed-out start), the account menu and the
                          delete-account dialogs
+  plants/              — My plants screen (`MyPlantsScreen`, `MY_PLANTS_ROUTE`) and the home's check for it
+                         (`hasPlantsToShow`), over the shared `MyPlantsViewModel` (see docs/features/my-plants.md)
   scan/                — Plant scan screens (`ScanFlow`, `scanGraph`): Analysing, the kept scan, the results, the Not
-                         my plant sheet, the care card (`carecard/`, over the shared `CareCardViewModel`), search by name (see
+                         my plant sheet, the care card (`carecard/`, over the shared `CareCardViewModel`), search by name, the
+                         save sheet (`save/`, over the shared `SavePlantViewModel`; see docs/features/my-plants.md,
                          docs/features/plant-identification.md, docs/features/care-card.md); reached from the camera's Identify, and from the
                          Debug-only `ScanDebugActivity` in `app/src/debug`
   welcome/             — The signed-in home (welcome, "Scan a plant"), camera explainer, camera denied (PLIUS-93)

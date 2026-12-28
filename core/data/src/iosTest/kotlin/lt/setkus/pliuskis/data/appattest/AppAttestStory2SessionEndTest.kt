@@ -13,6 +13,7 @@ import lt.setkus.pliuskis.core.auth.AuthTokens
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.DeleteAccountUseCase
 import lt.setkus.pliuskis.core.auth.SignOutUseCase
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.core.scan.ScanResult
 import lt.setkus.pliuskis.data.aws.InMemoryTokenStore
 import lt.setkus.pliuskis.data.aws.tokensOf
@@ -70,6 +71,7 @@ class AppAttestStory2SessionEndTest : FunSpec({
                 tokenStore,
                 FakeAppleAuthorization(),
                 FakeAppleTokenRevoker(),
+                AccountPlantsRemover {},
             )
 
             deleteAccount(Unit).first().isRight() shouldBe true

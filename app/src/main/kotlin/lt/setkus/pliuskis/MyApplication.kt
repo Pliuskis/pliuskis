@@ -16,6 +16,7 @@ import lt.setkus.pliuskis.data.di.dataModule
 import lt.setkus.pliuskis.data.integrity.PlayIntegrityProof
 import lt.setkus.pliuskis.feature.camera.cameraModule
 import lt.setkus.pliuskis.feature.devices.devicesModule
+import lt.setkus.pliuskis.feature.plants.plantsModule
 import lt.setkus.pliuskis.feature.scan.scanModule
 import lt.setkus.pliuskis.feature.signin.signInModule
 import lt.setkus.pliuskis.main.mainModule
@@ -56,6 +57,7 @@ class MyApplication :
                 controlModule,
                 cameraModule,
                 scanModule,
+                plantsModule,
                 notificationModule,
             )
         }.koin
