@@ -13,6 +13,7 @@ import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.PhotoTrainingChoice
 import lt.setkus.pliuskis.core.scan.ScanClock
@@ -51,6 +52,8 @@ import lt.setkus.pliuskis.data.carecard.fileCareCardCopies
 import lt.setkus.pliuskis.data.mqttclient.IosMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.MqttTransport
+import lt.setkus.pliuskis.data.plants.filePlantRepository
+import lt.setkus.pliuskis.data.plants.plantDirectory
 import lt.setkus.pliuskis.data.privacy.PhotoTrainingResettingTokenStore
 import lt.setkus.pliuskis.data.privacy.UserDefaultsPhotoTrainingChoice
 import lt.setkus.pliuskis.data.scan.FileKeptScanStore
@@ -161,6 +164,7 @@ internal fun iosDataModuleWith(
                 authenticator = get(),
             )
         }
+        single<PlantRepository> { filePlantRepository(plantDirectory(applicationSupportPath())) }
         single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(applicationSupportPath())) }
         single<ScanConnectivity> { NetworkScanConnectivity(get()) }
         single<ScanClock> { SystemScanClock }

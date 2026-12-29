@@ -44,6 +44,7 @@ private val BrandIconSize = 22.dp
 internal fun WelcomeScreen(
     onScanPlant: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenMyPlants: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Box(
@@ -87,19 +88,31 @@ internal fun WelcomeScreen(
                 icon = PliuskisIcons.Camera,
             )
             Spacer(modifier = Modifier.height(Spacing.sm))
-            Text(
-                text =
-                    privacyLineWithLink(
-                        sentence = stringResource(R.string.privacy_line),
-                        linkText = stringResource(R.string.privacy_policy_link),
-                    ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            PrivacyLine()
+            if (onOpenMyPlants != null) {
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                SecondaryAction(
+                    text = stringResource(R.string.welcome_my_plants),
+                    onClick = onOpenMyPlants,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun PrivacyLine() {
+    Text(
+        text =
+            privacyLineWithLink(
+                sentence = stringResource(R.string.privacy_line),
+                linkText = stringResource(R.string.privacy_policy_link),
+            ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

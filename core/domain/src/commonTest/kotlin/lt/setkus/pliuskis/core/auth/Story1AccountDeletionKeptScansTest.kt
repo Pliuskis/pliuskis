@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.core.scan.FakeKeptScanStore
 import lt.setkus.pliuskis.core.scan.KEPT_PHOTO_A
 import lt.setkus.pliuskis.core.scan.KEPT_PHOTO_B
@@ -99,6 +100,7 @@ class Story1AccountDeletionKeptScansTest :
                         tokenStore = kept.tokens,
                         appleAuthorization = ScriptedApple(),
                         appleTokenRevoker = ScriptedApple(),
+                        accountPlants = AccountPlantsRemover {},
                         keptScans = kept.store,
                     )(Unit).first()
 
@@ -119,6 +121,7 @@ class Story1AccountDeletionKeptScansTest :
                         tokenStore = kept.tokens,
                         appleAuthorization = ScriptedApple(),
                         appleTokenRevoker = ScriptedApple(),
+                        accountPlants = AccountPlantsRemover {},
                         keptScans = kept.store,
                     )(Unit).first()
 
@@ -138,6 +141,7 @@ class Story1AccountDeletionKeptScansTest :
                         tokenStore = kept.tokens,
                         appleAuthorization = ScriptedApple(),
                         appleTokenRevoker = ScriptedApple(),
+                        accountPlants = AccountPlantsRemover {},
                         keptScans = kept.store,
                     )(Unit).first()
 
@@ -158,6 +162,7 @@ class Story1AccountDeletionKeptScansTest :
                         tokenStore = kept.tokens,
                         appleAuthorization = ScriptedApple(),
                         appleTokenRevoker = ScriptedApple(onRevoke = { error("Apple revoke failed (test)") }),
+                        accountPlants = AccountPlantsRemover {},
                         keptScans = kept.store,
                     )(Unit).first()
 
@@ -177,6 +182,7 @@ class Story1AccountDeletionKeptScansTest :
                         tokenStore = kept.tokens,
                         appleAuthorization = ScriptedApple(onCode = { throw SignInCancelledException() }),
                         appleTokenRevoker = ScriptedApple(),
+                        accountPlants = AccountPlantsRemover {},
                         keptScans = kept.store,
                     )(Unit).first()
 

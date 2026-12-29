@@ -1,5 +1,7 @@
 # Sign-in and session
-**Last verified**: 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-7 / PLIUS-122, the link to privacy.md; STORY-6 / PLIUS-122, the iOS Settings item and screen; STORY-4 / PLIUS-122, the Android Settings item and screen); 2026-12-28 (know_what_happens_to_my_photos_and_data STORY-1 / PLIUS-122, account deletion deletes the kept scans); 2026-12-05 (kmp_cognito_login STORY-1 / PLIUS-34, app part; STORY-5 / PLIUS-42, the Apple
+**Last verified**: 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-7 / PLIUS-122, the link to privacy.md; STORY-6 / PLIUS-122, the iOS Settings item and screen; STORY-4 / PLIUS-122, the Android Settings item and screen; merge of master: account deletion deletes the saved plants and the kept scans); 2026-12-28 (know_what_happens_to_my_photos_and_data STORY-1 / PLIUS-122, account deletion deletes the kept scans); 2026-12-23 (save_my_plant STORY-3: the Android delete dialog names the saved plants;
+2026-12-22 save_my_plant STORY-1 / PLIUS-105: account deletion deletes the saved plants;
+2026-12-05: kmp_cognito_login STORY-1 / PLIUS-34, app part; STORY-5 / PLIUS-42, the Apple
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
 signed-in identity; see_what_my_plant_is_and_confirm_it STORY-6 / PLIUS-92, the scan API keys); 2026-12-05
 (first_launch_scan / PLIUS-93); 2026-12-06 (sign_in_before_scanning STORY-1 / PLIUS-187: the landing screen,
@@ -78,10 +80,13 @@ sign in too but use the LAN broker.
    refresh token at `/oauth2/revoke` once, then removes the stored session, even when the revoke failed. The state
    becomes `SignedOut`. Whenever the stored session is removed, the kept care cards are deleted too (see
    [care-card.md](care-card.md)).
-7. **Delete account.** "Delete account" shows a confirmation (`AccountDeletionState.Confirming`). Cancel calls
+7. **Delete account.** "Delete account" shows a confirmation (`AccountDeletionState.Confirming`); on Android it says
+   that the saved plants are deleted too. Cancel calls
    nothing. Delete calls `DeleteAccountUseCase`: Cognito `DeleteUser` on `cognito-idp.<region>.amazonaws.com` with
-   the stored access token, then the stored session is removed, every kept scan on the phone is deleted (waiting and
-   ready, see [scan-queue.md](scan-queue.md)) and the app shows the landing screen. If `DeleteUser` fails, the
+   the stored access token, then the account's saved plants and the stored session are removed (see
+   [My plants](my-plants.md)), every kept scan on the phone is deleted (waiting and ready, see
+   [scan-queue.md](scan-queue.md)) and the app shows the landing screen. The plants are removed before the session, under
+   the same lock as a plant save, so no save can leave a plant behind. If `DeleteUser` fails, nothing is removed, the
    user stays signed in, the kept scans stay and the state is `DeleteFailed` ("Try again" or "Cancel").
 8. **Apple revoke (Apple users only).** App Store guideline 5.1.1(v) needs an Apple user's Apple tokens revoked too.
    `DeleteAccountUseCase` reads the provider from the stored ID token's `identities` claim (`signInProvider()`,

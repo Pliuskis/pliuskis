@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="my_plants_title">My plants</string>
+    <plurals name="my_plants_count">
+        <item quantity="one">%d plant</item>
+        <item quantity="other">%d plants</item>
+    </plurals>
+    <string name="my_plants_loading">Opening your plants…</string>
+    <string name="my_plants_failed_title">We couldn\'t open your plants</string>
+    <string name="my_plants_failed_message">Please try again.</string>
+    <string name="my_plants_try_again">Try again</string>
+    <string name="my_plants_back">Back</string>
+</resources>

@@ -9,6 +9,7 @@ import lt.setkus.pliuskis.core.auth.AuthProvider
 import lt.setkus.pliuskis.core.auth.AuthTokens
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.DeleteAccountUseCase
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.data.aws.InMemoryTokenStore
 import lt.setkus.pliuskis.data.aws.tokensOf
@@ -54,6 +55,7 @@ internal suspend fun KeptScanStore.checkAccountDeletionLeavesNoKeptScanFile(entr
             tokenStore = tokenStore,
             appleAuthorization = noApple,
             appleTokenRevoker = noApple,
+            accountPlants = AccountPlantsRemover {},
             keptScans = this,
         )(Unit).first()
 

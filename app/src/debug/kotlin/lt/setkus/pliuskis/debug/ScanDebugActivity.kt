@@ -21,9 +21,14 @@ import kotlinx.coroutines.withContext
 import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisBackground
 import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
+import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
+import lt.setkus.pliuskis.core.plants.SavePlantUseCase
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
 import lt.setkus.pliuskis.core.presentation.carecard.newCareCardViewModel
+import lt.setkus.pliuskis.core.presentation.plants.SavePlantDraft
+import lt.setkus.pliuskis.core.presentation.plants.SavePlantViewModel
+import lt.setkus.pliuskis.core.presentation.plants.newSavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
 import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
@@ -55,6 +60,10 @@ class ScanDebugActivity : ComponentActivity() {
         }
     }
 
+    private val debugPlants = DebugPlants()
+
+    private val debugSession = DebugSession()
+
     private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia(), ::onPhotoPicked)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,6 +80,11 @@ class ScanDebugActivity : ComponentActivity() {
                             scanViewModel = { scanViewModel },
                             careCardViewModel = { target, session ->
                                 viewModel(key = "debug-care-card-$session") { newDebugCareCardViewModel(target) }
+                            },
+                            savePlantViewModel = { target, photo, draft, session ->
+                                viewModel(key = "debug-save-plant-$session") {
+                                    newDebugSavePlantViewModel(target, photo, draft)
+                                }
                             },
                         )
                     }
@@ -91,6 +105,19 @@ class ScanDebugActivity : ComponentActivity() {
             target = target,
             openCareCard = openCareCard(),
             connectivity = connectivity(),
+        )
+
+    private fun newDebugSavePlantViewModel(
+        target: CareCardTarget,
+        photo: ByteArray?,
+        draft: SavePlantDraft,
+    ): SavePlantViewModel =
+        newSavePlantViewModel(
+            target = target,
+            photo = photo,
+            savePlant = SavePlantUseCase(debugPlants, debugSession, get()),
+            observePlants = ObservePlantsUseCase(debugPlants, debugSession),
+            draft = draft,
         )
 
     private fun openCareCard(): OpenCareCardUseCase =

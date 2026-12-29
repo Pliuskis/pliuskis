@@ -10,6 +10,10 @@ import lt.setkus.pliuskis.core.command.water.ExecuteWaterCommandUseCase
 import lt.setkus.pliuskis.core.connect.ConnectUseCase
 import lt.setkus.pliuskis.core.connect.ObserveReconnectsUseCase
 import lt.setkus.pliuskis.core.devicelist.ObserveDevicesUseCase
+import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
+import lt.setkus.pliuskis.core.plants.PlantRepository
+import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
+import lt.setkus.pliuskis.core.plants.SavePlantUseCase
 import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.systemstate.GetSystemStatusUseUseCase
@@ -30,7 +34,13 @@ val coreModule =
         factory { ObserveSessionUseCase(get()) }
         factory { SignInUseCase(get(), get()) }
         factory { SignOutUseCase(get(), get(), get()) }
-        factory { DeleteAccountUseCase(get(), get(), get(), get(), get(), keptScans = get()) }
+        factory {
+            DeleteAccountUseCase(get(), get(), get(), get(), get<PlantRepository>(), get(), keptScans = get())
+        }
+
+        factory { SavePlantUseCase(get(), get(), get()) }
+        factory { ObservePlantsUseCase(get(), get()) }
+        factory { ReadPlantPhotoUseCase(get(), get()) }
 
         factory { IdentifyPlantUseCase(get()) }
         factory { SearchPlantsByNameUseCase(get()) }

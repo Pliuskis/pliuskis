@@ -28,7 +28,7 @@
     <string name="account_sign_out">Sign out</string>
     <string name="account_delete">Delete account</string>
     <string name="account_delete_title">Delete your account?</string>
-    <string name="account_delete_message">This deletes your Pliuškis account and signs you out. You can\'t undo it. Your devices keep working.</string>
+    <string name="account_delete_message">This deletes your Pliuškis account and the plants saved in it, and signs you out. You can\'t undo it. Your devices keep working.</string>
     <string name="account_delete_confirm">Delete</string>
     <string name="account_delete_cancel">Cancel</string>
     <string name="account_deleting">Deleting your account…</string>

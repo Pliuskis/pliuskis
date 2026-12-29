@@ -14,6 +14,7 @@ import lt.setkus.pliuskis.core.auth.RestoreSessionUseCase
 import lt.setkus.pliuskis.core.auth.SessionRejectedException
 import lt.setkus.pliuskis.core.auth.SignOutUseCase
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.data.aws.InMemoryTokenStore
 import lt.setkus.pliuskis.data.aws.tokensOf
 import lt.setkus.pliuskis.data.privacy.PhotoTrainingResettingTokenStore
@@ -68,6 +69,7 @@ class Story2PhotoTrainingSessionEndTest :
                     session.store,
                     NotAppleUser(),
                     NotAppleUser(),
+                    AccountPlantsRemover {},
                 )(Unit).first()
 
                 session.choice.allowed.value shouldBe false
