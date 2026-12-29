@@ -27,6 +27,7 @@ import lt.setkus.pliuskis.core.scan.KeptScanOutcome
 import lt.setkus.pliuskis.core.scan.KeptScanState
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanCandidate
+import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanReadyAnnouncer
 import lt.setkus.pliuskis.core.scan.ScanRepository
@@ -182,6 +183,7 @@ private fun runWithSharedKept(
         loadKoinModules(
             module {
                 single<KeptScanStore> { store }
+                single<ScanClock> { ScanClock { 3_000L } }
                 single<ScanConnectivity> { SwitchConnectivity(online) }
                 single<ScanReadyAnnouncer> { announcer }
                 single<ScanRepository> { repository }

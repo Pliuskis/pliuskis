@@ -1,5 +1,5 @@
 # Kept scans: keep a scan on the phone and send it when online
-**Last verified**: 2026-12-13 (ios_app_attest_with_each_scan STORY-3 / PLIUS-190, each kept-scan send on iOS carries an App Attest assertion; 2026-12-08: only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the not-genuine failure `UNAVAILABLE_ON_DEVICE`; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, each kept-scan send on Android carries a new Play Integrity proof; scan_progress_offline_queue / PLIUS-167, shared kept scans, iOS and Android; sign_in_before_scanning / PLIUS-187, the start screens)
+**Last verified**: 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-1 / PLIUS-122, the 30-day expiry, also before a notification tap or a cold start opens a ready scan, and the deletion with the account); 2026-12-13 (ios_app_attest_with_each_scan STORY-3 / PLIUS-190, each kept-scan send on iOS carries an App Attest assertion; 2026-12-08: only_the_real_app_can_scan_plants STORY-2 / PLIUS-189, the not-genuine failure `UNAVAILABLE_ON_DEVICE`; only_the_real_app_can_scan_plants STORY-4 / PLIUS-189, each kept-scan send on Android carries a new Play Integrity proof; scan_progress_offline_queue / PLIUS-167, shared kept scans, iOS and Android; sign_in_before_scanning / PLIUS-187, the start screens)
 **Scope**: when a scan is kept, the kept-scan store on Android and iOS, the shared sending (order, waits, ready
 results), the "result ready" announcement and opening a ready result; on each platform the background sending, the
 notification permission, the notification and its tap, and the cold start.
@@ -32,7 +32,7 @@ the file store, the connectivity and the clock. The UI state holds meanings only
    Android: `keptScanDirectory(noBackupFilesDir)` (`kept-scans` under the no-backup folder; written to
    `<name>.partial` and renamed). iOS: `keptScanDirectory(applicationSupportPath())` (`kept-scans` under Application
    Support, `NSURLIsExcludedFromBackupKey` set; atomic writes). An unreadable file is skipped.
-3. **Sending.** `KeptScanSender(store, repository, connectivity, announcer, scope)`; `start()` runs it once (a
+3. **Sending.** `KeptScanSender(store, repository, connectivity, announcer, scope, clock)`; `start()` runs it once (a
    second call does nothing), `stop()` cancels it. Each change of `isOnline` from offline to online (and the first
    value when it is online) wakes it; a wake-up sends the waiting scans one at a time, oldest first, with the same
    photos in the same order:
@@ -54,13 +54,26 @@ the file store, the connectivity and the clock. The UI state holds meanings only
    from the store, delete it with its photos, and show its result: an answer through the same mapping as a live scan
    (`Identified`, `LowConfidence`, `NoPlantFound`, the first photo as the user photo), a failure as `Error` with the
    same reason. No outcome is recorded in `ScanAttempts`. With no such scan the state stays `Capturing`.
-6. **Wiring.** Koin binds `KeptScanStore`, `ScanConnectivity` and `ScanClock` in `androidDataModule` and
+6. **30-day expiry.** A kept scan lives 30 days from `keptAtMillis` (`KEPT_SCAN_LIFETIME_MILLIS`,
+   `KeptScan.isExpired(nowMillis)`: older than 30 x 24 h, so exactly 30 days stays and one millisecond more is
+   deleted; a scan kept "in the future" because the clock was set back is kept). `KeptScanStore.deleteExpired(now)`
+   runs before every send (`KeptScanSender`, with its `ScanClock`, on every path: the running sender,
+   `sendWaitingNow()` from `KeptScanWork` and the iOS background task), before `openReady` / `openOldestReady`
+   pick a ready scan, and before each app decides to open the scan screen for a ready scan (iOS `ReadyScans.open`,
+   Android `PliuskisAppState.openReadyScan`, both with the bound `ScanClock`), so an expired scan is never sent,
+   never shown and never opens an empty scan screen; it is deleted with its photos, with no analytics event.
+   `KeptScanSender` has no default clock: every caller passes one.
+7. **Account deletion.** `DeleteAccountUseCase` deletes every kept scan (`all()` and `delete(id)`, waiting and ready)
+   after `DeleteUser` succeeded and the session is removed; if that local deletion fails, the account deletion still
+   succeeds. A failed or cancelled account deletion deletes nothing; sign-out keeps the kept scans.
+8. **Wiring.** Koin binds `KeptScanStore`, `ScanConnectivity` and `ScanClock` in `androidDataModule` and
    `iosDataModule`. Android's `AndroidScanConnectivity` starts with the active network's state (the network callback
    says nothing while offline); iOS uses `NetworkScanConnectivity` over `NWPathMonitor`. `shared`
    (`KeptScanEntryPoint.kt`) binds `ScanReadyAnnouncer` (`ReadyScanAnnouncements`) and one `KeptScanSender` (on
    `Dispatchers.Default`, stopped with the graph), and gives Swift `createReadyScanViewModel(scanId:)`,
-   `createOldestReadyScanViewModel()`, `readyScans()` (`ReadyScans.open(scanId)`: a `ScanViewModel` opening that
-   ready scan, or the oldest with `nil`, or `nil` when there is no such ready scan), `startKeptScanSending()`,
+   `createOldestReadyScanViewModel()`, `readyScans()` (`ReadyScans.open(scanId)`: deletes the expired scans first,
+   then a `ScanViewModel` opening that ready scan, or the oldest with `nil`, or `nil` when there is no such ready
+   scan), `startKeptScanSending()`,
    `sendWaitingKeptScans()` (one `sendWaitingNow()` pass as `KeptScanSendRound(outcome, readyScanIds)`) and
    `readyKeptScanIds()` (the announced scan IDs as a flow).
 
@@ -87,11 +100,11 @@ the file store, the connectivity and the clock. The UI state holds meanings only
    `ReadyScanCoordinator` opens it with `ReadyScans.open(scanId)` and shows it in a full-screen cover over the start
    screen (the landing screen or the signed-in home): a `WelcomeFlow` with the ready result as its root (`readyRoot`). "Close"
    (leading) leaves it; "Back to camera" (trailing, a camera icon) and "Retake photo" open an empty camera in the
-   cover; closing that camera, or "Back to home" of a kept scan, leaves the cover. A tap for a result already shown
-   finds nothing and the start screen stays.
+   cover; closing that camera, or "Back to home" of a kept scan, leaves the cover. A tap for a result already shown,
+   or for a scan older than 30 days (deleted by `ReadyScans.open`), finds nothing and the start screen stays.
 6. **Cold start**: `LiveSession` calls `openOldest()` once, so a ready result that was not opened from its
-   notification opens at the next app start, oldest first. Requests run one after another; a later one replaces the
-   shown result.
+   notification opens at the next app start, oldest first; ready scans older than 30 days are deleted first and
+   never open the cover. Requests run one after another; a later one replaces the shown result.
 
 ### Android
 1. **A kept scan** (`ScanFlow` shows `ScanState.Kept` and calls its `keptScanEffects` slot, which `PliuskisNavHost`
@@ -119,10 +132,11 @@ the file store, the connectivity and the clock. The UI state holds meanings only
 5. **The tap and the cold start**: `MainActivity.onCreate` (not after a configuration change) reads
    `intent.readyScanOpening()`: `Scan(scanId)` from the notification, otherwise `Oldest`. `PliuskisApp`'s
    `ReadyScanOpener`, composed after `ScreenForSession` so the start screen is settled first, calls
-   `PliuskisAppState.openReadyScan`: when the store has that ready scan (or any ready scan for `Oldest`), it
-   navigates to `SCAN_ROUTE` over the start screen with `navigateToReadyScan`, and the scan's `ScanViewModel` runs
-   `openReady(scanId)` or `openOldestReady()` (which deletes the scan). A scan that was already shown finds nothing
-   and the start screen stays. On that result the system Back returns to the start screen (`backGoesHome` is true
+   `PliuskisAppState.openReadyScan` with the bound `ScanClock`: it deletes the kept scans older than 30 days, then,
+   when the store has that ready scan (or any ready scan for `Oldest`), it navigates to `SCAN_ROUTE` over the start
+   screen with `navigateToReadyScan`, and the scan's `ScanViewModel` runs `openReady(scanId)` or `openOldestReady()`
+   (which deletes the scan). A scan that was already shown, or that expired, finds nothing and the start screen
+   stays. On that result the system Back returns to the start screen (`backGoesHome` is true
    when the scan wasn't opened from the camera), and "Back to camera" or "Retake photo" open an empty camera in
    place of the scan.
 
@@ -171,12 +185,12 @@ flowchart LR
   `MyApplication.kt` (`Configuration.Provider`); `feature/scan` `ScanStart.handReady`, `navigateToReadyScan`
 - Tests: `Story2KeptScanSendingTest` (`core/domain`, virtual time), `Story2KeptScanCreationTest`,
   `Story2KeptScanOpenReadyTest` (`core/presentation`), `Story2KeptScanFileStoreTest` (`core/data` androidHostTest and
-  iosTest over `Story2KeptScanStoreContract`), `Story2KeptScanSharedApiTest` (`shared` iosTest);
+  iosTest over `Story2KeptScanStoreContract`), `Story2KeptScanSharedApiTest` and `Story1ExpiredReadyScansSharedApiTest` (`shared` iosTest);
   iOS `Story6KeptScanAuthorizationTests`, `Story6KeptScanBackgroundTaskTests`, `Story6KeptScanNotificationTests`
   (`iosAppTests`, over the fakes in `Story6KeptScanFakes.swift`: notification center, scheduler, background task,
   sender) and `Story6ReadyScanUITests` (`iosAppUITests`); Android `Story5KeptScanWorkTest` (WorkManager's
   `TestDriver` over the app fakes), `Story5NotificationPermissionTest` (a recording `ActivityResultRegistry` and a
-  fake `AndroidApiLevel`), `Story5ReadyNotificationTest`, `Story5ReadyScanOpenTest` (`AppReadyScanHarness`), in
+  fake `AndroidApiLevel`), `Story5ReadyNotificationTest`, `Story5ReadyScanOpenTest` and `Story1ExpiredReadyScanOpenTest` (`AppReadyScanHarness`), in
   `app/src/androidTest`, with the fakes of `AppScanFakes.kt`
 
 ## Gotchas & decisions

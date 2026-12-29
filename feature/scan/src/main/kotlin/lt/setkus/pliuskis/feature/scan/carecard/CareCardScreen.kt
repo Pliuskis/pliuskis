@@ -169,5 +169,10 @@ private fun CareCardContent(
         PlacementTile(card.glance.placement)
         EaseTile(card.glance.ease)
         sourcesModel(card)?.let { SourcesSection(it) }
+        Text(
+            text = stringResource(R.string.care_card_ai_line),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

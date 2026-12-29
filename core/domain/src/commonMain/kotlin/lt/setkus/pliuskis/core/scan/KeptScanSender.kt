@@ -56,6 +56,7 @@ class KeptScanSender(
     private val connectivity: ScanConnectivity,
     private val announcer: ScanReadyAnnouncer,
     private val scope: CoroutineScope,
+    private val clock: ScanClock,
 ) {
     private val running = MutableStateFlow<Job?>(null)
 
@@ -119,6 +120,7 @@ class KeptScanSender(
 
     private suspend fun sendNext(): SentScan? =
         sendLock.withLock {
+            store.deleteExpired(clock.nowMillis())
             store.all().firstOrNull { it.state == KeptScanState.Waiting }?.let { SentScan(it.id, send(it)) }
         }
 

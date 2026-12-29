@@ -40,6 +40,7 @@ class KeptScanWork(
                     connectivity = get(),
                     announcer = get(),
                     scope = this,
+                    clock = get(),
                 )
             val round = sender.sendWaitingNow()
             if (round == KeptScanRound.Unavailable) {

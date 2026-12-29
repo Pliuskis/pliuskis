@@ -18,6 +18,7 @@ import lt.setkus.pliuskis.core.scan.KeptScanOutcome
 import lt.setkus.pliuskis.core.scan.KeptScanSender
 import lt.setkus.pliuskis.core.scan.KeptScanState
 import lt.setkus.pliuskis.core.scan.RecordingReadyAnnouncer
+import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScriptedScanRepository
 import lt.setkus.pliuskis.core.scan.byteLists
 import lt.setkus.pliuskis.core.scan.keptAnswer
@@ -29,7 +30,15 @@ private class Rig(
     val store = FakeKeptScanStore()
     val repository = ScriptedScanRepository()
     val announcer = RecordingReadyAnnouncer()
-    val sender = KeptScanSender(store, repository, FakeScanConnectivity(true), announcer, scope.backgroundScope)
+    val sender =
+        KeptScanSender(
+            store,
+            repository,
+            FakeScanConnectivity(true),
+            announcer,
+            scope.backgroundScope,
+            ScanClock { 2_000L },
+        )
 
     fun settle() = scope.testScheduler.runCurrent()
 

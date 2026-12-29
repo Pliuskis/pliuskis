@@ -21,7 +21,8 @@ private class SendingRig(
     val connectivity = FakeScanConnectivity(online)
     val announcer = RecordingReadyAnnouncer()
     private val testScope = scope
-    private val sender = KeptScanSender(store, repository, connectivity, announcer, scope.backgroundScope)
+    private val sender =
+        KeptScanSender(store, repository, connectivity, announcer, scope.backgroundScope, ScanClock { 3_000L })
 
     suspend fun keep(
         vararg photos: ByteArray,

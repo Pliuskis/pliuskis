@@ -122,4 +122,5 @@
     <string name="care_card_sources_plain_unavailable">The sources of the care advice aren\'t available.</string>
     <string name="care_card_sources_safety">Pets and children safety comes from:</string>
     <string name="care_card_open_source">Open source</string>
+    <string name="care_card_ai_line">Pliuškis uses AI to name plants from your photos and to help draft care advice.</string>
 </resources>

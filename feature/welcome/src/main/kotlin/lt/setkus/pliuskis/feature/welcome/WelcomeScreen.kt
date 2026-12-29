@@ -30,7 +30,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import lt.setkus.pliuskis.core.designsystem.component.privacyLineWithLink
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 
@@ -83,6 +85,18 @@ internal fun WelcomeScreen(
                 text = stringResource(R.string.welcome_scan),
                 onClick = onScanPlant,
                 icon = PliuskisIcons.Camera,
+            )
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            Text(
+                text =
+                    privacyLineWithLink(
+                        sentence = stringResource(R.string.privacy_line),
+                        linkText = stringResource(R.string.privacy_policy_link),
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

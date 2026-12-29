@@ -1,5 +1,5 @@
 # First launch: landing, the signed-in home and camera permission
-**Last verified**: 2026-12-06 (first_launch_scan / PLIUS-93; guided_plant_camera / PLIUS-94; sign_in_before_scanning
+**Last verified**: 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-6 / PLIUS-122: the iOS Settings item and screen; STORY-4 / PLIUS-122: the Android Settings item and screen); 2026-12-28 (know_what_happens_to_my_photos_and_data STORY-3 / PLIUS-122: the Android privacy line; STORY-5 / PLIUS-122: the iOS privacy line; 2026-12-06: first_launch_scan / PLIUS-93; guided_plant_camera / PLIUS-94; sign_in_before_scanning
 STORY-1 / PLIUS-187: sign-in before scanning, the welcome screen becomes the signed-in home)
 **Scope**: the landing screen of a signed-out app, the signed-in home (welcome), the camera explainer, the camera
 denied screen, the system photo picker and "Open settings", on Android and iOS, up to the guided camera
@@ -20,7 +20,10 @@ the session (`SessionViewModel`), which picks the landing screen for `SignedOut`
 
 ### How it works
 1. **Start.** `SignedOut` shows the landing screen; `SignedIn` (a relaunch with a stored session) shows the signed-in
-   home: the welcome screen with "Scan a plant" and the account menu ("My devices", "Sign out", "Delete account").
+   home: the welcome screen with "Scan a plant" and the account menu ("My devices", "Settings", "Share usage data", "Sign out", "Delete account"). On Android "Settings" opens
+   `SettingsScreen` (`feature/signin`, `SETTINGS_ROUTE`), pushed over the home or the device list; system Back and the
+   top bar "Back" return to the screen it was opened from. On iOS "Settings" pushes `SettingsScreen` (`SettingsDestination`
+   in `WelcomeFlow` and `LiveDeviceList`); the back button or swipe returns to the home or the device list.
    Android: `startDestinationFor` in `PliuskisAppState.kt` returns `LANDING_ROUTE` or `WELCOME_ROUTE`, and
    `showScreenFor` resets the back stack on every session change, so signing out from any screen leaves only the
    landing screen. iOS: `LiveSession` shows `LiveLanding` or `WelcomeFlow` (a `NavigationStack`).
@@ -61,21 +64,32 @@ flowchart LR
 - Android: `feature/welcome` (`WelcomeScreen`, `CameraExplainerScreen`, `CameraDeniedScreen`, `CameraAccess.kt` with
   `hasCameraPermission`, `appSettingsIntent`, `openAppSettings`; `navigation/WelcomeNavigation.kt` with
   `welcomeScreens`, `navigateToCameraExplainer` and `WELCOME_ROUTE`; the camera permission in its
-  `AndroidManifest.xml`), `feature/signin` (`LandingScreen`, `LANDING_ROUTE`, `AccountMenu`),
+  `AndroidManifest.xml`), `feature/signin` (`LandingScreen`, `LANDING_ROUTE`, `AccountMenu`, `SettingsScreen`, `SETTINGS_ROUTE`,
+  `settingsScreen`, `navigateToSettings`),
   `app/.../navigation/PliuskisNavHost.kt` (wiring to `cameraScreen` of `feature/camera`, see [camera.md](camera.md),
   and `startScan` for the first sign-in), `app/.../ui/PliuskisApp.kt` (the home's account menu),
   `app/.../ui/PliuskisAppState.kt` (`startDestinationFor`), icons
   `Camera`, `CameraOff`, `Gallery`, `Lock` in `core/designsystem/.../icon/`
 - iOS: `iosApp/iosApp/WelcomeFlow.swift` (`WelcomeFlow` with `account` and `startsScanning`, `WelcomeRoute`,
-  `CameraAccess`, `CameraAccessRule`, `AppSettings`), `WelcomeScreens.swift` (home, explainer, denied),
+  `CameraAccess`, `CameraAccessRule`, `AppSettings`), `WelcomeScreens.swift` (home, explainer, denied; `PrivacyLine`, the privacy line with its "Privacy Policy" link under "Scan a plant" and in the explainer, opened through `LandingLinks.handle`; identifiers `welcome.privacy`, `cameraExplainer.privacy`),
   `LandingScreen.swift`, `CameraScreen.swift` (the camera,
-  see [camera.md](camera.md)), `LiveSession.swift`, `NSCameraUsageDescription` in `project.yml`
-- Tests: `Story1WelcomeScreensSnapshotTest` and `Story1WelcomeScreensTest`, `Story2WelcomeFlowTest`,
+  see [camera.md](camera.md)), `LiveSession.swift` (`AccountActions.privacy`, the "Settings" item of `AccountMenu`, identifier `account.settings`),
+  `SettingsScreen.swift` (`SettingsScreen`, `SettingsDestination`) and `SettingsPrivacyModel.swift` (the toggle over the shared `PhotoTrainingSetting`,
+  the privacy policy link through `LandingLinks`), `NSCameraUsageDescription` in `project.yml`
+- Tests: `Story3PrivacyLineTest` and `Story3PrivacyLineSnapshotTest` (`feature/welcome`), `Story1WelcomeScreensSnapshotTest` and `Story1WelcomeScreensTest`, `Story2WelcomeFlowTest`,
   `Story2AppSettingsIntentTest` (`feature/welcome`); `Story1LandingStartDestinationTest`, `Story1LandingGateTest`,
   `Story1LandingGateCameraGrantedTest` (`app`); `Story3CameraNavigationTest` (`app`, the home to the camera);
-  `Story3CameraAccessRuleTests` (`iosAppTests`), `Story3WelcomeUITests`, `Story1LandingUITests` (`iosAppUITests`)
+  `Story3CameraAccessRuleTests` (`iosAppTests`), `Story3WelcomeUITests`, `Story1LandingUITests`, `Story5PrivacyLineUITests`, `Story6SettingsPrivacyUITests` (`iosAppUITests`), `Story5PrivacyLineLinkTests`, `Story6SettingsPrivacyModelTests` (`iosAppTests`)
 
 ## Gotchas & decisions
+- **The privacy line (PLIUS-122).** Under "Scan a plant" on the home, and in place of the bullet "We don't keep your
+  photos unless you say so" on the explainer, both apps show "We use your photo to name your plant and delete it after
+  30 days, unless you choose to share it. Privacy Policy". Android: one `Text` built by `privacyLineWithLink`
+  (`core/designsystem`, `PrivacyPolicyLink.kt`, which also holds `PRIVACY_POLICY_URL`) from the strings `privacy_line`
+  and `privacy_policy_link` in `feature/welcome`; "Privacy Policy" is a `LinkAnnotation.Url` to
+  https://setkus.lt/pliuskis-privacy-policy/, opened by `LocalUriHandler`, and wraps with large text. The explainer
+  row "Photos are used only to name your plant" was removed on purpose on both apps: the privacy line says the same
+  and more, and the explainer keeps one statement about photos.
 - **Same words on both apps.** Android keeps them in `feature/welcome/src/main/res/values/strings.xml`, iOS in
   `WelcomeScreens.swift`. Change both together. The button words follow the Jira acceptance criteria ("Allow camera",
   "Choose from gallery", "Open settings"), not the Figma drafts ("Continue", "Use a photo from your gallery",

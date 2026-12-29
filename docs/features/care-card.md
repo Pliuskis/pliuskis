@@ -1,5 +1,5 @@
 # Care card: ask for a card, keep it, show it offline
-**Last verified**: 2026-12-25 (plius_114_watering_dates STORY-1 / PLIUS-114, the watering dates; PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-22: ios_care_card STORY-1 to STORY-3 / PLIUS-103, the iOS screen; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
+**Last verified**: 2026-12-28 (know_what_happens_to_my_photos_and_data STORY-3 / PLIUS-122, the Android AI line; STORY-5 / PLIUS-122, the iOS AI line; 2026-12-25: plius_114_watering_dates STORY-1 / PLIUS-114, the watering dates; PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-22: ios_care_card STORY-1 to STORY-3 / PLIUS-103, the iOS screen; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
 **Scope**: the shared Kotlin logic behind a plant's care card on Android and iOS (the request, the copies on the phone,
 the states and the safety summary), the Android care card screen and the iOS one. Where a card is opened from:
 [plant-identification.md](plant-identification.md).
@@ -54,7 +54,9 @@ chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and pa
   opening the same plant again after Back sends a new one. A ViewModel of a closed card lives until the scan route goes
   away. `ScanFlow` and `scanGraph` take an optional `careCardViewModel` source (the Debug entry uses it).
 - **Order.** Back, names (from the target, so they never change), safety tile, notes (freshness, "Basic care only",
-  advice notice), the tiles What it is, Water, Where to put it, How easy it is, then Sources. `Loading` and `Error` show
+  advice notice), the tiles What it is, Water, Where to put it, How easy it is, then Sources, then the AI line
+  ("Pliuškis uses AI to name plants from your photos and to help draft care advice.", `care_card_ai_line`, the last
+  text of a `Content` card, drafted by AI or not). `Loading` and `Error` show no AI line; they show
   the back button, the names and the chip, then the state. A report message ("Thanks, report sent", "Couldn't send the
   report.") lies over the bottom in every state.
 - **Wording** is in `feature/scan/src/main/res/values/strings.xml` (`care_card_*`) and mapped in `SafetyTexts.kt`,
@@ -83,6 +85,7 @@ chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and pa
   comes from `careCardFactory` in the environment, `createCareCardViewModel` by default.
 - `CareCardScreen(target:state:onRetry:)` is stateless; its texts and the source rows come from `CareCardText`. The words
   and the order are the same as on Android.
+- The last text of a `Content` card, after Sources, is the AI line (`CareCardText.aiLine`, identifier `careCard.aiLine`); `Loading` and `Error` cards have none.
 - A source row with an http or https address is a link that opens through `openURL`; any other row is plain text.
 - VoiceOver hears a new freshness note and, through `CorrectionBanner`, the wrong-plant report message
   (`careCardAnnounce` in the environment). Each tile is one accessibility element.
