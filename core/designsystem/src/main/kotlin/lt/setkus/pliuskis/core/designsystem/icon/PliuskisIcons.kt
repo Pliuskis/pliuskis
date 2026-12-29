@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -36,4 +37,5 @@ object PliuskisIcons {
     val Clock: ImageVector = OutlinedSchedule
     val Refresh: ImageVector = Icons.Rounded.Refresh
     val Flag: ImageVector = OutlinedFlag
+    val Add: ImageVector = Icons.Rounded.Add
 }

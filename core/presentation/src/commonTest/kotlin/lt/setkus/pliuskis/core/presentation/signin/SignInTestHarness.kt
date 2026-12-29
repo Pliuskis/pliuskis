@@ -1,4 +1,3 @@
-// The harness class and its helpers share one file, named for the role the story's file list gives it.
 @file:Suppress("MatchingDeclarationName")
 
 package lt.setkus.pliuskis.core.presentation.signin
@@ -24,16 +23,10 @@ import lt.setkus.pliuskis.core.auth.ObserveSessionUseCase
 import lt.setkus.pliuskis.core.auth.RestoreSessionUseCase
 import lt.setkus.pliuskis.core.auth.SignInUseCase
 import lt.setkus.pliuskis.core.auth.SignOutUseCase
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.core.presentation.session.SessionViewModel
 import kotlin.reflect.KClass
 
-/**
- * Builds the sign-in and session ViewModels over one [authenticator] and one [tokenStore], as the app's Koin graph
- * does, and keeps them in a [ViewModelStore] so each test clears them before Dispatchers.Main is reset.
- *
- * This is the only place the STORY-1 tests construct the ViewModels and use cases: if the Developer splits the use
- * cases differently, change the wiring here, not the assertions.
- */
 internal class SignInHarness(
     val authenticator: FakeAuthenticator,
     val tokenStore: InMemoryTokenStore,
@@ -62,6 +55,7 @@ internal class SignInHarness(
                                     accessToken: String,
                                 ) = error("Not an Apple session")
                             },
+                        accountPlants = AccountPlantsRemover {},
                     ),
             )
         }
@@ -85,10 +79,6 @@ internal class SignInHarness(
     fun clear() = store.clear()
 }
 
-/**
- * Runs [block] with a test Main dispatcher and a [SignInHarness] over [authenticator] and [tokenStore]. The harness is
- * cleared before Dispatchers.Main is reset.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun runSignInTest(
     authenticator: FakeAuthenticator = FakeAuthenticator(),
@@ -111,10 +101,6 @@ internal fun runSignInTest(
     }
 }
 
-/**
- * Collects [flow] for the rest of the test and returns every value it showed, in order. The collector is unconfined,
- * so it sees each new value as it is set, and it keeps a `WhileSubscribed` state flow running.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T> TestScope.record(flow: StateFlow<T>): List<T> {
     val seen = mutableListOf<T>()

@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 
-private val ContentMaxWidth = 480.dp
+internal val ContentMaxWidth = 480.dp
 private val ActionHeight = 52.dp
 
 @Composable
@@ -215,11 +215,14 @@ internal fun PrimaryAction(
     text: String,
     onClick: () -> Unit,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .heightIn(min = ActionHeight),
     ) {

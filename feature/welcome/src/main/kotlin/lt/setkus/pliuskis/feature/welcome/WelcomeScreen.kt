@@ -42,6 +42,7 @@ private val BrandIconSize = 22.dp
 internal fun WelcomeScreen(
     onScanPlant: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenMyPlants: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Box(
@@ -84,6 +85,13 @@ internal fun WelcomeScreen(
                 onClick = onScanPlant,
                 icon = PliuskisIcons.Camera,
             )
+            if (onOpenMyPlants != null) {
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                SecondaryAction(
+                    text = stringResource(R.string.welcome_my_plants),
+                    onClick = onOpenMyPlants,
+                )
+            }
         }
     }
 }

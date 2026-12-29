@@ -12,6 +12,7 @@ import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
@@ -47,6 +48,8 @@ import lt.setkus.pliuskis.data.mqttclient.HiveMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.TlsMode
 import lt.setkus.pliuskis.data.mqttclient.createMqttClient
+import lt.setkus.pliuskis.data.plants.filePlantRepository
+import lt.setkus.pliuskis.data.plants.plantDirectory
 import lt.setkus.pliuskis.data.scan.AndroidScanConnectivity
 import lt.setkus.pliuskis.data.scan.FileKeptScanStore
 import lt.setkus.pliuskis.data.scan.ScanApiRepository
@@ -139,6 +142,7 @@ val androidDataModule =
                 authenticator = get(),
             )
         }
+        single<PlantRepository> { filePlantRepository(plantDirectory(androidContext().noBackupFilesDir)) }
         single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(androidContext().noBackupFilesDir)) }
         single<ScanConnectivity> { AndroidScanConnectivity(androidContext(), get()) }
         single<ScanClock> { SystemScanClock }
