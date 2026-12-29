@@ -24,16 +24,17 @@ import lt.setkus.pliuskis.feature.scan.R
 @Composable
 internal fun SourcesSection(model: SourcesModel) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
     ) {
         Text(
             text = stringResource(R.string.care_card_sources_heading),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() }
+            modifier = Modifier.semantics { heading() },
         )
         model.careLine?.let { SourcesLine(stringResource(it)) }
         model.careRows.forEach { SourceRow(it) }
@@ -49,7 +50,7 @@ private fun SourcesLine(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -58,19 +59,21 @@ private fun SourceRow(row: SourceRowModel) {
     val uriHandler = LocalUriHandler.current
     val openLabel = stringResource(R.string.care_card_open_source)
     val link = row.url
-    val tap = if (link == null) {
-        Modifier
-    } else {
-        Modifier.clickable(onClickLabel = openLabel) { openSource(uriHandler, link) }
-    }
+    val tap =
+        if (link == null) {
+            Modifier
+        } else {
+            Modifier.clickable(onClickLabel = openLabel) { openSource(uriHandler, link) }
+        }
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Spacing.minTouchTarget)
-            .then(tap)
-            .semantics(mergeDescendants = true) {}
-            .padding(vertical = Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs, Alignment.CenterVertically)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.minTouchTarget)
+                .then(tap)
+                .semantics(mergeDescendants = true) {}
+                .padding(vertical = Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs, Alignment.CenterVertically),
     ) {
         row.texts.forEachIndexed { index, text ->
             val first = index == 0
@@ -78,13 +81,16 @@ private fun SourceRow(row: SourceRowModel) {
                 text = text,
                 style = if (first) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.labelMedium,
                 color = if (first) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                textDecoration = if (first && link != null) TextDecoration.Underline else null
+                textDecoration = if (first && link != null) TextDecoration.Underline else null,
             )
         }
     }
 }
 
-internal fun openSource(uriHandler: UriHandler, url: String): Boolean =
+internal fun openSource(
+    uriHandler: UriHandler,
+    url: String,
+): Boolean =
     try {
         uriHandler.openUri(url)
         true

@@ -5,11 +5,13 @@ import lt.setkus.pliuskis.core.systemstate.SystemStateSubscribable
 import lt.setkus.pliuskis.data.IotManager
 
 /** The topic the device answers a status request on: `application/{applicationId}/{deviceId}/status`. */
-private fun systemStatusTopic(applicationId: String, deviceId: String): String =
-    "application/$applicationId/$deviceId/status"
+private fun systemStatusTopic(
+    applicationId: String,
+    deviceId: String,
+): String = "application/$applicationId/$deviceId/status"
 
 class SubscribeSystemStatusTopic(
-    private val manager: IotManager
+    private val manager: IotManager,
 ) : SystemStateSubscribable {
     override fun subscribeState(deviceId: String) =
         manager

@@ -43,7 +43,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story3SavePlantSheetTest {
-
     @get:Rule(order = 0)
     val koin = Story3SavePlantKoinRule()
 
@@ -64,8 +63,7 @@ class Story3SavePlantSheetTest {
         harness.openSheet()
     }
 
-    private fun inSheet(text: String) =
-        composeTestRule.onNode(hasText(text) and hasAnyAncestor(hasTestTag(SHEET_TAG)))
+    private fun inSheet(text: String) = composeTestRule.onNode(hasText(text) and hasAnyAncestor(hasTestTag(SHEET_TAG)))
 
     private fun top(text: String): Float = inSheet(text).fetchSemanticsNode().positionInRoot.y
 
@@ -73,9 +71,10 @@ class Story3SavePlantSheetTest {
     fun testStory3_theSheetShowsItsContentInOrderWithNothingFilledIn() {
         openSheet()
 
-        composeTestRule.onNode(
-            hasText(SHEET_TITLE) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
-        ).assertIsDisplayed()
+        composeTestRule
+            .onNode(
+                hasText(SHEET_TITLE) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+            ).assertIsDisplayed()
         listOf(
             "Nickname (optional)",
             "Leave it empty to call it Monstera.",
@@ -86,15 +85,19 @@ class Story3SavePlantSheetTest {
         assertEquals("", harness.typed(NICKNAME_TAG))
         composeTestRule.onNodeWithTag(NICKNAME_TAG).assert(hasText("Monstera"))
         ROOMS.forEach { harness.room(it).assertIsNotSelected() }
-        val order = listOf(
-            top(SHEET_TITLE),
-            top("Nickname (optional)"),
-            composeTestRule.onNodeWithTag(NICKNAME_TAG).fetchSemanticsNode().positionInRoot.y,
-            top("Leave it empty to call it Monstera."),
-            top("Room (optional)"),
-            top("Living room"),
-            top("Save"),
-        )
+        val order =
+            listOf(
+                top(SHEET_TITLE),
+                top("Nickname (optional)"),
+                composeTestRule
+                    .onNodeWithTag(NICKNAME_TAG)
+                    .fetchSemanticsNode()
+                    .positionInRoot.y,
+                top("Leave it empty to call it Monstera."),
+                top("Room (optional)"),
+                top("Living room"),
+                top("Save"),
+            )
         assertEquals(order.sorted(), order)
     }
 
@@ -322,7 +325,8 @@ class Story3SavePlantSheetTest {
         harness.waitForText(SAVE_FAILED)
 
         val announced = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
-        composeTestRule.onNode(hasText(SAVE_FAILED) and (announced or hasAnyAncestor(announced)))
+        composeTestRule
+            .onNode(hasText(SAVE_FAILED) and (announced or hasAnyAncestor(announced)))
             .performScrollTo()
             .assertIsDisplayed()
         assertEquals("Monty", harness.typed(NICKNAME_TAG))
@@ -402,10 +406,12 @@ class Story3SavePlantSheetTest {
         val described = SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
         assertEquals(
             0,
-            composeTestRule.onAllNodes(
-                described and (hasTestTag(PHOTO_TAG) or hasAnyAncestor(hasTestTag(PHOTO_TAG))),
-                useUnmergedTree = true,
-            ).fetchSemanticsNodes().size,
+            composeTestRule
+                .onAllNodes(
+                    described and (hasTestTag(PHOTO_TAG) or hasAnyAncestor(hasTestTag(PHOTO_TAG))),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes()
+                .size,
         )
     }
 

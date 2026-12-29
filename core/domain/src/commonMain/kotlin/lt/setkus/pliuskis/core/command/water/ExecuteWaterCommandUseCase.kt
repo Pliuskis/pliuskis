@@ -6,16 +6,18 @@ import lt.setkus.pliuskis.core.BaseUseCase
 import lt.setkus.pliuskis.core.command.CommandExecutable
 
 class ExecuteWaterCommandUseCase(
-    private val commandExecutable: CommandExecutable<String>
+    private val commandExecutable: CommandExecutable<String>,
 ) : BaseUseCase<String, Unit> {
+    override fun invoke(param: String) =
+        flow {
+            emit(execute(param))
+        }
 
-    override fun invoke(param: String) = flow {
-        emit(execute(param))
-    }
-
-    private suspend fun execute(param: String) = Either.catch {
-        commandExecutable.execute(param)
-    }.mapLeft {
-        it
-    }
+    private suspend fun execute(param: String) =
+        Either
+            .catch {
+                commandExecutable.execute(param)
+            }.mapLeft {
+                it
+            }
 }

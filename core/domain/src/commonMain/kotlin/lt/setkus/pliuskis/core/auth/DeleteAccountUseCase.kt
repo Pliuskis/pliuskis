@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import lt.setkus.pliuskis.core.BaseUseCase
+import lt.setkus.pliuskis.core.analytics.AnalyticsDataReset
+import lt.setkus.pliuskis.core.analytics.NoOpAnalyticsDataReset
 import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.core.plants.plantWrites
 
@@ -20,11 +22,12 @@ class DeleteAccountUseCase(
     private val appleAuthorization: AppleAuthorization,
     private val appleTokenRevoker: AppleTokenRevoker,
     private val accountPlants: AccountPlantsRemover,
+    private val analyticsDataReset: AnalyticsDataReset = NoOpAnalyticsDataReset,
 ) : BaseUseCase<Unit, Unit> {
-
-    override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> = flow {
-        emit(Either.catch { deleteAccount() })
-    }
+    override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> =
+        flow {
+            emit(Either.catch { deleteAccount() })
+        }
 
     private suspend fun deleteAccount() {
         val stored = checkNotNull(tokenStore.observe().first()) { "No signed-in user to delete" }
@@ -37,10 +40,12 @@ class DeleteAccountUseCase(
 
     private suspend fun removeLocalData(accountId: String?) {
         accountId?.let { id ->
-            Either.catch { accountPlants.deleteAll(id) }
+            Either
+                .catch { accountPlants.deleteAll(id) }
                 .onLeft { Logger.withTag(TAG).w { "The plants of the deleted account could not be deleted" } }
         }
         tokenStore.clear()
+        analyticsDataReset.reset()
     }
 
     private suspend fun revokeAppleTokens(accessToken: String) {

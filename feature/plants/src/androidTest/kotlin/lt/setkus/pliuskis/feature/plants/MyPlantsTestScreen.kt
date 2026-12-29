@@ -44,7 +44,11 @@ internal val ZAMIA = PlantListItem(id = "zamia", name = "Zamioculcas zamiifolia"
 
 internal fun content(vararg plants: PlantListItem) = MyPlantsState.Content(plants.toList())
 
-internal fun imageBytes(width: Int, height: Int, color: Int): ByteArray {
+internal fun imageBytes(
+    width: Int,
+    height: Int,
+    color: Int,
+): ByteArray {
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     bitmap.eraseColor(color)
     val output = ByteArrayOutputStream()
@@ -85,13 +89,19 @@ internal fun ComposeContentTestRule.showMyPlants(
 }
 
 @Composable
-private fun FittingArea(widthDp: Int, heightDp: Int, fontScale: Float, content: @Composable () -> Unit) {
+private fun FittingArea(
+    widthDp: Int,
+    heightDp: Int,
+    fontScale: Float,
+    content: @Composable () -> Unit,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val fittingDensity = minOf(
-            LocalDensity.current.density,
-            constraints.maxWidth / widthDp.toFloat(),
-            constraints.maxHeight / heightDp.toFloat(),
-        )
+        val fittingDensity =
+            minOf(
+                LocalDensity.current.density,
+                constraints.maxWidth / widthDp.toFloat(),
+                constraints.maxHeight / heightDp.toFloat(),
+            )
         CompositionLocalProvider(LocalDensity provides Density(fittingDensity, fontScale), content = content)
     }
 }
@@ -101,9 +111,13 @@ internal fun SemanticsNode.unclippedBounds(): Rect = Rect(positionInRoot, size.t
 internal fun ComposeContentTestRule.areaBounds(): Rect = onNodeWithTag(AREA_TAG).fetchSemanticsNode().unclippedBounds()
 
 private fun hasItemNamed(name: String): SemanticsMatcher =
-    hasTestTag(ITEM_TAG) and SemanticsMatcher("is named '$name'") { node ->
-        node.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text == name
-    }
+    hasTestTag(ITEM_TAG) and
+        SemanticsMatcher("is named '$name'") { node ->
+            node.config
+                .getOrNull(SemanticsProperties.Text)
+                ?.firstOrNull()
+                ?.text == name
+        }
 
 internal fun ComposeContentTestRule.itemBounds(name: String): Rect =
     onNode(hasItemNamed(name)).fetchSemanticsNode().unclippedBounds()
@@ -115,7 +129,10 @@ internal fun ComposeContentTestRule.scrollToItem(name: String) {
     waitForIdle()
 }
 
-internal fun SemanticsNode.isWhollyVisibleIn(area: Rect, tolerancePx: Float = 1f): Boolean {
+internal fun SemanticsNode.isWhollyVisibleIn(
+    area: Rect,
+    tolerancePx: Float = 1f,
+): Boolean {
     val whole = unclippedBounds()
     return listOf(area, boundsInRoot).all {
         whole.left >= it.left - tolerancePx &&

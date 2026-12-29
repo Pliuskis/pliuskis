@@ -12,7 +12,6 @@ private const val READ_MEDIA_IMAGES = "android.permission.READ_MEDIA_IMAGES"
 
 @RunWith(AndroidJUnit4::class)
 class Story3CameraAppPermissionsTest {
-
     @Test
     fun testStory3_installedAppRequestsNoStorageOrMediaPermission() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

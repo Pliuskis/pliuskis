@@ -39,7 +39,6 @@ private const val BACK = "Back"
 
 @RunWith(AndroidJUnit4::class)
 class Story2MyPlantsScreenTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -70,9 +69,13 @@ class Story2MyPlantsScreenTest {
     fun testStory2_eachPlantIsOneItemWithItsNameAndSecondLineAndNoClickAction() {
         composeTestRule.showMyPlants({ content(MONTY, ZAMIA) })
 
-        val texts = items().fetchSemanticsNodes().map { node ->
-            node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
-        }
+        val texts =
+            items().fetchSemanticsNodes().map { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .map { it.text }
+            }
         assertEquals(listOf(listOf("Monty", "Monstera"), listOf("Zamioculcas zamiifolia")), texts)
         items().fetchSemanticsNodes().forEach { node ->
             assertEquals(null, node.config.getOrNull(SemanticsActions.OnClick))
@@ -89,10 +92,13 @@ class Story2MyPlantsScreenTest {
         )
         composeTestRule.waitUntil(TIMEOUT_MILLIS) { tagged(PHOTO_TAG) == 1 }
 
-        val described = composeTestRule
-            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+        val described =
+            composeTestRule
+                .onAllNodes(
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes()
+                .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         assertEquals(listOf(BACK), described)
     }
 
@@ -101,7 +107,8 @@ class Story2MyPlantsScreenTest {
         var backs = 0
         composeTestRule.showMyPlants({ content(MONTY) }, onBack = { backs++ })
 
-        composeTestRule.onNodeWithContentDescription(BACK)
+        composeTestRule
+            .onNodeWithContentDescription(BACK)
             .assertHasClickAction()
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)

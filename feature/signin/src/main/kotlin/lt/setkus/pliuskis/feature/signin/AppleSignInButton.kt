@@ -15,21 +15,26 @@ private const val GLYPH_CENTRE_Y = 20f
 private val GlyphCentringOffset = ButtonHeight * ((LOGO_FILE_HEIGHT / 2 - GLYPH_CENTRE_Y) / LOGO_FILE_HEIGHT)
 
 @Composable
-internal fun AppleSignInButton(enabled: Boolean, inProgress: Boolean, onClick: () -> Unit) {
+internal fun AppleSignInButton(
+    enabled: Boolean,
+    inProgress: Boolean,
+    onClick: () -> Unit,
+) {
     SignInButton(
         title = stringResource(R.string.landing_sign_in_apple),
         enabled = enabled,
         inProgress = inProgress,
-        onClick = onClick
+        onClick = onClick,
     ) { contentColor ->
         Icon(
             painter = painterResource(R.drawable.apple_logo_left_aligned_medium),
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier
-                .width(LogoSlotWidth)
-                .height(ButtonHeight)
-                .offset(y = GlyphCentringOffset)
+            modifier =
+                Modifier
+                    .width(LogoSlotWidth)
+                    .height(ButtonHeight)
+                    .offset(y = GlyphCentringOffset),
         )
     }
 }

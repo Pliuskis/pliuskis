@@ -26,7 +26,6 @@ private const val WAIT_MILLIS = 5_000L
 
 @RunWith(AndroidJUnit4::class)
 class Story3CareCardCorrectionMessageTest {
-
     @get:Rule
     val koinRule = Story3SearchKoinRule()
 
@@ -46,9 +45,10 @@ class Story3CareCardCorrectionMessageTest {
         harness.waitForText(SEARCH_HELP_TEXT)
         composeTestRule.onNode(hasSetTextAction()).performTextInput("pothos")
         composeTestRule.waitForIdle()
-        val row = hasClickAction() and (
-            hasContentDescription("Pothos, Epipremnum aureum") or
-                (hasText("Pothos") and hasText("Epipremnum aureum"))
+        val row =
+            hasClickAction() and (
+                hasContentDescription("Pothos, Epipremnum aureum") or
+                    (hasText("Pothos") and hasText("Epipremnum aureum"))
             )
         composeTestRule.waitUntil(WAIT_MILLIS) { composeTestRule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onAllNodes(row).onFirst().performClick()

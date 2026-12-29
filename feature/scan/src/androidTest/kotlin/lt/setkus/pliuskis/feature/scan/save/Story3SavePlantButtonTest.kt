@@ -20,12 +20,12 @@ import lt.setkus.pliuskis.feature.scan.carecard.AnyText
 import lt.setkus.pliuskis.feature.scan.carecard.Story1CareCardFixtures
 import lt.setkus.pliuskis.feature.scan.carecard.areaBounds
 import lt.setkus.pliuskis.feature.scan.carecard.bounds
+import lt.setkus.pliuskis.feature.scan.carecard.isCutOff
 import lt.setkus.pliuskis.feature.scan.carecard.isInside
 import lt.setkus.pliuskis.feature.scan.carecard.showCareCard
 import lt.setkus.pliuskis.feature.scan.carecard.showCareCardLive
 import lt.setkus.pliuskis.feature.scan.carecard.stateWith
 import lt.setkus.pliuskis.feature.scan.carecard.textLayout
-import lt.setkus.pliuskis.feature.scan.carecard.isCutOff
 import lt.setkus.pliuskis.feature.scan.carecard.unclippedBounds
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,7 +37,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story3SavePlantButtonTest {
-
     @get:Rule(order = 0)
     val koin = Story3SavePlantKoinRule()
 
@@ -65,15 +64,17 @@ class Story3SavePlantButtonTest {
 
     private fun assertTheEndScrollsAboveTheButton() {
         val before = assertButtonPinnedAtTheBottom()
-        composeTestRule.onNode(hasScrollAction())
+        composeTestRule
+            .onNode(hasScrollAction())
             .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
         composeTestRule.waitForIdle()
         val after = button().bounds()
         assertEquals("The button moved with the card", before, after)
-        val lowest = composeTestRule
-            .onAllNodes(AnyText and hasAnyAncestor(hasScrollAction()), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .maxOf { it.unclippedBounds().bottom }
+        val lowest =
+            composeTestRule
+                .onAllNodes(AnyText and hasAnyAncestor(hasScrollAction()), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .maxOf { it.unclippedBounds().bottom }
         assertTrue("Content ends at $lowest, under the button at ${after.top}", lowest <= after.top + 1f)
     }
 
@@ -89,14 +90,18 @@ class Story3SavePlantButtonTest {
         composeTestRule.showCareCard(monstera, widthDp = 320, heightDp = 640, fontScale = 2f)
 
         assertTheEndScrollsAboveTheButton()
-        val label = composeTestRule
-            .onAllNodes(hasText(SHEET_TITLE) and AnyText, useUnmergedTree = true)[0]
-            .fetchSemanticsNode()
-            .textLayout()
+        val label =
+            composeTestRule
+                .onAllNodes(hasText(SHEET_TITLE) and AnyText, useUnmergedTree = true)[0]
+                .fetchSemanticsNode()
+                .textLayout()
         assertFalse(checkNotNull(label).isCutOff())
     }
 
-    private fun assertMessageLeavesTheButtonFree(status: ReportStatus, message: String) {
+    private fun assertMessageLeavesTheButtonFree(
+        status: ReportStatus,
+        message: String,
+    ) {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.showCareCardLive(
             monstera.target,

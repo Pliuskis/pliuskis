@@ -40,24 +40,25 @@ fun NavGraphBuilder.welcomeScreens(
                 if (isCameraGranted(context)) onOpenCamera() else navController.navigateToCameraExplainer()
             },
             onOpenMyPlants = openMyPlants(),
-            actions = homeActions
+            actions = homeActions,
         )
     }
     composable(route = CAMERA_EXPLAINER_ROUTE) {
-        val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) {
-                onOpenCamera()
-            } else {
-                navController.navigate(CAMERA_DENIED_ROUTE) {
-                    popUpTo(CAMERA_EXPLAINER_ROUTE) { inclusive = true }
+        val permission =
+            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) {
+                    onOpenCamera()
+                } else {
+                    navController.navigate(CAMERA_DENIED_ROUTE) {
+                        popUpTo(CAMERA_EXPLAINER_ROUTE) { inclusive = true }
+                    }
                 }
             }
-        }
         val gallery = rememberPhotoPicker(onPhotoChosen)
         CameraExplainerScreen(
             onAllowCamera = { permission.launch(Manifest.permission.CAMERA) },
             onChooseFromGallery = { gallery.launchForImage() },
-            onBack = { navController.popBackStack() }
+            onBack = { navController.popBackStack() },
         )
     }
     composable(route = CAMERA_DENIED_ROUTE) {
@@ -66,7 +67,7 @@ fun NavGraphBuilder.welcomeScreens(
         CameraDeniedScreen(
             onChooseFromGallery = { gallery.launchForImage() },
             onOpenSettings = { openSettings(context) },
-            onBack = { navController.popBackStack() }
+            onBack = { navController.popBackStack() },
         )
     }
 }

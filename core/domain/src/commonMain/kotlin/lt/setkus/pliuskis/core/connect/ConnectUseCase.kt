@@ -6,14 +6,13 @@ import kotlinx.coroutines.flow.flow
 import lt.setkus.pliuskis.core.BaseUseCase
 
 class ConnectUseCase(
-    private val connectSource: Connectable
+    private val connectSource: Connectable,
 ) : BaseUseCase<Unit, String> {
-
-    override fun invoke(param: Unit): Flow<Either<Throwable, String>> =
-        flow { emit(tryConnect()) }
+    override fun invoke(param: Unit): Flow<Either<Throwable, String>> = flow { emit(tryConnect()) }
 
     private suspend fun tryConnect(): Either<Throwable, String> =
-        Either.catch {
-            connectSource.connect()
-        }.mapLeft { it }
+        Either
+            .catch {
+                connectSource.connect()
+            }.mapLeft { it }
 }

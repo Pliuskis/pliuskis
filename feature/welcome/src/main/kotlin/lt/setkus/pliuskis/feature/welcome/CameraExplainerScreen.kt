@@ -37,18 +37,19 @@ internal fun CameraExplainerScreen(
             PrimaryAction(text = stringResource(R.string.camera_allow), onClick = onAllowCamera)
             TextButton(
                 onClick = onChooseFromGallery,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = Spacing.minTouchTarget)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Spacing.minTouchTarget),
             ) {
                 Text(text = stringResource(R.string.choose_from_gallery), style = MaterialTheme.typography.labelLarge)
             }
-        }
+        },
     ) {
         IconBadge(
             icon = PliuskisIcons.Camera,
             container = MaterialTheme.colorScheme.primaryContainer,
-            onContainer = MaterialTheme.colorScheme.onPrimaryContainer
+            onContainer = MaterialTheme.colorScheme.onPrimaryContainer,
         )
         Spacer(modifier = Modifier.height(Spacing.lg))
         StepTitle(text = stringResource(R.string.camera_explainer_title))
@@ -62,10 +63,11 @@ internal fun CameraExplainerScreen(
 @Composable
 private fun HowWeUseIt() {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest, shape = MaterialTheme.shapes.large)
-            .padding(horizontal = Spacing.md, vertical = Spacing.xs)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest, shape = MaterialTheme.shapes.large)
+                .padding(horizontal = Spacing.md, vertical = Spacing.xs),
     ) {
         UseRow(icon = PliuskisIcons.Camera, text = stringResource(R.string.camera_explainer_only_while_scanning))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -76,19 +78,23 @@ private fun HowWeUseIt() {
 }
 
 @Composable
-private fun UseRow(icon: ImageVector, text: String) {
+private fun UseRow(
+    icon: ImageVector,
+    text: String,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = Spacing.sm),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(Spacing.lg)
+            modifier = Modifier.size(Spacing.lg),
         )
         Text(text = text, style = MaterialTheme.typography.bodyLarge)
     }

@@ -12,10 +12,14 @@ import platform.Foundation.NSData
  * CocoaMQTT reconnects on its own after a lost connection until the Kotlin client stops it with [disconnect];
  * [reconnectOnItsOwn] plays that automatic reconnect and returns false when the client stopped the transport.
  */
-class FakeWebSocketMqttTransport(private val webSocketUrl: () -> String) : MqttTransport {
-
+class FakeWebSocketMqttTransport(
+    private val webSocketUrl: () -> String,
+) : MqttTransport {
     /** One connect attempt: the client ID it connects as, and the URL it opened (null when no URL could be had). */
-    data class Attempt(val clientId: String, val url: String?)
+    data class Attempt(
+        val clientId: String,
+        val url: String?,
+    )
 
     override var listener: MqttTransportListener? = null
 
@@ -31,7 +35,11 @@ class FakeWebSocketMqttTransport(private val webSocketUrl: () -> String) : MqttT
     private var clientId = ""
     private var lastMessageId = 0
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         this.clientId = clientId
         stopped = false
         startAttempt()
@@ -48,7 +56,10 @@ class FakeWebSocketMqttTransport(private val webSocketUrl: () -> String) : MqttT
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int {
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int {
         val messageId = ++lastMessageId
         publishes += FakeMqttTransport.PublishCall(topic, payload.toByteArray(), messageId)
         return messageId

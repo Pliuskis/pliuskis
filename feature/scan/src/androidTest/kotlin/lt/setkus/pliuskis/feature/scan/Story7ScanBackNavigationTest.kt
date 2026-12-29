@@ -18,7 +18,6 @@ private const val BACK_TO_CAMERA = "Back to camera"
 
 @RunWith(AndroidJUnit4::class)
 class Story7ScanBackNavigationTest {
-
     @get:Rule
     val koinRule = Story3SearchKoinRule()
 
@@ -32,7 +31,10 @@ class Story7ScanBackNavigationTest {
         harness.clear()
     }
 
-    private fun backToCameraRunsOnRetakeOnce(result: ScanResult, readyText: String) {
+    private fun backToCameraRunsOnRetakeOnce(
+        result: ScanResult,
+        readyText: String,
+    ) {
         harness.launch(Story7ScanAnswers.answering(result))
         harness.waitForText(readyText)
 

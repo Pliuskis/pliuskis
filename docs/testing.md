@@ -194,8 +194,8 @@ below, and ktlint and detekt over `src/commonMain`, `src/androidMain`, `src/iosM
   shared module, as it runs the unit tests of the Android modules. The macOS job (`build-ios.yml`) runs
   `iosSimulatorArm64Test` of `core:domain`, `core:data`, `core:presentation` and `shared` on every push to `master`
   and on pull requests that change `core/**`, `shared/**`, `iosApp/**`, `build-logic/**` or `gradle/**`.
-- **Generated sources:** KSP writes the Kotest entry points to `build/generated/ksp`. The plugin keeps `build/` out
-  of ktlint, so generated code isn't linted.
+- **Generated sources:** KSP writes the Kotest entry points to `build/generated/ksp`. `pliuskis.code.quality` keeps
+  `build/` out of ktlint, so generated code isn't linted.
 
 ### The release MQTT client on Android (fake AWS IoT)
 The Android tests of the release client (`Story2AndroidAwsIotClientTest`, `core/data/src/androidHostTest`) need no
@@ -286,7 +286,8 @@ AGENTS.md § CI) runs no tests.
   sign-in attempts (`uiTestScenario.signInAttempts`); `signedInLive` is the live device list with a fake
   signed-in session (the launch test uses it). On Android, an app UI test gets a fake session by overriding
   `Authenticator` and `TokenStore` in Koin (`app/src/androidTest/.../AppSignInFakes.kt`); see
-  `docs/features/sign-in.md`.
+  `docs/features/sign-in.md`. `careCard` shows one fixture care card, and in every other scenario the care cards are
+  scripted (`ScriptedCareCards`), so no UI test calls the care card API; see `docs/features/care-card.md`.
 - **Naming:** class `Story<N><Subject>Tests`, methods `testStory<N>_<description>`.
 - **Setup:** once per checkout, `cp iosApp/Configuration/Secrets.template.xcconfig iosApp/Configuration/Secrets.xcconfig`.
   Each build runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode`, which needs JDK 17 (found with

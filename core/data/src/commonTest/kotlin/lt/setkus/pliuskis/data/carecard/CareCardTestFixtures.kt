@@ -34,7 +34,8 @@ fun monsteraBody(
     whatItIs: String = sourced("A climbing plant with split leaves."),
     water: String = WATER_WITH_BOTH,
     ease: String = """{"status":"sourced","level":"easy","text":"Forgives a missed watering."}""",
-): String = """
+): String =
+    """
     {
       "speciesId": "monstera-deliciosa", "version": "$version", "advice": "species", "cardId": "monstera-deliciosa",
       "latinName": "Monstera deliciosa", "draftedBy": "ai", "language": "en",
@@ -54,12 +55,16 @@ fun monsteraBody(
       "sources": [{"title": "Monstera deliciosa", "publisher": "Example Garden", "url": "https://example.invalid/a"},
         {"title": "Split leaves", "publisher": "Example Extension", "url": "https://example.invalid/b"}]
     }
-""".trimIndent()
+    """.trimIndent()
 
 const val WATER_WITH_BOTH = """{"status":"sourced","text":"Water when the top 3 cm are dry.","checkDepthCm":3,
     "days":{"summer":{"min":7,"max":10},"winter":{"min":14,"max":21}}}"""
 
-fun generalBody(speciesId: String, version: String = "0-bbbbbbbbbbbb"): String = """
+fun generalBody(
+    speciesId: String,
+    version: String = "0-bbbbbbbbbbbb",
+): String =
+    """
     {
       "speciesId": "$speciesId", "version": "$version", "advice": "general", "cardId": null, "latinName": null,
       "draftedBy": null, "language": "en",
@@ -73,11 +78,16 @@ fun generalBody(speciesId: String, version: String = "0-bbbbbbbbbbbb"): String =
         "size": $GENERAL_FIELD},
       "sources": []
     }
-""".trimIndent()
+    """.trimIndent()
 
-class CardAnswer(val status: Int, val body: String = "")
+class CardAnswer(
+    val status: Int,
+    val body: String = "",
+)
 
-class FakeCareCardBackend(var answer: suspend (HttpRequestData) -> CardAnswer = { CardAnswer(200, monsteraBody()) }) {
+class FakeCareCardBackend(
+    var answer: suspend (HttpRequestData) -> CardAnswer = { CardAnswer(200, monsteraBody()) },
+) {
     val clock = FakeClock(DEC_19_12_00_UTC)
     val requests = mutableListOf<HttpRequestData>()
     val bodySizes = mutableListOf<Int>()
@@ -85,26 +95,29 @@ class FakeCareCardBackend(var answer: suspend (HttpRequestData) -> CardAnswer = 
         private set
     var poolFailure: Throwable? = null
 
-    val engine = MockEngine { request ->
-        if (request.url.host.startsWith("cognito-identity.")) {
-            poolCalls += 1
-            poolFailure?.let { throw it }
-            val getId = request.headers["X-Amz-Target"].orEmpty().endsWith("GetId")
-            respond(if (getId) IDENTITY else credentials(), HttpStatusCode.OK, headersOf())
-        } else {
-            requests += request
-            bodySizes += request.body.toByteArray().size
-            val reply = answer(request)
-            respond(
-                content = reply.body,
-                status = HttpStatusCode.fromValue(reply.status),
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
+    val engine =
+        MockEngine { request ->
+            if (request.url.host.startsWith("cognito-identity.")) {
+                poolCalls += 1
+                poolFailure?.let { throw it }
+                val getId = request.headers["X-Amz-Target"].orEmpty().endsWith("GetId")
+                respond(if (getId) IDENTITY else credentials(), HttpStatusCode.OK, headersOf())
+            } else {
+                requests += request
+                bodySizes += request.body.toByteArray().size
+                val reply = answer(request)
+                respond(
+                    content = reply.body,
+                    status = HttpStatusCode.fromValue(reply.status),
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
         }
-    }
 
-    private fun credentials() = """{"IdentityId":"id","Credentials":{"AccessKeyId":"$CARD_ACCESS_KEY_ID",""" +
-        """"SecretKey":"$CARD_SECRET","SessionToken":"$CARD_SESSION_TOKEN","Expiration":${clock.now() + ONE_HOUR}}}"""
+    private fun credentials() =
+        """{"IdentityId":"id","Credentials":{"AccessKeyId":"$CARD_ACCESS_KEY_ID",""" +
+            """"SecretKey":"$CARD_SECRET","SessionToken":"$CARD_SESSION_TOKEN",""" +
+            """"Expiration":${clock.now() + ONE_HOUR}}}"""
 
     private companion object {
         const val IDENTITY = """{"IdentityId":"id"}"""

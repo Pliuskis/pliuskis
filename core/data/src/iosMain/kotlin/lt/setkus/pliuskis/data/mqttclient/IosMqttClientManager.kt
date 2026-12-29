@@ -23,7 +23,9 @@ internal const val PENDING_CONNECTION_TIMEOUT_MILLIS = 10_000L
 internal const val PUBLISH_ACK_TIMEOUT_MILLIS = 10_000L
 
 /** The broker did not take a message: not connected, refused by the transport, connection lost, or no PUBACK. */
-internal class MqttPublishException(message: String) : Exception(message)
+internal class MqttPublishException(
+    message: String,
+) : Exception(message)
 
 private const val RECONNECT_BUFFER = 8
 
@@ -65,10 +67,12 @@ internal class IosMqttClientManager(
     private val clientIdForAttempt: suspend () -> String? = { settings.clientId },
     private val onRefused: () -> Unit = {},
 ) : IotManager {
-
     private enum class Link { DISCONNECTED, CONNECTING, CONNECTED }
 
-    private class Subscription(val filter: String, val messages: SendChannel<IotMessage>)
+    private class Subscription(
+        val filter: String,
+        val messages: SendChannel<IotMessage>,
+    )
 
     private val lock = NSRecursiveLock()
     private var link = Link.DISCONNECTED
@@ -77,10 +81,11 @@ internal class IosMqttClientManager(
     private val pendingAcks = mutableMapOf<Int, CompletableDeferred<Unit>>()
     private var connectedBefore = false
     private var clientId = settings.clientId
-    private val reconnectEvents = MutableSharedFlow<Unit>(
-        extraBufferCapacity = RECONNECT_BUFFER,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+    private val reconnectEvents =
+        MutableSharedFlow<Unit>(
+            extraBufferCapacity = RECONNECT_BUFFER,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     init {
         transport.listener = TransportEvents()
@@ -88,14 +93,16 @@ internal class IosMqttClientManager(
 
     override suspend fun connect(): MqttConnectionState {
         val connected = lock.locked { link == Link.CONNECTED }
-        val attemptClientId = if (connected) {
-            null
-        } else {
-            withTimeoutOrNull(pendingConnectionTimeoutMillis) { clientIdForAttempt() }
-        }
-        val attempt = attemptClientId?.let { id ->
-            lock.locked { if (link == Link.CONNECTED) null else runningAttempt ?: startAttempt(id) }
-        }
+        val attemptClientId =
+            if (connected) {
+                null
+            } else {
+                withTimeoutOrNull(pendingConnectionTimeoutMillis) { clientIdForAttempt() }
+            }
+        val attempt =
+            attemptClientId?.let { id ->
+                lock.locked { if (link == Link.CONNECTED) null else runningAttempt ?: startAttempt(id) }
+            }
         return when {
             attempt != null ->
                 withTimeoutOrNull(pendingConnectionTimeoutMillis) { attempt.await() } ?: MqttConnectionState.FAILED
@@ -106,7 +113,10 @@ internal class IosMqttClientManager(
 
     override fun getClientId(): String = lock.locked { clientId }
 
-    override suspend fun publishString(message: String, topic: String) {
+    override suspend fun publishString(
+        message: String,
+        topic: String,
+    ) {
         val ack = lock.locked { queuePublish(topic, message) }
         val acknowledged = withTimeoutOrNull(publishAckTimeoutMillis) { ack.await() } != null
         if (!acknowledged) {
@@ -115,20 +125,21 @@ internal class IosMqttClientManager(
         }
     }
 
-    override fun subscribe(topic: String): Flow<IotMessage> = callbackFlow {
-        val subscription = Subscription(topic, channel)
-        lock.locked {
-            subscriptions += subscription
-            if (link == Link.CONNECTED) transport.subscribe(topic)
-        }
-        awaitClose {
+    override fun subscribe(topic: String): Flow<IotMessage> =
+        callbackFlow {
+            val subscription = Subscription(topic, channel)
             lock.locked {
-                subscriptions -= subscription
-                val filterStillUsed = subscriptions.any { it.filter == subscription.filter }
-                if (!filterStillUsed && link == Link.CONNECTED) transport.unsubscribe(subscription.filter)
+                subscriptions += subscription
+                if (link == Link.CONNECTED) transport.subscribe(topic)
             }
-        }
-    }.buffer(Channel.UNLIMITED)
+            awaitClose {
+                lock.locked {
+                    subscriptions -= subscription
+                    val filterStillUsed = subscriptions.any { it.filter == subscription.filter }
+                    if (!filterStillUsed && link == Link.CONNECTED) transport.unsubscribe(subscription.filter)
+                }
+            }
+        }.buffer(Channel.UNLIMITED)
 
     override fun reconnects(): Flow<Unit> = reconnectEvents.asSharedFlow()
 
@@ -136,13 +147,17 @@ internal class IosMqttClientManager(
      * Closes the connection, or stops the running or scheduled attempt, for good: the transport makes no automatic
      * reconnect until the next [connect]. Used when the user signs out, so nothing reconnects with the old identity.
      */
-    fun closeConnection() = lock.locked {
-        finishAttempt(Link.DISCONNECTED, MqttConnectionState.FAILED)
-        transport.disconnect()
-    }
+    fun closeConnection() =
+        lock.locked {
+            finishAttempt(Link.DISCONNECTED, MqttConnectionState.FAILED)
+            transport.disconnect()
+        }
 
     /** Must hold [lock]. Hands the message to the transport and returns what completes on its PUBACK. */
-    private fun queuePublish(topic: String, message: String): CompletableDeferred<Unit> {
+    private fun queuePublish(
+        topic: String,
+        message: String,
+    ): CompletableDeferred<Unit> {
         if (link != Link.CONNECTED) throw MqttPublishException("Not connected, so $topic was not sent")
         val messageId = transport.publish(topic, message.toUtf8NSData())
         if (messageId < 0) throw MqttPublishException("The transport refused the message on $topic")
@@ -168,7 +183,10 @@ internal class IosMqttClientManager(
     }
 
     /** Must hold [lock]. Ends the running attempt, if any, with [result]. */
-    private fun finishAttempt(newLink: Link, result: MqttConnectionState) {
+    private fun finishAttempt(
+        newLink: Link,
+        result: MqttConnectionState,
+    ) {
         link = newLink
         runningAttempt?.complete(result)
         runningAttempt = null
@@ -179,17 +197,19 @@ internal class IosMqttClientManager(
             lock.locked { attemptInProgress() }
         }
 
-        override fun onConnected() = lock.locked {
-            finishAttempt(Link.CONNECTED, MqttConnectionState.CONNECTED)
-            subscriptions.map { it.filter }.distinct().forEach(transport::subscribe)
-            if (connectedBefore) reconnectEvents.tryEmit(Unit)
-            connectedBefore = true
-        }
+        override fun onConnected() =
+            lock.locked {
+                finishAttempt(Link.CONNECTED, MqttConnectionState.CONNECTED)
+                subscriptions.map { it.filter }.distinct().forEach(transport::subscribe)
+                if (connectedBefore) reconnectEvents.tryEmit(Unit)
+                connectedBefore = true
+            }
 
-        override fun onDisconnected() = lock.locked {
-            finishAttempt(Link.DISCONNECTED, MqttConnectionState.FAILED)
-            failPublishes()
-        }
+        override fun onDisconnected() =
+            lock.locked {
+                finishAttempt(Link.DISCONNECTED, MqttConnectionState.FAILED)
+                failPublishes()
+            }
 
         override fun onConnectionRefused() {
             lock.locked {
@@ -210,7 +230,10 @@ internal class IosMqttClientManager(
             lock.locked { pendingAcks.remove(messageId) }?.complete(Unit)
         }
 
-        override fun onMessage(topic: String, payload: NSData) {
+        override fun onMessage(
+            topic: String,
+            payload: NSData,
+        ) {
             val message = IotMessage(topic, payload.decodeUtf8())
             val receivers = lock.locked { subscriptions.filter { topicMatchesFilter(it.filter, topic) } }
             receivers.forEach { it.messages.trySend(message) }

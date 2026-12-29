@@ -76,7 +76,7 @@ Read every YAML file in `stories_dir` and `spec_file` (for feature-level context
 - Find `<stories_dir>/<STORY-N>.yaml`. Error if missing.
 - Validate it's at `status: IN_DEV`. If not:
   - If `TODO` or `CREATE_TESTS`: tell the user no tests exist yet -- suggest `/sage-test-creator <story>` first; offer to abort or proceed anyway.
-  - If `TESTING` or `DONE`: tell the user the story is past Developer's scope; ask whether to re-implement, switch story, or abort.
+  - If `TESTING`, `REVIEW` or `DONE`: tell the user the story is past Developer's scope; ask whether to re-implement, switch story, or abort.
 
 **If no story was given (auto-pick):** call the eligibility script:
 ```bash
@@ -103,7 +103,7 @@ If the tagging convention is missing or you can't find tests for `target_story`,
 ## Step 6: Do the Work
 
 1. **Read the spec** (`spec_file` from Step 3) for feature-level context (overview, edge cases, tech notes), and read `target_story`'s YAML for its `acceptance_criteria:` block -- the per-story contract you must satisfy.
-2. **Implement the code** to satisfy **every AC** in `target_story` (not just the AC the tests cover) AND make `target_story`'s tests pass. Do NOT break tests for stories already at `DONE`. UI / device-only / manual-only AC still require production-code wiring (composables called from a route, buttons connected, etc.) -- code that compiles in isolation does NOT satisfy an AC. See `.sage/agents/developer.md` § Your Job for the full contract framing.
+2. **Implement the code.** If `<stories_dir>/<STORY-N>.review.md` exists, handle every numbered comment in its last section too. Satisfy **every AC** in `target_story` (not just the AC the tests cover) AND make `target_story`'s tests pass. Do NOT break tests for stories already at `DONE`. UI / device-only / manual-only AC still require production-code wiring (composables called from a route, buttons connected, etc.) -- code that compiles in isolation does NOT satisfy an AC. See `.sage/agents/developer.md` § Your Job for the full contract framing.
 3. **Test handling:** follow the rules in `.sage/agents/developer.md` § Test Handling. You MAY fix test bugs (wrong assertions, broken setup, mismatch with AC). You MUST NOT weaken assertions, remove cases, suppress errors, or loosen validation. **Do NOT run tests yourself** -- that's `/sage-tester`'s job. Reason carefully about whether your changes will pass.
 4. **Write the AC implementation map sidecar** at `<stories_dir>/STORY-N.implementation.md`. Format, rules, and FORBIDDEN word list are in `.sage/agents/developer.md` § AC Implementation Map (mandatory per story). One `## ACx` heading per AC; under each, list at least one production file path.
 5. **Verify the sidecar locally** before flipping status:

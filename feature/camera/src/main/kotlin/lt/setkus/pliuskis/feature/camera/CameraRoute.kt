@@ -39,11 +39,12 @@ fun CameraRoute(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val intake = remember(context, photoProcessor) { PhotoIntake(context.contentResolver, photoProcessor) }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            scope.launch { intake.add(source = { intake.read(uri) }, onPhoto = viewModel::addPhoto) }
+    val gallery =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+                scope.launch { intake.add(source = { intake.read(uri) }, onPhoto = viewModel::addPhoto) }
+            }
         }
-    }
     var startingPhotoAdded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(startingPhoto) {
         if (startingPhoto != null && !startingPhotoAdded) {
@@ -69,6 +70,6 @@ fun CameraRoute(
         onIdentify = { viewModel.identify(onIdentify) },
         onTryAgain = viewModel::dismissTips,
         onClose = onClose,
-        modifier = modifier
+        modifier = modifier,
     )
 }

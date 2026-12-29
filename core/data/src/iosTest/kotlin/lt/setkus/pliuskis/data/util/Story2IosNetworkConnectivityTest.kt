@@ -13,27 +13,24 @@ import kotlinx.coroutines.test.runTest
  * into `isOnline`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story2IosNetworkConnectivityTest : FunSpec({
+class Story2IosNetworkConnectivityTest :
+    FunSpec({
 
-    // AC15
-    // GIVEN isOnline is collected
-    // WHEN the path source reports an unsatisfied path, then a satisfied one
-    // THEN isOnline emits false, then true
-    test("testStory2_isOnlineEmitsFalseThenTrueWhenThePathGoesUnsatisfiedThenSatisfied") {
-        runTest {
-            val pathSource = FakeNetworkPathSource()
-            val connectivity = IosNetworkConnectivity(pathSource)
-            val received = mutableListOf<Boolean>()
-            val job = launch { connectivity.isOnline.toList(received) }
-            runCurrent()
+        test("testStory2_isOnlineEmitsFalseThenTrueWhenThePathGoesUnsatisfiedThenSatisfied") {
+            runTest {
+                val pathSource = FakeNetworkPathSource()
+                val connectivity = IosNetworkConnectivity(pathSource)
+                val received = mutableListOf<Boolean>()
+                val job = launch { connectivity.isOnline.toList(received) }
+                runCurrent()
 
-            pathSource.report(satisfied = false)
-            runCurrent()
-            pathSource.report(satisfied = true)
-            runCurrent()
+                pathSource.report(satisfied = false)
+                runCurrent()
+                pathSource.report(satisfied = true)
+                runCurrent()
 
-            received shouldBe listOf(false, true)
-            job.cancel()
+                received shouldBe listOf(false, true)
+                job.cancel()
+            }
         }
-    }
-})
+    })

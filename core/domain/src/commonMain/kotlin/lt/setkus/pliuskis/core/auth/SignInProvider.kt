@@ -17,18 +17,28 @@ internal fun AuthTokens.accountId(): String? =
 @OptIn(ExperimentalEncodingApi::class)
 private fun claimsOf(idToken: String): IdTokenClaims {
     val payload = idToken.split('.')[1]
-    val claims = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(payload).decodeToString()
+    val claims =
+        Base64.UrlSafe
+            .withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
+            .decode(payload)
+            .decodeToString()
     return json.decodeFromString<IdTokenClaims>(claims)
 }
 
-private fun authProviderOf(providerName: String?): AuthProvider? = when (providerName) {
-    "SignInWithApple" -> AuthProvider.APPLE
-    "Google" -> AuthProvider.GOOGLE
-    else -> null
-}
+private fun authProviderOf(providerName: String?): AuthProvider? =
+    when (providerName) {
+        "SignInWithApple" -> AuthProvider.APPLE
+        "Google" -> AuthProvider.GOOGLE
+        else -> null
+    }
 
 @Serializable
-private class IdTokenClaims(val identities: List<Identity> = emptyList(), val sub: String? = null)
+private class IdTokenClaims(
+    val identities: List<Identity> = emptyList(),
+    val sub: String? = null,
+)
 
 @Serializable
-private class Identity(val providerName: String? = null)
+private class Identity(
+    val providerName: String? = null,
+)

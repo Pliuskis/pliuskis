@@ -62,11 +62,12 @@ internal fun CareCardScreen(
     val sentMessage = stringResource(R.string.scan_report_sent)
     val failedMessage = stringResource(R.string.scan_report_correction_failed)
     LaunchedEffect(correction) {
-        val message = when (correction) {
-            ReportStatus.SENT -> sentMessage
-            ReportStatus.FAILED -> failedMessage
-            else -> null
-        }
+        val message =
+            when (correction) {
+                ReportStatus.SENT -> sentMessage
+                ReportStatus.FAILED -> failedMessage
+                else -> null
+            }
         if (message != null) snackbarHost.showSnackbar(message, duration = SnackbarDuration.Short)
     }
     Column(modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -74,7 +75,7 @@ internal fun CareCardScreen(
             ScanLayout(
                 onBack = onBack,
                 backDescription = stringResource(R.string.scan_back),
-                backModifier = Modifier.size(Spacing.minTouchTarget)
+                backModifier = Modifier.size(Spacing.minTouchTarget),
             ) {
                 CareCardNames(target)
                 Spacer(modifier = Modifier.height(Spacing.sm))
@@ -98,10 +99,11 @@ private fun SaveBar(onSave: () -> Unit) {
             text = stringResource(R.string.save_plant_title),
             onClick = onSave,
             icon = PliuskisIcons.Add,
-            modifier = Modifier
-                .widthIn(max = ContentMaxWidth)
-                .padding(horizontal = Spacing.screenMargin, vertical = Spacing.sm)
-                .testTag("saveToMyPlants")
+            modifier =
+                Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .padding(horizontal = Spacing.screenMargin, vertical = Spacing.sm)
+                    .testTag("saveToMyPlants"),
         )
     }
 }
@@ -111,14 +113,14 @@ private fun CareCardNames(target: CareCardTarget) {
     Text(
         text = target.commonName ?: target.latinName,
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.semantics { heading() }
+        modifier = Modifier.semantics { heading() },
     )
     if (target.commonName != null) {
         Text(
             text = target.latinName,
             style = MaterialTheme.typography.bodyMedium,
             fontStyle = FontStyle.Italic,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -132,17 +134,22 @@ private fun CareCardLoading(target: CareCardTarget) {
 }
 
 @Composable
-private fun CareCardError(target: CareCardTarget, reason: CareCardError, onRetry: () -> Unit) {
+private fun CareCardError(
+    target: CareCardTarget,
+    reason: CareCardError,
+    onRetry: () -> Unit,
+) {
     val offline = reason == CareCardError.OFFLINE
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         BasicCareChip(target)
         ScanTitle(
-            text = stringResource(if (offline) R.string.scan_offline_title else R.string.care_card_error_failed_title)
+            text = stringResource(if (offline) R.string.scan_offline_title else R.string.care_card_error_failed_title),
         )
         ScanMessage(
-            text = stringResource(
-                if (offline) R.string.care_card_error_offline_message else R.string.scan_failed_message
-            )
+            text =
+                stringResource(
+                    if (offline) R.string.care_card_error_offline_message else R.string.scan_failed_message,
+                ),
         )
         PrimaryAction(text = stringResource(R.string.scan_try_again), onClick = onRetry)
     }
@@ -156,9 +163,10 @@ private fun BasicCareChip(target: CareCardTarget) {
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
-                .padding(horizontal = Spacing.sm, vertical = Spacing.xxs)
+            modifier =
+                Modifier
+                    .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
+                    .padding(horizontal = Spacing.sm, vertical = Spacing.xxs),
         )
     }
 }

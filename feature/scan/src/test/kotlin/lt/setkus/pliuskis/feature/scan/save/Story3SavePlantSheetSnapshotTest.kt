@@ -21,7 +21,11 @@ private fun photo(): ImageBitmap {
     return bitmap.asImageBitmap()
 }
 
-private fun Paparazzi.snapshotSheet(state: SavePlantState, photo: ImageBitmap?, darkTheme: Boolean = false) {
+private fun Paparazzi.snapshotSheet(
+    state: SavePlantState,
+    photo: ImageBitmap?,
+    darkTheme: Boolean = false,
+) {
     snapshot {
         PliuskisTheme(darkTheme = darkTheme) {
             PliuskisBackground {
@@ -32,7 +36,6 @@ private fun Paparazzi.snapshotSheet(state: SavePlantState, photo: ImageBitmap?, 
 }
 
 class Story3SavePlantSheetSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = Phone, renderingMode = RenderingMode.SHRINK)
 
@@ -70,7 +73,6 @@ class Story3SavePlantSheetSnapshotTest {
 }
 
 class Story3SavePlantSheetLargeFontSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = Phone.copy(fontScale = 2f), renderingMode = RenderingMode.SHRINK)
 

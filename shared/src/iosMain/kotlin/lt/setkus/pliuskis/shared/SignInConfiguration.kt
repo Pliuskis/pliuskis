@@ -16,12 +16,13 @@ private const val APPLE_REVOKE_API_URL_KEY = "AppleRevokeApiUrl"
  * prod stack's in Release (`COGNITO_*` of the active configuration in `Secrets.xcconfig`). A missing key is empty;
  * sign-in then fails with an error state instead of opening a browser.
  */
-internal fun signInSettingsFromInfoPlist(bundle: NSBundle = NSBundle.mainBundle): SignInSettings = SignInSettings(
-    userPoolId = bundle.infoString(USER_POOL_ID_KEY),
-    appClientId = bundle.infoString(APP_CLIENT_ID_KEY),
-    loginDomain = bundle.infoString(LOGIN_DOMAIN_KEY),
-    redirectUri = bundle.infoString(REDIRECT_URI_KEY),
-)
+internal fun signInSettingsFromInfoPlist(bundle: NSBundle = NSBundle.mainBundle): SignInSettings =
+    SignInSettings(
+        userPoolId = bundle.infoString(USER_POOL_ID_KEY),
+        appClientId = bundle.infoString(APP_CLIENT_ID_KEY),
+        loginDomain = bundle.infoString(LOGIN_DOMAIN_KEY),
+        redirectUri = bundle.infoString(REDIRECT_URI_KEY),
+    )
 
 /**
  * The backend's Apple revoke API of this build's stack, from the app's Info.plist (`APPLE_REVOKE_API_URL` of the active

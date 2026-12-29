@@ -13,53 +13,55 @@ private const val PLANT = "monstera-deliciosa"
 private val OLD = CheckedCareCard(cardOf("1-a"), checkedAtMillis = 1_000L)
 private val NEW = CheckedCareCard(cardOf("2-b"), checkedAtMillis = 2_000L)
 
-class Story2OpenCareCardUseCaseTest : FunSpec({
-    test("testStory2_theCopyIsEmittedBeforeTheBackendAnswers") {
-        runTest {
-            val answer = CompletableDeferred<CheckedCareCard>()
-            val repository = FakeCareCardRepository(OLD) { answer.await() }
+class Story2OpenCareCardUseCaseTest :
+    FunSpec({
+        test("testStory2_theCopyIsEmittedBeforeTheBackendAnswers") {
+            runTest {
+                val answer = CompletableDeferred<CheckedCareCard>()
+                val repository = FakeCareCardRepository(OLD) { answer.await() }
 
-            OpenCareCardUseCase(repository, FixedConnectivity(true))(PLANT).test {
-                awaitItem() shouldBe Either.Right(CareCardUpdate(OLD.card, 1_000L, current = false))
-                expectNoEvents()
-                answer.complete(NEW)
-                awaitItem() shouldBe Either.Right(CareCardUpdate(NEW.card, 2_000L, current = true))
-                awaitComplete()
+                OpenCareCardUseCase(repository, FixedConnectivity(true))(PLANT).test {
+                    awaitItem() shouldBe Either.Right(CareCardUpdate(OLD.card, 1_000L, current = false))
+                    expectNoEvents()
+                    answer.complete(NEW)
+                    awaitItem() shouldBe Either.Right(CareCardUpdate(NEW.card, 2_000L, current = true))
+                    awaitComplete()
+                }
             }
         }
-    }
 
-    test("testStory2_withoutACopyOnlyTheAnswerIsEmitted") {
-        runTest {
-            val repository = FakeCareCardRepository { NEW }
+        test("testStory2_withoutACopyOnlyTheAnswerIsEmitted") {
+            runTest {
+                val repository = FakeCareCardRepository { NEW }
 
-            OpenCareCardUseCase(repository, FixedConnectivity(true))(PLANT).toList() shouldBe
-                listOf(Either.Right(CareCardUpdate(NEW.card, 2_000L, current = true)))
+                OpenCareCardUseCase(repository, FixedConnectivity(true))(PLANT).toList() shouldBe
+                    listOf(Either.Right(CareCardUpdate(NEW.card, 2_000L, current = true)))
+            }
         }
-    }
 
-    test("testStory2_aFailureFollowsTheCopyAndKeepsItsKind") {
-        runTest {
-            val failure = CareCardUnavailableException(503)
-            val repository = FakeCareCardRepository(OLD) { throw failure }
+        test("testStory2_aFailureFollowsTheCopyAndKeepsItsKind") {
+            runTest {
+                val failure = CareCardUnavailableException(503)
+                val repository = FakeCareCardRepository(OLD) { throw failure }
 
-            OpenCareCardUseCase(repository, FixedConnectivity(true))(PLANT).toList() shouldBe listOf(
-                Either.Right(CareCardUpdate(OLD.card, 1_000L, current = false)),
-                Either.Left(failure),
-            )
+                OpenCareCardUseCase(repository, FixedConnectivity(true))(PLANT).toList() shouldBe
+                    listOf(
+                        Either.Right(CareCardUpdate(OLD.card, 1_000L, current = false)),
+                        Either.Left(failure),
+                    )
+            }
         }
-    }
 
-    test("testStory2_offlineNothingIsAskedAndTheFailureIsNoConnection") {
-        runTest {
-            val repository = FakeCareCardRepository(OLD) { NEW }
+        test("testStory2_offlineNothingIsAskedAndTheFailureIsNoConnection") {
+            runTest {
+                val repository = FakeCareCardRepository(OLD) { NEW }
 
-            val updates = OpenCareCardUseCase(repository, FixedConnectivity(false))(PLANT).toList()
+                val updates = OpenCareCardUseCase(repository, FixedConnectivity(false))(PLANT).toList()
 
-            updates.size shouldBe 2
-            updates.first() shouldBe Either.Right(CareCardUpdate(OLD.card, 1_000L, current = false))
-            updates.last().leftOrNull().shouldBeInstanceOf<CareCardNetworkException>()
-            repository.checks shouldBe 0
+                updates.size shouldBe 2
+                updates.first() shouldBe Either.Right(CareCardUpdate(OLD.card, 1_000L, current = false))
+                updates.last().leftOrNull().shouldBeInstanceOf<CareCardNetworkException>()
+                repository.checks shouldBe 0
+            }
         }
-    }
-})
+    })

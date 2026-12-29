@@ -22,7 +22,6 @@ private val UNDECODABLE = "not an image".encodeToByteArray()
 
 @RunWith(AndroidJUnit4::class)
 class Story2MyPlantsPhotoTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -72,7 +71,12 @@ class Story2MyPlantsPhotoTest {
         frames(PHOTO_TAG).assertCountEquals(0)
     }
 
-    private fun assertDecodedToTheFrame(sourceWidth: Int, sourceHeight: Int, frameWidth: Int, frameHeight: Int) {
+    private fun assertDecodedToTheFrame(
+        sourceWidth: Int,
+        sourceHeight: Int,
+        frameWidth: Int,
+        frameHeight: Int,
+    ) {
         val bytes = imageBytes(sourceWidth, sourceHeight, Color.GREEN)
 
         val decoded = runBlocking { decodePlantPhoto(bytes, frameWidth, frameHeight) }
@@ -83,7 +87,7 @@ class Story2MyPlantsPhotoTest {
         val coverWidth = sourceWidth * scale
         assertTrue(
             "${bitmap.width}x${bitmap.height} is not about the size shown, $frameWidth x $frameHeight",
-            bitmap.width >= coverWidth - 1 && bitmap.width <= coverWidth * 2 + 1
+            bitmap.width >= coverWidth - 1 && bitmap.width <= coverWidth * 2 + 1,
         )
     }
 

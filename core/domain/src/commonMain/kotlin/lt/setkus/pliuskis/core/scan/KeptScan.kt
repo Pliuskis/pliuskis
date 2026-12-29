@@ -10,13 +10,19 @@ data class KeptScan(
 sealed interface KeptScanState {
     data object Waiting : KeptScanState
 
-    data class Ready(val outcome: KeptScanOutcome) : KeptScanState
+    data class Ready(
+        val outcome: KeptScanOutcome,
+    ) : KeptScanState
 }
 
 sealed interface KeptScanOutcome {
-    data class Answer(val result: ScanResult) : KeptScanOutcome
+    data class Answer(
+        val result: ScanResult,
+    ) : KeptScanOutcome
 
-    data class Failure(val reason: KeptScanFailure) : KeptScanOutcome
+    data class Failure(
+        val reason: KeptScanFailure,
+    ) : KeptScanOutcome
 }
 
 enum class KeptScanFailure {

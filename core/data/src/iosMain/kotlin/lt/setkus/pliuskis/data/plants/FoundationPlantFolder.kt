@@ -30,7 +30,9 @@ internal fun plantDirectory(applicationSupportPath: String): String =
 internal fun filePlantRepository(directoryPath: String): PlantRepository =
     FilePlantRepository(FoundationPlantFolder(directoryPath), Dispatchers.IO)
 
-internal class FoundationPlantFolder(private val root: String) : PlantFolder {
+internal class FoundationPlantFolder(
+    private val root: String,
+) : PlantFolder {
     private val files = NSFileManager.defaultManager
 
     override fun names(directory: String): List<String> {
@@ -46,7 +48,10 @@ internal class FoundationPlantFolder(private val root: String) : PlantFolder {
     override fun read(path: String): ByteArray? =
         path(path).takeIf(::isFile)?.let { NSData.dataWithContentsOfFile(it) }?.toByteArray()
 
-    override fun write(path: String, bytes: ByteArray) {
+    override fun write(
+        path: String,
+        bytes: ByteArray,
+    ) {
         val target = path(path)
         files.createDirectoryAtPath(target.substringBeforeLast('/'), true, null, null)
         check(bytes.toNSData().writeToFile(target, atomically = true)) { "A plant file could not be written" }
@@ -58,10 +63,11 @@ internal class FoundationPlantFolder(private val root: String) : PlantFolder {
         check(!files.fileExistsAtPath(target)) { "A plant file could not be deleted" }
     }
 
-    private fun isFile(path: String): Boolean = memScoped {
-        val directory = alloc<BooleanVar>()
-        files.fileExistsAtPath(path, directory.ptr) && !directory.value
-    }
+    private fun isFile(path: String): Boolean =
+        memScoped {
+            val directory = alloc<BooleanVar>()
+            files.fileExistsAtPath(path, directory.ptr) && !directory.value
+        }
 
     private fun path(name: String): String = "$root/$name"
 }

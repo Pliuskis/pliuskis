@@ -6,9 +6,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -26,7 +26,6 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -82,8 +81,9 @@ private const val NICKNAME_TAG = "savePlantNickname"
 private const val SHEET_PHOTO_TAG = "savePlantPhoto"
 private const val YES = "Yes, that's it"
 private const val TAKE_PHOTO = "Take photo"
-private const val DELETE_TEXT = "This deletes your Pliuškis account and the plants saved in it, and signs you out. " +
-    "You can't undo it. Your devices keep working."
+private const val DELETE_TEXT =
+    "This deletes your Pliuškis account and the plants saved in it, and signs you out. " +
+        "You can't undo it. Your devices keep working."
 
 private class SwitchableScanConnectivity : ScanConnectivity {
     override val isOnline = MutableStateFlow(true)
@@ -101,20 +101,28 @@ private class CountingCareCards : CareCardRepository {
     }
 }
 
-private class HeldPlants(private val real: PlantRepository) : PlantRepository by real {
+private class HeldPlants(
+    private val real: PlantRepository,
+) : PlantRepository by real {
     var gate: CompletableDeferred<Unit>? = null
 
     @Volatile
     var attempts = 0
 
-    override suspend fun add(accountId: String, plant: NewPlant, savedAtMillis: Long): Plant {
+    override suspend fun add(
+        accountId: String,
+        plant: NewPlant,
+        savedAtMillis: Long,
+    ): Plant {
         attempts += 1
         gate?.await()
         return real.add(accountId, plant, savedAtMillis)
     }
 }
 
-private class RecordingProxySelector(private val real: ProxySelector?) : ProxySelector() {
+private class RecordingProxySelector(
+    private val real: ProxySelector?,
+) : ProxySelector() {
     val requests = CopyOnWriteArrayList<URI>()
 
     override fun select(uri: URI): List<Proxy> {
@@ -122,14 +130,17 @@ private class RecordingProxySelector(private val real: ProxySelector?) : ProxySe
         return real?.select(uri) ?: listOf(Proxy.NO_PROXY)
     }
 
-    override fun connectFailed(uri: URI, address: SocketAddress, failure: IOException) {
+    override fun connectFailed(
+        uri: URI,
+        address: SocketAddress,
+        failure: IOException,
+    ) {
         real?.connectFailed(uri, address, failure)
     }
 }
 
 @RunWith(AndroidJUnit4::class)
 class Story3SavePlantFlowTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 
@@ -157,9 +168,10 @@ class Story3SavePlantFlowTest {
     private fun prepare() {
         val session = AppInMemoryTokenStore(tokensFor(account))
         val camera = AppSequencedCameraCapture()
-        val signedIn = object : Authenticator by authenticator {
-            override suspend fun refresh(refreshToken: String): AuthTokens = tokensFor(account)
-        }
+        val signedIn =
+            object : Authenticator by authenticator {
+                override suspend fun refresh(refreshToken: String): AuthTokens = tokensFor(account)
+            }
         loadKoinModules(
             listOf(
                 appScanFakesModule(scans, AppFakeScanConnectivity(online = true), keptScans),
@@ -172,7 +184,7 @@ class Story3SavePlantFlowTest {
                     single<PlantRepository> { plants }
                     single<ScanClock> { SystemScanClock }
                 },
-            )
+            ),
         )
         instrumentation.uiAutomation.grantRuntimePermission(
             instrumentation.targetContext.packageName,
@@ -197,8 +209,11 @@ class Story3SavePlantFlowTest {
     private fun tap(text: String) {
         val matcher = hasText(text) and hasClickAction()
         waitUntil { composeTestRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
-        val scrolls = composeTestRule.onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
-            .fetchSemanticsNodes().isNotEmpty()
+        val scrolls =
+            composeTestRule
+                .onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         val node = composeTestRule.onNode(matcher)
         if (scrolls) node.performScrollTo()
         node.performClick()
@@ -237,24 +252,29 @@ class Story3SavePlantFlowTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun stored(): List<Plant> = runBlocking {
-        withTimeout(TIMEOUT_MILLIS) {
-            koin.get<ObservePlantsUseCase>()(Unit).first().fold({ throw it }, { it })
+    private fun stored(): List<Plant> =
+        runBlocking {
+            withTimeout(TIMEOUT_MILLIS) {
+                koin.get<ObservePlantsUseCase>()(Unit).first().fold({ throw it }, { it })
+            }
         }
-    }
 
-    private fun photoOf(plant: Plant): ByteArray? = runBlocking {
-        withTimeout(TIMEOUT_MILLIS) {
-            koin.get<ReadPlantPhotoUseCase>()(plant.id).first().fold({ throw it }, { it })
+    private fun photoOf(plant: Plant): ByteArray? =
+        runBlocking {
+            withTimeout(TIMEOUT_MILLIS) {
+                koin.get<ReadPlantPhotoUseCase>()(plant.id).first().fold({ throw it }, { it })
+            }
         }
-    }
 
     private fun pressSystemBack() {
         checkNotNull(scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
     }
 
-    private fun assertMyPlantsShows(name: String, count: Int) {
+    private fun assertMyPlantsShows(
+        name: String,
+        count: Int,
+    ) {
         waitUntil { shown(if (count == 1) "1 plant" else "$count plants") }
         waitUntil { tagged(ITEM_TAG) }
         composeTestRule.onAllNodes(hasTestTag(ITEM_TAG))[0].assert(hasText(name))
@@ -323,11 +343,12 @@ class Story3SavePlantFlowTest {
     @Test
     fun testStory3_aPlantSavedFromANotificationScanOpensMyPlantsAndBackShowsTheHome() {
         prepare()
-        val scan = runBlocking {
-            keptScans.add(listOf(appSolidJpeg(android.graphics.Color.RED)), 0L).also {
-                keptScans.markReady(it.id, KeptScanOutcome.Answer(AppScanAnswers.identified))
+        val scan =
+            runBlocking {
+                keptScans.add(listOf(appSolidJpeg(android.graphics.Color.RED)), 0L).also {
+                    keptScans.markReady(it.id, KeptScanOutcome.Answer(AppScanAnswers.identified))
+                }
             }
-        }
         launch(readyScanIntent(instrumentation.targetContext, scan.id))
         openSheetFromResult()
 
@@ -344,10 +365,14 @@ class Story3SavePlantFlowTest {
         plants.gate = CompletableDeferred()
         scanToTheSheet()
         composeTestRule.onNodeWithTag(CONFIRM_TAG).performScrollTo()
-        val click = checkNotNull(
-            composeTestRule.onNodeWithTag(CONFIRM_TAG).fetchSemanticsNode()
-                .config[SemanticsActions.OnClick].action,
-        )
+        val click =
+            checkNotNull(
+                composeTestRule
+                    .onNodeWithTag(CONFIRM_TAG)
+                    .fetchSemanticsNode()
+                    .config[SemanticsActions.OnClick]
+                    .action,
+            )
 
         instrumentation.runOnMainSync {
             click()

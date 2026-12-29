@@ -10,10 +10,14 @@ import kotlinx.coroutines.flow.onStart
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 
-class AndroidScanConnectivity(private val context: Context, network: NetworkConnectivity) : ScanConnectivity {
-    override val isOnline: Flow<Boolean> = network.isOnline
-        .onStart { emit(onlineNow()) }
-        .distinctUntilChanged()
+class AndroidScanConnectivity(
+    private val context: Context,
+    network: NetworkConnectivity,
+) : ScanConnectivity {
+    override val isOnline: Flow<Boolean> =
+        network.isOnline
+            .onStart { emit(onlineNow()) }
+            .distinctUntilChanged()
 
     private fun onlineNow(): Boolean {
         val manager = context.getSystemService<ConnectivityManager>()

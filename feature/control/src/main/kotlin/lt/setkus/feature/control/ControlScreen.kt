@@ -102,7 +102,7 @@ fun ControlPane(
         onBackClick = onBackClick.takeIf { showBack },
         onWaterButtonClick = viewModel::waterPlant,
         onRetry = viewModel::retry,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -121,42 +121,48 @@ internal fun ControlScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
+        modifier =
+            modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
     ) {
         PliuskisTopAppBar(
             title = deviceName.ifBlank { stringResource(id = R.string.control_title_fallback) },
             onBackClick = onBackClick,
             backContentDescription = stringResource(id = R.string.control_back),
-            scrollBehavior = scrollBehavior
+            scrollBehavior = scrollBehavior,
         )
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            val content = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxSize()
+            val content =
+                Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxSize()
             when (controlUiState) {
-                is ControlUiState.Loading -> PliuskisLoading(
-                    contentDescription = stringResource(id = R.string.control_loading),
-                    modifier = content.testTag("control:loading")
-                )
-                is ControlUiState.Error -> ControlErrorState(
-                    message = controlUiState.message,
-                    onRetry = onRetry,
-                    modifier = content
-                )
-                is ControlUiState.Success -> PlantStatus(
-                    status = controlUiState.data,
-                    wateringState = wateringState,
-                    onWaterButtonClick = onWaterButtonClick,
-                    modifier = content,
-                    updatedAtText = updatedAtText
-                )
+                is ControlUiState.Loading ->
+                    PliuskisLoading(
+                        contentDescription = stringResource(id = R.string.control_loading),
+                        modifier = content.testTag("control:loading"),
+                    )
+                is ControlUiState.Error ->
+                    ControlErrorState(
+                        message = controlUiState.message,
+                        onRetry = onRetry,
+                        modifier = content,
+                    )
+                is ControlUiState.Success ->
+                    PlantStatus(
+                        status = controlUiState.data,
+                        wateringState = wateringState,
+                        onWaterButtonClick = onWaterButtonClick,
+                        modifier = content,
+                        updatedAtText = updatedAtText,
+                    )
             }
         }
     }
@@ -164,7 +170,11 @@ internal fun ControlScreen(
 
 /** The connection failed: user-facing texts and a Retry action. The error message itself is only logged. */
 @Composable
-private fun ControlErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+private fun ControlErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     LaunchedEffect(message) {
         Timber.w("Control screen failed: %s", message)
     }
@@ -173,7 +183,7 @@ private fun ControlErrorState(message: String, onRetry: () -> Unit, modifier: Mo
         message = stringResource(id = R.string.control_error_message),
         actionLabel = stringResource(id = R.string.control_retry),
         onAction = onRetry,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -188,10 +198,11 @@ internal fun PlantStatus(
     val thirsty = status.humidity == HumidityStatus.THIRSTY
     Column(modifier = modifier) {
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.screenMargin)
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.screenMargin),
         ) {
             HealthCard(thirsty = thirsty, updatedAt = updatedAtText(status.updatedAt))
             Spacer(modifier = Modifier.height(Spacing.lg))
@@ -199,7 +210,7 @@ internal fun PlantStatus(
                 text = stringResource(id = R.string.control_conditions),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(modifier = Modifier.height(Spacing.sm))
             Conditions(status = status)
@@ -208,62 +219,69 @@ internal fun PlantStatus(
         WateringAction(
             wateringState = wateringState,
             onWaterButtonClick = onWaterButtonClick,
-            modifier = Modifier
-                .navigationBarsPadding()
-                .padding(Spacing.screenMargin)
+            modifier =
+                Modifier
+                    .navigationBarsPadding()
+                    .padding(Spacing.screenMargin),
         )
     }
 }
 
 /** The one thing to notice first: is the plant fine or thirsty. Colors animate when the state flips. */
 @Composable
-private fun HealthCard(thirsty: Boolean, updatedAt: String) {
+private fun HealthCard(
+    thirsty: Boolean,
+    updatedAt: String,
+) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
         targetValue = if (thirsty) colors.tertiaryContainer else colors.primaryContainer,
-        label = "healthContainer"
+        label = "healthContainer",
     )
     val content by animateColorAsState(
         targetValue = if (thirsty) colors.onTertiaryContainer else colors.onPrimaryContainer,
-        label = "healthContent"
+        label = "healthContent",
     )
     val accent by animateColorAsState(
         targetValue = if (thirsty) colors.tertiary else colors.primary,
-        label = "healthAccent"
+        label = "healthAccent",
     )
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = container,
         contentColor = content,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {},
     ) {
         Column(modifier = Modifier.padding(Spacing.lg)) {
             Icon(
                 imageVector = if (thirsty) PliuskisIcons.Thirsty else PliuskisIcons.Plant,
                 contentDescription = null,
-                modifier = Modifier.size(HealthIconSize)
+                modifier = Modifier.size(HealthIconSize),
             )
             Spacer(modifier = Modifier.height(Spacing.sm))
             Text(
-                text = stringResource(
-                    id = if (thirsty) R.string.control_thirsty_title else R.string.control_thriving_title
-                ),
-                style = MaterialTheme.typography.headlineSmall
+                text =
+                    stringResource(
+                        id = if (thirsty) R.string.control_thirsty_title else R.string.control_thriving_title,
+                    ),
+                style = MaterialTheme.typography.headlineSmall,
             )
             Spacer(modifier = Modifier.height(Spacing.xxs))
             Text(
-                text = stringResource(
-                    id = if (thirsty) R.string.control_thirsty_message else R.string.control_thriving_message
-                ),
-                style = MaterialTheme.typography.bodyMedium
+                text =
+                    stringResource(
+                        id = if (thirsty) R.string.control_thirsty_message else R.string.control_thriving_message,
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(modifier = Modifier.height(Spacing.md))
             Text(
                 text = stringResource(id = R.string.control_updated, updatedAt),
                 style = MaterialTheme.typography.labelMedium,
-                color = accent
+                color = accent,
             )
         }
     }
@@ -274,10 +292,11 @@ private fun Conditions(status: DeviceStatus) {
     val dry = status.humidity == HumidityStatus.THIRSTY
     val lowTank = status.waterLevel == WaterLevelStatus.LOW
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         StatusTile(
             icon = PliuskisIcons.SoilMoisture,
@@ -286,9 +305,10 @@ private fun Conditions(status: DeviceStatus) {
             caption = stringResource(id = if (dry) R.string.control_moisture_low else R.string.control_moisture_ok),
             tone = if (dry) StatusTone.Attention else StatusTone.Positive,
             progress = status.soilMoisturePercent / PERCENT,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
         )
         StatusTile(
             icon = PliuskisIcons.Water,
@@ -297,9 +317,10 @@ private fun Conditions(status: DeviceStatus) {
             caption = stringResource(id = if (lowTank) R.string.control_tank_low else R.string.control_tank_ok),
             tone = if (lowTank) StatusTone.Attention else StatusTone.Informative,
             progress = status.waterLevelPercent / PERCENT,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
         )
     }
 }
@@ -318,26 +339,29 @@ private fun WateringAction(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Spacing.sm)
-                    .semantics { liveRegion = LiveRegionMode.Polite }
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = Spacing.sm)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         Button(
             onClick = { if (wateringState != WateringState.SENDING) onWaterButtonClick() },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = WaterButtonHeight)
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = WaterButtonHeight),
         ) {
             AnimatedContent(
                 targetState = wateringState,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "watering"
+                label = "watering",
             ) { state ->
                 WaterButtonContent(state)
             }
@@ -349,32 +373,34 @@ private fun WateringAction(
 private fun WaterButtonContent(state: WateringState) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         if (state == WateringState.SENDING) {
             CircularProgressIndicator(
                 color = LocalContentColor.current,
                 strokeWidth = ButtonProgressStroke,
-                modifier = Modifier.size(ButtonIconSize)
+                modifier = Modifier.size(ButtonIconSize),
             )
         } else {
             Icon(
                 imageVector = if (state == WateringState.STARTED) PliuskisIcons.Done else PliuskisIcons.Water,
                 contentDescription = null,
-                modifier = Modifier.size(ButtonIconSize)
+                modifier = Modifier.size(ButtonIconSize),
             )
         }
         Spacer(modifier = Modifier.width(Spacing.xs))
         Text(
-            text = stringResource(
-                id = when (state) {
-                    WateringState.IDLE -> R.string.control_water_now
-                    WateringState.SENDING -> R.string.control_watering
-                    WateringState.STARTED -> R.string.control_watering_started
-                    WateringState.FAILED -> R.string.control_try_again
-                }
-            ),
-            style = MaterialTheme.typography.labelLarge
+            text =
+                stringResource(
+                    id =
+                        when (state) {
+                            WateringState.IDLE -> R.string.control_water_now
+                            WateringState.SENDING -> R.string.control_watering
+                            WateringState.STARTED -> R.string.control_watering_started
+                            WateringState.FAILED -> R.string.control_try_again
+                        },
+                ),
+            style = MaterialTheme.typography.labelLarge,
         )
     }
 }

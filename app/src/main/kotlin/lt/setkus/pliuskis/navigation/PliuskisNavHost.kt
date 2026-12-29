@@ -11,8 +11,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
 import kotlinx.coroutines.launch
-import lt.setkus.pliuskis.R
 import lt.setkus.feature.control.ControlPane
+import lt.setkus.pliuskis.R
 import lt.setkus.pliuskis.feature.camera.navigation.CAMERA_ROUTE
 import lt.setkus.pliuskis.feature.camera.navigation.cameraScreen
 import lt.setkus.pliuskis.feature.camera.navigation.navigateToCamera
@@ -78,10 +78,10 @@ fun PliuskisNavHost(
                     deviceId = deviceId,
                     deviceName = deviceName,
                     showBack = showBack,
-                    onBackClick = onBack
+                    onBackClick = onBack,
                 )
             },
-            topBarActions = { accountActions(false) }
+            topBarActions = { accountActions(false) },
         )
     }
 }

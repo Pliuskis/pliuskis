@@ -34,5 +34,10 @@ internal object BundledPlantParser {
     private fun names(field: String): List<String> = field.split(NAME_SEPARATOR).filter { it.isNotBlank() }
 
     private fun speciesId(latinName: String): String =
-        latinName.lowercase().filterNot { it in droppedMarks }.split(" ").filter { it.isNotBlank() }.joinToString("-")
+        latinName
+            .lowercase()
+            .filterNot { it in droppedMarks }
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .joinToString("-")
 }

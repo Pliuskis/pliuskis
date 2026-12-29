@@ -94,22 +94,24 @@ internal fun jpeg(color: Int): ByteArray {
 internal val FIRST_PHOTO = jpeg(android.graphics.Color.RED)
 internal val SECOND_PHOTO = jpeg(android.graphics.Color.BLUE)
 
-internal val UNNAMED_RESULT: ScanResult = ScanResult.Identified(
-    scanId = "7a7a7a7a-4b7a-4c55-9d8e-0a1b2c3d4e5f",
-    provider = IdentificationProvider.PLANT_ID,
-    reranked = false,
-    candidates = listOf(
-        ScanCandidate(
-            speciesId = "zamioculcas-zamiifolia",
-            latinName = "Zamioculcas zamiifolia",
-            commonName = null,
-            otherCommonNames = emptyList(),
-            score = 0.92,
-            gardenPlant = false,
-            referencePhotos = emptyList(),
-        ),
-    ),
-)
+internal val UNNAMED_RESULT: ScanResult =
+    ScanResult.Identified(
+        scanId = "7a7a7a7a-4b7a-4c55-9d8e-0a1b2c3d4e5f",
+        provider = IdentificationProvider.PLANT_ID,
+        reranked = false,
+        candidates =
+            listOf(
+                ScanCandidate(
+                    speciesId = "zamioculcas-zamiifolia",
+                    latinName = "Zamioculcas zamiifolia",
+                    commonName = null,
+                    otherCommonNames = emptyList(),
+                    score = 0.92,
+                    gardenPlant = false,
+                    referencePhotos = emptyList(),
+                ),
+            ),
+    )
 
 internal class RecordingPlants : PlantRepository {
     val stored = MutableStateFlow<List<Plant>>(emptyList())
@@ -120,7 +122,11 @@ internal class RecordingPlants : PlantRepository {
     @Volatile
     var attempts = 0
 
-    override suspend fun add(accountId: String, plant: NewPlant, savedAtMillis: Long): Plant {
+    override suspend fun add(
+        accountId: String,
+        plant: NewPlant,
+        savedAtMillis: Long,
+    ): Plant {
         attempts += 1
         gate?.await()
         check(!failing) { "disk-full" }
@@ -140,7 +146,10 @@ internal class RecordingPlants : PlantRepository {
 
     override fun observe(accountId: String): Flow<List<Plant>> = stored
 
-    override suspend fun photo(accountId: String, plantId: String): ByteArray? = null
+    override suspend fun photo(
+        accountId: String,
+        plantId: String,
+    ): ByteArray? = null
 
     override suspend fun deleteAll(accountId: String) = Unit
 }
@@ -152,8 +161,9 @@ internal class SwitchableConnectivity : ScanConnectivity {
 @OptIn(ExperimentalEncodingApi::class)
 private fun signedIn(): TokenStore {
     val encoder = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
-    val idToken = listOf("""{"alg":"none"}""", """{"sub":"sheet-account"}""")
-        .joinToString(".") { encoder.encode(it.encodeToByteArray()) } + ".sig"
+    val idToken =
+        listOf("""{"alg":"none"}""", """{"sub":"sheet-account"}""")
+            .joinToString(".") { encoder.encode(it.encodeToByteArray()) } + ".sig"
     val tokens = MutableStateFlow<AuthTokens?>(AuthTokens(idToken, "access", "refresh"))
     return object : TokenStore {
         override fun observe(): Flow<AuthTokens?> = tokens
@@ -172,14 +182,15 @@ class Story3SavePlantKoinRule : ExternalResource() {
     internal val connectivity = SwitchableConnectivity()
 
     override fun before() {
-        val fakes = module {
-            single<PlantRepository> { plants }
-            single<CareCardRepository> { careCards }
-            single<ScanConnectivity> { connectivity }
-            single<PlantCatalogue> { Story3TestCatalogue }
-            single<TokenStore> { signedIn() }
-            single<ScanClock> { ScanClock { System.currentTimeMillis() } }
-        }
+        val fakes =
+            module {
+                single<PlantRepository> { plants }
+                single<CareCardRepository> { careCards }
+                single<ScanConnectivity> { connectivity }
+                single<PlantCatalogue> { Story3TestCatalogue }
+                single<TokenStore> { signedIn() }
+                single<ScanClock> { ScanClock { System.currentTimeMillis() } }
+            }
         startKoin { modules(coreModule, fakes, scanModule) }
     }
 
@@ -192,16 +203,26 @@ private class SheetOwner : ViewModelStoreOwner {
     override val viewModelStore = ViewModelStore()
 }
 
-private class ReadyScans(result: ScanResult?, photos: List<ByteArray>) : KeptScanStore {
-    private val entries = result?.let {
-        mutableListOf(KeptScan("kept-1", photos, 0L, KeptScanState.Ready(KeptScanOutcome.Answer(it))))
-    } ?: mutableListOf()
+private class ReadyScans(
+    result: ScanResult?,
+    photos: List<ByteArray>,
+) : KeptScanStore {
+    private val entries =
+        result?.let {
+            mutableListOf(KeptScan("kept-1", photos, 0L, KeptScanState.Ready(KeptScanOutcome.Answer(it))))
+        } ?: mutableListOf()
 
-    override suspend fun add(photos: List<ByteArray>, keptAtMillis: Long): KeptScan = error("Nothing is kept")
+    override suspend fun add(
+        photos: List<ByteArray>,
+        keptAtMillis: Long,
+    ): KeptScan = error("Nothing is kept")
 
     override suspend fun all(): List<KeptScan> = entries.toList()
 
-    override suspend fun markReady(id: String, outcome: KeptScanOutcome) = Unit
+    override suspend fun markReady(
+        id: String,
+        outcome: KeptScanOutcome,
+    ) = Unit
 
     override suspend fun delete(id: String) {
         entries.removeAll { it.id == id }
@@ -225,11 +246,15 @@ internal class Story3SavePlantHarness(
     private lateinit var scan: ScanViewModel
     private var scans = 0
 
-    private fun newScan(result: ScanResult?, kept: ReadyScans): ScanViewModel {
+    private fun newScan(
+        result: ScanResult?,
+        kept: ReadyScans,
+    ): ScanViewModel {
         scans += 1
-        val repository = Story7FakeScanRepository(
-            Story7ScanAnswers.answering(result ?: Story7ScanAnswers.confident),
-        )
+        val repository =
+            Story7FakeScanRepository(
+                Story7ScanAnswers.answering(result ?: Story7ScanAnswers.confident),
+            )
         return ViewModelProvider.create(
             scanStore,
             viewModelFactory {
@@ -280,17 +305,20 @@ internal class Story3SavePlantHarness(
         }
     }
 
-    fun waitForText(text: String) = rule.waitUntil(WAIT_MILLIS) {
-        rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    }
+    fun waitForText(text: String) =
+        rule.waitUntil(WAIT_MILLIS) {
+            rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
 
-    fun waitForTag(tag: String) = rule.waitUntil(WAIT_MILLIS) {
-        rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
-    }
+    fun waitForTag(tag: String) =
+        rule.waitUntil(WAIT_MILLIS) {
+            rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        }
 
-    fun waitForNoTag(tag: String) = rule.waitUntil(WAIT_MILLIS) {
-        rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
-    }
+    fun waitForNoTag(tag: String) =
+        rule.waitUntil(WAIT_MILLIS) {
+            rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
+        }
 
     fun has(tag: String): Boolean =
         rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -299,9 +327,11 @@ internal class Story3SavePlantHarness(
 
     fun tapText(text: String) {
         val matcher = hasText(text) and hasClickAction()
-        val scrolls = rule.onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+        val scrolls =
+            rule
+                .onAllNodes(matcher and hasAnyAncestor(hasScrollAction()))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         val node = rule.onNode(matcher)
         if (scrolls) node.performScrollTo()
         node.performClick()
@@ -319,9 +349,10 @@ internal class Story3SavePlantHarness(
         tapText("Search by name")
         rule.waitUntil(WAIT_MILLIS) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         rule.onNode(hasSetTextAction()).performTextInput("Monstera")
-        val row = hasClickAction() and (
-            hasContentDescription("Monstera, Monstera deliciosa") or
-                (hasText("Monstera") and hasText("Monstera deliciosa"))
+        val row =
+            hasClickAction() and (
+                hasContentDescription("Monstera, Monstera deliciosa") or
+                    (hasText("Monstera") and hasText("Monstera deliciosa"))
             )
         rule.waitUntil(WAIT_MILLIS) { rule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(row)[0].performClick()
@@ -341,13 +372,20 @@ internal class Story3SavePlantHarness(
         rule.waitForIdle()
     }
 
-    fun type(tag: String, text: String) {
+    fun type(
+        tag: String,
+        text: String,
+    ) {
         rule.onNode(hasTestTag(tag)).performScrollTo().performTextInput(text)
         rule.waitForIdle()
     }
 
     fun typed(tag: String): String =
-        rule.onNode(hasTestTag(tag)).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        rule
+            .onNode(hasTestTag(tag))
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.EditableText]
+            .text
 
     fun tapSave() {
         rule.onNode(hasTestTag(CONFIRM_TAG)).performScrollTo().performClick()

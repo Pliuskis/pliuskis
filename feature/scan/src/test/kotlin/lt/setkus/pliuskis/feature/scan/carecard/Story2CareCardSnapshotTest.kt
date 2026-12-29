@@ -13,7 +13,11 @@ import org.junit.Rule
 import org.junit.Test
 
 @Composable
-private fun CareCardStateSnapshotContent(target: CareCardTarget, state: CareCardState, darkTheme: Boolean) {
+private fun CareCardStateSnapshotContent(
+    target: CareCardTarget,
+    state: CareCardState,
+    darkTheme: Boolean,
+) {
     PliuskisTheme(darkTheme = darkTheme) {
         PliuskisBackground {
             CareCardScreen(
@@ -43,7 +47,6 @@ internal fun Paparazzi.snapshotCareCardState(
 }
 
 class Story2CareCardSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = Phone, renderingMode = RenderingMode.SHRINK)
 
@@ -114,7 +117,6 @@ class Story2CareCardSnapshotTest {
 }
 
 class Story2CareCardLargeFontSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = Phone.copy(fontScale = 2f), renderingMode = RenderingMode.SHRINK)
 

@@ -7,7 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import lt.setkus.feature.control.controlModule
+import lt.setkus.pliuskis.analytics.analyticsSettingsModule
 import lt.setkus.pliuskis.broker.brokerModule
+import lt.setkus.pliuskis.core.analytics.AnalyticsSink
 import lt.setkus.pliuskis.core.di.coreModule
 import lt.setkus.pliuskis.core.scan.KeptScanState
 import lt.setkus.pliuskis.core.scan.KeptScanStore
@@ -33,7 +35,6 @@ import timber.log.Timber.DebugTree
 class MyApplication :
     Application(),
     Configuration.Provider {
-
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
 
@@ -41,26 +42,29 @@ class MyApplication :
         super.onCreate()
         Timber.plant(DebugTree())
 
-        val koin = startKoin {
-            androidLogger()
-            androidContext(this@MyApplication)
-            modules(
-                brokerModule,
-                signInSettingsModule,
-                scanSettingsModule,
-                dataModule,
-                androidDataModule,
-                coreModule,
-                mainModule,
-                signInModule,
-                devicesModule,
-                controlModule,
-                cameraModule,
-                scanModule,
-                plantsModule,
-                notificationModule,
-            )
-        }.koin
+        val koin =
+            startKoin {
+                androidLogger()
+                androidContext(this@MyApplication)
+                modules(
+                    brokerModule,
+                    signInSettingsModule,
+                    analyticsSettingsModule,
+                    scanSettingsModule,
+                    dataModule,
+                    androidDataModule,
+                    coreModule,
+                    mainModule,
+                    signInModule,
+                    devicesModule,
+                    controlModule,
+                    cameraModule,
+                    scanModule,
+                    plantsModule,
+                    notificationModule,
+                )
+            }.koin
+        koin.get<AnalyticsSink>()
         scheduleWaitingScans(koin.get())
         warmUpIntegrity(koin.get())
     }

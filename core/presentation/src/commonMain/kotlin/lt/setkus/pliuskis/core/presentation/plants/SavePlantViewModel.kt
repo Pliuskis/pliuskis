@@ -33,14 +33,15 @@ class SavePlantViewModel internal constructor(
 
     private val ownRooms = listOfNotNull(draft.room).toMutableSet()
 
-    private val _state = MutableStateFlow(
-        SavePlantState(
-            rooms = roomsWith(ownRooms),
-            nickname = draft.nickname.cutAt(MAX_NICKNAME_LENGTH),
-            room = draft.room,
-            newRoom = draft.newRoom?.cutAt(MAX_ROOM_LENGTH),
+    private val _state =
+        MutableStateFlow(
+            SavePlantState(
+                rooms = roomsWith(ownRooms),
+                nickname = draft.nickname.cutAt(MAX_NICKNAME_LENGTH),
+                room = draft.room,
+                newRoom = draft.newRoom?.cutAt(MAX_ROOM_LENGTH),
+            ),
         )
-    )
 
     val state: StateFlow<SavePlantState> = _state.asStateFlow()
 
@@ -83,15 +84,16 @@ class SavePlantViewModel internal constructor(
     }
 
     private suspend fun store(entered: SavePlantState) {
-        val plant = NewPlant(
-            speciesId = target.speciesId,
-            commonName = target.commonName,
-            latinName = target.latinName,
-            basicCareOnly = target.basicCareOnly,
-            nickname = entered.nickname.trim().ifEmpty { null },
-            room = roomNamed(entered.newRoom) ?: entered.room,
-            photo = photo,
-        )
+        val plant =
+            NewPlant(
+                speciesId = target.speciesId,
+                commonName = target.commonName,
+                latinName = target.latinName,
+                basicCareOnly = target.basicCareOnly,
+                nickname = entered.nickname.trim().ifEmpty { null },
+                room = roomNamed(entered.newRoom) ?: entered.room,
+                photo = photo,
+            )
         savePlant(plant).first().fold(
             ifLeft = { _state.update { it.copy(saving = false, failed = true) } },
             ifRight = { saved ->
@@ -123,10 +125,11 @@ fun newSavePlantViewModel(
 
 private fun roomsWith(others: Collection<String>): List<String> {
     val suggested = SUGGESTED_ROOMS.map { it.lowercase() }.toSet()
-    val own = others
-        .filterNot { it.lowercase() in suggested }
-        .sortedWith(String.CASE_INSENSITIVE_ORDER)
-        .distinctBy { it.lowercase() }
+    val own =
+        others
+            .filterNot { it.lowercase() in suggested }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+            .distinctBy { it.lowercase() }
     return SUGGESTED_ROOMS + own
 }
 

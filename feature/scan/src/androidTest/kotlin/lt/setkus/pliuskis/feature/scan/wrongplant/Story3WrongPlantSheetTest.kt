@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story3WrongPlantSheetTest {
-
     @get:Rule
     val koinRule = Story3SearchKoinRule()
 

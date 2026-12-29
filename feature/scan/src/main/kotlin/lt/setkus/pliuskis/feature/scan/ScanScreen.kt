@@ -7,7 +7,11 @@ import androidx.compose.ui.Modifier
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
 
 @Composable
-fun ScanScreen(state: ScanState, actions: ScanScreenActions, modifier: Modifier = Modifier) {
+fun ScanScreen(
+    state: ScanState,
+    actions: ScanScreenActions,
+    modifier: Modifier = Modifier,
+) {
     when (state) {
         ScanState.Capturing -> Box(modifier = modifier.fillMaxSize())
         is ScanState.Analysing -> AnalysingScreen(state = state, actions = actions, modifier = modifier)

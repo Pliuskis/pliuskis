@@ -44,6 +44,7 @@ From the JSON, extract `agents.ProductOwner` and `config_summary.absolute_root_d
 - `.sage/agents/product-owner.md` § Spec Format (Markdown) -- exact spec layout
 - `.sage/agents/product-owner.md` § Story Format (YAML -- one file per story) -- YAML schema, status legend, optional fields, rules for stories
 - `.sage/agents/product-owner.md` § Epics -- when to use multiple epics (default: 1), EPIC YAML schema, rules for epics
+- `.sage/agents/product-owner.md` § Certainty
 - `.sage/agents/product-owner.md` § Critical Rules
 
 **Ignore these sections** (team-mode workflow that does not apply when invoked as a skill):
@@ -70,7 +71,7 @@ If `success` is false, surface the loader's `error` and stop.
 ## Step 4: Do the Work
 
 1. **Read project instructions** from the rendered prompt that are relevant to spec/stories writing.
-2. **Create the spec file** at `spec_file` -- follow `.sage/agents/product-owner.md` § Spec Format (Markdown) exactly. Sections: Overview, Requirements, Edge Cases, Technical Notes. **No Acceptance Criteria section** -- AC live inside the story YAMLs. Focus on WHAT, not HOW.
+2. **Create the spec file** at `spec_file` -- follow `.sage/agents/product-owner.md` § Spec Format (Markdown) exactly. Sections: Overview, Requirements, Edge Cases, Technical Notes, Certainty. **No Acceptance Criteria section** -- AC live inside the story YAMLs. Focus on WHAT, not HOW.
 3. **Decide how many epics to create** -- consult `.sage/agents/product-owner.md` § Epics § When to use multiple epics. Default to ONE epic (`EPIC-1`) that wraps every story; split only when warranted. Create `epics_dir` and write the epic YAML files. Every feature has at least one epic.
 4. **Create the stories directory** at `stories_dir` and write one YAML file per story (`STORY-1.yaml`, `STORY-2.yaml`, ...). Schema, status legend, optional fields, and rules for stories are in `.sage/agents/product-owner.md` § Story Format (YAML -- one file per story). Key invariants:
    - Every AC for the feature lives in exactly one story (no orphans, no duplicates)
@@ -81,8 +82,10 @@ If `success` is false, surface the loader's `error` and stop.
    - All stories start at `status: TODO`
    - Every story file MUST include an `epic: EPIC-N` field; the union of all epics' `story_ids:` must equal the full set of story files
 5. **Apply the role's Critical Rules throughout** -- see `.sage/agents/product-owner.md` § Critical Rules (snake_case feature name, AC must be testable, valid YAML, no tests/no code).
-6. **Show the user a brief summary** (counts of requirements / epics / stories / total AC) and ask for review. They'll respond with feedback or `APPROVED`.
-7. **On feedback:** update the spec/epics/stories, summarize the diff, re-request approval. Loop. **FEEDBACK != APPROVAL** -- only an explicit `APPROVED` finishes the skill.
+6. **State your certainty and route on it** (`.sage/agents/product-owner.md` § Certainty; threshold from `sage-config.yaml` -> `approval.certainty_threshold`, default 80). Show a brief summary (certainty, counts of requirements / epics / stories / total AC).
+   - **At or above the threshold:** append `## Certainty NN%: APPROVED` to `<output_dir>/<feature_name>/approval.md` and go to step 8.
+   - **Below it:** in this skill the user is the Approver. Ask the ONE question that would raise the certainty most, with your recommended answer. They'll respond with an answer, feedback or `APPROVED`.
+7. **On feedback:** update the spec/epics/stories and the certainty, summarize the diff, then do step 6 again. **FEEDBACK != APPROVAL** -- only certainty at the threshold or an explicit `APPROVED` finishes the skill.
 8. **On `APPROVED`:** report completion to the user as plain text:
    ```
    Spec:        <spec_file>
@@ -97,7 +100,7 @@ If `success` is false, surface the loader's `error` and stop.
 
 ## What This Skill Does NOT Do
 
-- Does not run TestCreator, Developer, or Tester (use `/sage-test-creator`, `/sage-developer`, `/sage-tester` for those -- or `/sage-feature-team` for the full workflow)
+- Does not run TestCreator, Developer, Tester or CodeReviewer (use `/sage-test-creator`, `/sage-developer`, `/sage-tester`, `/sage-code-reviewer` for those -- or `/sage-feature-team` for the full workflow)
 - Does not advance any story past `TODO` -- that's the next agent's job
 - Does not create a progress file -- progress files are for the team-orchestrated workflow
 

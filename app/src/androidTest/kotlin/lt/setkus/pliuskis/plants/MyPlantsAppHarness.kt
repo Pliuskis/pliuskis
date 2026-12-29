@@ -65,8 +65,9 @@ internal const val TIMEOUT_MILLIS = 20_000L
 @OptIn(ExperimentalEncodingApi::class)
 internal fun tokensFor(sub: String): AuthTokens {
     val encoder = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
-    val idToken = listOf("""{"alg":"none"}""", """{"sub":"$sub"}""")
-        .joinToString(".") { encoder.encode(it.encodeToByteArray()) } + ".sig"
+    val idToken =
+        listOf("""{"alg":"none"}""", """{"sub":"$sub"}""")
+            .joinToString(".") { encoder.encode(it.encodeToByteArray()) } + ".sig"
     return AuthTokens(idToken = idToken, accessToken = "test-access-token", refreshToken = "test-refresh-token")
 }
 
@@ -79,7 +80,9 @@ internal fun jpegPhoto(): ByteArray {
     return output.toByteArray()
 }
 
-internal class ProbedPlants(private val real: PlantRepository) : PlantRepository by real {
+internal class ProbedPlants(
+    private val real: PlantRepository,
+) : PlantRepository by real {
     val listsRead = AtomicInteger()
     var failing = false
     private val held = mutableMapOf<String, CompletableDeferred<Unit>>()
@@ -92,14 +95,17 @@ internal class ProbedPlants(private val real: PlantRepository) : PlantRepository
         checkNotNull(held[accountId]).complete(Unit)
     }
 
-    override fun observe(accountId: String): Flow<List<Plant>> = flow {
-        held[accountId]?.await()
-        check(!failing) { "disk-read-exploded" }
-        real.observe(accountId).onEach { listsRead.incrementAndGet() }.collect { emit(it) }
-    }
+    override fun observe(accountId: String): Flow<List<Plant>> =
+        flow {
+            held[accountId]?.await()
+            check(!failing) { "disk-read-exploded" }
+            real.observe(accountId).onEach { listsRead.incrementAndGet() }.collect { emit(it) }
+        }
 }
 
-internal class FixedConnectivity(online: Boolean) : NetworkConnectivity {
+internal class FixedConnectivity(
+    online: Boolean,
+) : NetworkConnectivity {
     override val isOnline: Flow<Boolean> = MutableStateFlow(online)
 }
 
@@ -134,7 +140,7 @@ internal class MyPlantsAppHarness(
                 single<TokenStore> { session }
                 single<PlantRepository> { plants }
                 single<ScanClock> { SystemScanClock }
-            }
+            },
         )
     }
 
@@ -142,22 +148,31 @@ internal class MyPlantsAppHarness(
         loadKoinModules(module { single<PlantRepository> { realRepository } })
     }
 
-    fun savePlant(nickname: String, photo: ByteArray? = null) = runBlocking {
+    fun savePlant(
+        nickname: String,
+        photo: ByteArray? = null,
+    ) = runBlocking {
         val started = System.currentTimeMillis()
         while (System.currentTimeMillis() == started) Thread.sleep(1)
-        val plant = NewPlant(
-            speciesId = "monstera-deliciosa",
-            commonName = "Monstera",
-            latinName = "Monstera deliciosa",
-            basicCareOnly = false,
-            nickname = nickname,
-            photo = photo,
-        )
+        val plant =
+            NewPlant(
+                speciesId = "monstera-deliciosa",
+                commonName = "Monstera",
+                latinName = "Monstera deliciosa",
+                basicCareOnly = false,
+                nickname = nickname,
+                photo = photo,
+            )
         val result = withTimeout(TIMEOUT_MILLIS) { koin.get<SavePlantUseCase>()(plant).first() }
         check(result.isRight()) { "Save failed: $result" }
     }
 
-    fun launch(online: Boolean = true, widthDp: Int? = null, heightDp: Int = 640, fontScale: Float = 1f) {
+    fun launch(
+        online: Boolean = true,
+        widthDp: Int? = null,
+        heightDp: Int = 640,
+        fontScale: Float = 1f,
+    ) {
         val connectivity = FixedConnectivity(online)
         restoration.setContent {
             val context = LocalContext.current
@@ -165,17 +180,19 @@ internal class MyPlantsAppHarness(
             navController = rememberNavController()
             val appState = rememberPliuskisAppState(connectivity, navHostController = navController)
             val density = LocalDensity.current
-            val shownDensity = if (widthDp == null) {
-                density
-            } else {
-                val metrics = context.resources.displayMetrics
-                val fitting = minOf(
-                    density.density,
-                    metrics.widthPixels / widthDp.toFloat(),
-                    metrics.heightPixels / heightDp.toFloat(),
-                )
-                Density(fitting, fontScale)
-            }
+            val shownDensity =
+                if (widthDp == null) {
+                    density
+                } else {
+                    val metrics = context.resources.displayMetrics
+                    val fitting =
+                        minOf(
+                            density.density,
+                            metrics.widthPixels / widthDp.toFloat(),
+                            metrics.heightPixels / heightDp.toFloat(),
+                        )
+                    Density(fitting, fontScale)
+                }
             CompositionLocalProvider(
                 LocalContext provides deniedCamera,
                 LocalDensity provides shownDensity,
@@ -183,11 +200,12 @@ internal class MyPlantsAppHarness(
             ) {
                 PliuskisTheme(darkTheme = false) {
                     Box(
-                        modifier = if (widthDp == null) {
-                            Modifier
-                        } else {
-                            Modifier.requiredSize(widthDp.dp, heightDp.dp)
-                        }
+                        modifier =
+                            if (widthDp == null) {
+                                Modifier
+                            } else {
+                                Modifier.requiredSize(widthDp.dp, heightDp.dp)
+                            },
                     ) {
                         PliuskisApp(connectivityMonitor = connectivity, appState = appState)
                     }
@@ -205,18 +223,21 @@ internal class MyPlantsAppHarness(
         restoration.emulateSavedInstanceStateRestore()
     }
 
-    fun waitForText(text: String) = composeTestRule.waitUntil(TIMEOUT_MILLIS) {
-        composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    }
+    fun waitForText(text: String) =
+        composeTestRule.waitUntil(TIMEOUT_MILLIS) {
+            composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
 
-    fun waitForDescription(description: String) = composeTestRule.waitUntil(TIMEOUT_MILLIS) {
-        composeTestRule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty()
-    }
+    fun waitForDescription(description: String) =
+        composeTestRule.waitUntil(TIMEOUT_MILLIS) {
+            composeTestRule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty()
+        }
 
     fun waitForListsRead(atLeast: Int = 1) =
         composeTestRule.waitUntil(TIMEOUT_MILLIS) { plants.listsRead.get() >= atLeast }
 
-    fun routes(): List<String> = composeTestRule.runOnUiThread {
-        navController.currentBackStack.value.mapNotNull { it.destination.route }
-    }
+    fun routes(): List<String> =
+        composeTestRule.runOnUiThread {
+            navController.currentBackStack.value.mapNotNull { it.destination.route }
+        }
 }

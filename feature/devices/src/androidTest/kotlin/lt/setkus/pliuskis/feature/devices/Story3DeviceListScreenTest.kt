@@ -27,11 +27,12 @@ private const val EXCEPTION_MESSAGE = "socket closed"
  */
 @RunWith(AndroidJUnit4::class)
 class Story3DeviceListScreenTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun string(@StringRes id: Int): String = composeTestRule.activity.getString(id)
+    private fun string(
+        @StringRes id: Int,
+    ): String = composeTestRule.activity.getString(id)
 
     private fun render(state: DevicesListScreenState) {
         composeTestRule.setContent {
@@ -60,9 +61,9 @@ class Story3DeviceListScreenTest {
             Success(
                 listOf(
                     DeviceListItem(name = "Alpha", id = "a", type = DeviceType.PLANT, online = true),
-                    DeviceListItem(name = "Beta", id = "b", type = DeviceType.UNKNOWN, online = false)
-                )
-            )
+                    DeviceListItem(name = "Beta", id = "b", type = DeviceType.UNKNOWN, online = false),
+                ),
+            ),
         )
 
         composeTestRule.onNodeWithText("Alpha").assertIsDisplayed()

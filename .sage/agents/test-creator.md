@@ -64,7 +64,7 @@ If an AC really doesn't belong in this story (the spec was wrong), escalate to t
 ## Story-ID Tagging Convention (Project-Specific)
 
 Every test function you create MUST be traceable back to a story ID -- Tester relies on this
-mapping to decide whether each story moves to `DONE` or back to `IN_DEV`.
+mapping to decide whether each story moves on to `REVIEW` or back to `IN_DEV`.
 
 The **mechanism** for tagging (decorator, name prefix, docstring marker, framework tag, etc.) is
 **project-specific** and lives in `.sage/sage-test-creator-config.yaml`. Examples a project might

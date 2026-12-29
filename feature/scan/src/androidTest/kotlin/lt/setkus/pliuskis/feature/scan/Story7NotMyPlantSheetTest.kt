@@ -13,7 +13,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story7NotMyPlantSheetTest {
-
     @get:Rule
     val koinRule = Story3SearchKoinRule()
 
@@ -27,7 +26,11 @@ class Story7NotMyPlantSheetTest {
         harness.clear()
     }
 
-    private fun openSheet(result: ScanResult, readyText: String, opener: String) {
+    private fun openSheet(
+        result: ScanResult,
+        readyText: String,
+        opener: String,
+    ) {
         harness.launch(Story7ScanAnswers.answering(result))
         harness.waitForText(readyText)
         harness.tap(opener)

@@ -49,7 +49,6 @@ private class FakeMqttClient :
     SystemStateRequestable,
     SystemStateSubscribable,
     CommandExecutable<String> {
-
     val statusRequests = mutableListOf<String>()
     val waterCommands = mutableListOf<String>()
 
@@ -79,19 +78,20 @@ private class ReconnectHarness {
     private val store = ViewModelStore()
 
     fun controlViewModel(client: FakeMqttClient): ControlViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                newControlViewModel(
-                    deviceId = DEVICE_ID,
-                    connect = { ConnectUseCase(client)(Unit).first() },
-                    systemStatusUseCase = RequestSystemStateUseCase(client),
-                    getSystemStatusUseUseCase = GetSystemStatusUseUseCase(client),
-                    executeCommandUseCase = ExecuteWaterCommandUseCase(client),
-                    observeReconnects = ObserveReconnectsUseCase(client),
-                    mapper = DeviceStatusMapper(),
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    newControlViewModel(
+                        deviceId = DEVICE_ID,
+                        connect = { ConnectUseCase(client)(Unit).first() },
+                        systemStatusUseCase = RequestSystemStateUseCase(client),
+                        getSystemStatusUseUseCase = GetSystemStatusUseUseCase(client),
+                        executeCommandUseCase = ExecuteWaterCommandUseCase(client),
+                        observeReconnects = ObserveReconnectsUseCase(client),
+                        mapper = DeviceStatusMapper(),
+                    )
+                }
             }
-        }
         return ViewModelProvider.create(store, factory)[ControlViewModel::class]
     }
 
@@ -124,74 +124,63 @@ private fun runReconnectTest(block: suspend TestScope.(ReconnectHarness) -> Unit
  * port [Reconnectable] (`IotManager.reconnects()` behind it).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story6ControlReconnectStatusTest : FunSpec({
+class Story6ControlReconnectStatusTest :
+    FunSpec({
 
-    // AC44
-    // GIVEN the control screen of b1 is open, connected, and has requested b1's status once
-    // WHEN the client loses the connection and reconnects on its own (a new CONNACK)
-    // THEN exactly one new status request for b1 is published after that CONNACK, and no more follow
-    test("testStory6_reconnectPublishesExactlyOneNewStatusRequestForTheOpenDevice") {
-        runReconnectTest { harness ->
-            val client = FakeMqttClient()
-            val target = harness.controlViewModel(client)
-            backgroundScope.launch { target.controlUiState.collect {} }
-            runCurrent()
-            client.statusRequests shouldBe listOf(DEVICE_ID)
+        test("testStory6_reconnectPublishesExactlyOneNewStatusRequestForTheOpenDevice") {
+            runReconnectTest { harness ->
+                val client = FakeMqttClient()
+                val target = harness.controlViewModel(client)
+                backgroundScope.launch { target.controlUiState.collect {} }
+                runCurrent()
+                client.statusRequests shouldBe listOf(DEVICE_ID)
 
-            client.loseConnectionAndReconnect()
-            runCurrent()
-            advanceTimeBy(SETTLE_MILLIS)
-            runCurrent()
+                client.loseConnectionAndReconnect()
+                runCurrent()
+                advanceTimeBy(SETTLE_MILLIS)
+                runCurrent()
 
-            client.statusRequests shouldBe listOf(DEVICE_ID, DEVICE_ID)
+                client.statusRequests shouldBe listOf(DEVICE_ID, DEVICE_ID)
+            }
         }
-    }
 
-    // AC44
-    // GIVEN the control screen of b1 is open and connected
-    // WHEN the client reconnects on its own twice
-    // THEN each CONNACK brings exactly one new status request for b1
-    test("testStory6_everyReconnectPublishesOneStatusRequest") {
-        runReconnectTest { harness ->
-            val client = FakeMqttClient()
-            val target = harness.controlViewModel(client)
-            backgroundScope.launch { target.controlUiState.collect {} }
-            runCurrent()
+        test("testStory6_everyReconnectPublishesOneStatusRequest") {
+            runReconnectTest { harness ->
+                val client = FakeMqttClient()
+                val target = harness.controlViewModel(client)
+                backgroundScope.launch { target.controlUiState.collect {} }
+                runCurrent()
 
-            client.loseConnectionAndReconnect()
-            runCurrent()
-            client.statusRequests.size shouldBe 2
-            client.loseConnectionAndReconnect()
-            runCurrent()
-            advanceTimeBy(SETTLE_MILLIS)
-            runCurrent()
+                client.loseConnectionAndReconnect()
+                runCurrent()
+                client.statusRequests.size shouldBe 2
+                client.loseConnectionAndReconnect()
+                runCurrent()
+                advanceTimeBy(SETTLE_MILLIS)
+                runCurrent()
 
-            client.statusRequests shouldBe listOf(DEVICE_ID, DEVICE_ID, DEVICE_ID)
+                client.statusRequests shouldBe listOf(DEVICE_ID, DEVICE_ID, DEVICE_ID)
+            }
         }
-    }
 
-    // AC44
-    // GIVEN the user tapped water on b1 once while connected
-    // WHEN the client loses the connection and reconnects on its own, twice
-    // THEN the only water command is the one the user tapped
-    test("testStory6_reconnectNeverPublishesAWaterCommand") {
-        runReconnectTest { harness ->
-            val client = FakeMqttClient()
-            val target = harness.controlViewModel(client)
-            backgroundScope.launch { target.controlUiState.collect {} }
-            runCurrent()
-            target.waterPlant()
-            runCurrent()
-            client.waterCommands shouldBe listOf(DEVICE_ID)
+        test("testStory6_reconnectNeverPublishesAWaterCommand") {
+            runReconnectTest { harness ->
+                val client = FakeMqttClient()
+                val target = harness.controlViewModel(client)
+                backgroundScope.launch { target.controlUiState.collect {} }
+                runCurrent()
+                target.waterPlant()
+                runCurrent()
+                client.waterCommands shouldBe listOf(DEVICE_ID)
 
-            client.loseConnectionAndReconnect()
-            runCurrent()
-            client.loseConnectionAndReconnect()
-            runCurrent()
-            advanceTimeBy(SETTLE_MILLIS)
-            runCurrent()
+                client.loseConnectionAndReconnect()
+                runCurrent()
+                client.loseConnectionAndReconnect()
+                runCurrent()
+                advanceTimeBy(SETTLE_MILLIS)
+                runCurrent()
 
-            client.waterCommands shouldBe listOf(DEVICE_ID)
+                client.waterCommands shouldBe listOf(DEVICE_ID)
+            }
         }
-    }
-})
+    })

@@ -19,7 +19,7 @@ fun NavGraphBuilder.myPlantsScreen(navController: NavController) {
             state = state,
             loadPhoto = viewModel::photo,
             onBack = { navController.popBackStack(MY_PLANTS_ROUTE, inclusive = true) },
-            onRetry = viewModel::retry
+            onRetry = viewModel::retry,
         )
     }
 }

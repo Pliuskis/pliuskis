@@ -15,10 +15,10 @@ class SavePlantUseCase(
     private val tokenStore: TokenStore,
     private val clock: ScanClock,
 ) : BaseUseCase<NewPlant, Plant> {
-
-    override fun invoke(param: NewPlant): Flow<Either<Throwable, Plant>> = flow {
-        emit(Either.catch { save(param) })
-    }
+    override fun invoke(param: NewPlant): Flow<Either<Throwable, Plant>> =
+        flow {
+            emit(Either.catch { save(param) })
+        }
 
     private suspend fun save(plant: NewPlant): Plant {
         val accountId = checkNotNull(signedInAccount()) { "No account to save the plant for" }

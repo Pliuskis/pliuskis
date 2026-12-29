@@ -36,99 +36,101 @@ private suspend fun PlantRig.checkNothingWasDeleted() {
     namesOf(ACCOUNT_B) shouldBe listOf("Of B")
 }
 
-class Story1PlantAccountDeletionTest : FunSpec({
-    test("testStory1_accountDeletionDeletesThePlantsAndPhotosOfThatAccountOnly") {
-        plantTest {
-            val storage = seedBothAccounts()
-            leaveInterruptedSavePhoto(folder, ACCOUNT_A, ORPHAN_PHOTO)
-            filesHolding(ORPHAN_PHOTO).shouldNotBeEmpty()
+class Story1PlantAccountDeletionTest :
+    FunSpec({
+        test("testStory1_accountDeletionDeletesThePlantsAndPhotosOfThatAccountOnly") {
+            plantTest {
+                val storage = seedBothAccounts()
+                leaveInterruptedSavePhoto(folder, ACCOUNT_A, ORPHAN_PHOTO)
+                filesHolding(ORPHAN_PHOTO).shouldNotBeEmpty()
 
-            val result = storage.deleteAccount(PlantAuthenticator(), PlantApple(), PlantApple())(Unit).first()
+                val result = storage.deleteAccount(PlantAuthenticator(), PlantApple(), PlantApple())(Unit).first()
 
-            result.isRight() shouldBe true
-            filesHolding(PHOTO).shouldBeEmpty()
-            filesHolding(ORPHAN_PHOTO).shouldBeEmpty()
-            filesHolding(OTHER_PHOTO).shouldNotBeEmpty()
-            namesOf(ACCOUNT_A).shouldBeEmpty()
-            namesOf(ACCOUNT_B) shouldBe listOf("Of B")
-        }
-    }
-
-    test("testStory1_plantDeletionCompletesWhenTheScreenThatStartedItCloses") {
-        plantTest {
-            val storage = seedBothAccounts()
-            var screen: Job? = null
-            val closingDuringDeletion = PlantAuthenticator(onDelete = { screen?.cancel() })
-            val deletion = storage.deleteAccount(closingDuringDeletion, PlantApple(), PlantApple())
-
-            coroutineScope {
-                val started = launch(start = CoroutineStart.LAZY) { deletion(Unit).first() }
-                screen = started
-                started.join()
+                result.isRight() shouldBe true
+                filesHolding(PHOTO).shouldBeEmpty()
+                filesHolding(ORPHAN_PHOTO).shouldBeEmpty()
+                filesHolding(OTHER_PHOTO).shouldNotBeEmpty()
+                namesOf(ACCOUNT_A).shouldBeEmpty()
+                namesOf(ACCOUNT_B) shouldBe listOf("Of B")
             }
-
-            filesHolding(PHOTO).shouldBeEmpty()
-            namesOf(ACCOUNT_A).shouldBeEmpty()
-            namesOf(ACCOUNT_B) shouldBe listOf("Of B")
         }
-    }
 
-    test("testStory1_aFailedBackendDeletionDeletesNoPlant") {
-        plantTest {
-            val storage = seedBothAccounts()
-            val failing = PlantAuthenticator(onDelete = { error("backend down (test)") })
+        test("testStory1_plantDeletionCompletesWhenTheScreenThatStartedItCloses") {
+            plantTest {
+                val storage = seedBothAccounts()
+                var screen: Job? = null
+                val closingDuringDeletion = PlantAuthenticator(onDelete = { screen?.cancel() })
+                val deletion = storage.deleteAccount(closingDuringDeletion, PlantApple(), PlantApple())
 
-            val result = storage.deleteAccount(failing, PlantApple(), PlantApple())(Unit).first()
+                coroutineScope {
+                    val started = launch(start = CoroutineStart.LAZY) { deletion(Unit).first() }
+                    screen = started
+                    started.join()
+                }
 
-            result.isLeft() shouldBe true
-            checkNothingWasDeleted()
-        }
-    }
-
-    test("testStory1_aCancelledBackendDeletionDeletesNoPlant") {
-        plantTest {
-            val storage = seedBothAccounts()
-            val asked = CompletableDeferred<Unit>()
-            val hanging = PlantAuthenticator(
-                onDelete = {
-                    asked.complete(Unit)
-                    awaitCancellation()
-                },
-            )
-            val deletion = storage.deleteAccount(hanging, PlantApple(), PlantApple())
-            coroutineScope {
-                val screen = launch { deletion(Unit).first() }
-                asked.await()
-
-                screen.cancelAndJoin()
+                filesHolding(PHOTO).shouldBeEmpty()
+                namesOf(ACCOUNT_A).shouldBeEmpty()
+                namesOf(ACCOUNT_B) shouldBe listOf("Of B")
             }
-
-            checkNothingWasDeleted()
         }
-    }
 
-    test("testStory1_aCancelledAppleConfirmationDeletesNoPlant") {
-        plantTest {
-            val storage = seedBothAccounts()
-            tokens.replaceWith(appleTokensFor(ACCOUNT_A))
-            val cancelled = PlantApple(onCode = { throw SignInCancelledException(CancellationException()) })
+        test("testStory1_aFailedBackendDeletionDeletesNoPlant") {
+            plantTest {
+                val storage = seedBothAccounts()
+                val failing = PlantAuthenticator(onDelete = { error("backend down (test)") })
 
-            val result = storage.deleteAccount(PlantAuthenticator(), cancelled, cancelled)(Unit).first()
+                val result = storage.deleteAccount(failing, PlantApple(), PlantApple())(Unit).first()
 
-            result.isLeft() shouldBe true
-            checkNothingWasDeleted()
+                result.isLeft() shouldBe true
+                checkNothingWasDeleted()
+            }
         }
-    }
 
-    test("testStory1_theUserIsSignedOutWhenDeletingThePlantsFails") {
-        plantTest {
-            seedBothAccounts()
-            val failing = open(PlantFault.DELETE)
+        test("testStory1_aCancelledBackendDeletionDeletesNoPlant") {
+            plantTest {
+                val storage = seedBothAccounts()
+                val asked = CompletableDeferred<Unit>()
+                val hanging =
+                    PlantAuthenticator(
+                        onDelete = {
+                            asked.complete(Unit)
+                            awaitCancellation()
+                        },
+                    )
+                val deletion = storage.deleteAccount(hanging, PlantApple(), PlantApple())
+                coroutineScope {
+                    val screen = launch { deletion(Unit).first() }
+                    asked.await()
 
-            failing.deleteAccount(PlantAuthenticator(), PlantApple(), PlantApple())(Unit).first()
+                    screen.cancelAndJoin()
+                }
 
-            tokens.observe().first() shouldBe null
-            namesOf(ACCOUNT_A) shouldBe listOf("Of A")
+                checkNothingWasDeleted()
+            }
         }
-    }
-})
+
+        test("testStory1_aCancelledAppleConfirmationDeletesNoPlant") {
+            plantTest {
+                val storage = seedBothAccounts()
+                tokens.replaceWith(appleTokensFor(ACCOUNT_A))
+                val cancelled = PlantApple(onCode = { throw SignInCancelledException(CancellationException()) })
+
+                val result = storage.deleteAccount(PlantAuthenticator(), cancelled, cancelled)(Unit).first()
+
+                result.isLeft() shouldBe true
+                checkNothingWasDeleted()
+            }
+        }
+
+        test("testStory1_theUserIsSignedOutWhenDeletingThePlantsFails") {
+            plantTest {
+                seedBothAccounts()
+                val failing = open(PlantFault.DELETE)
+
+                failing.deleteAccount(PlantAuthenticator(), PlantApple(), PlantApple())(Unit).first()
+
+                tokens.observe().first() shouldBe null
+                namesOf(ACCOUNT_A) shouldBe listOf("Of A")
+            }
+        }
+    })

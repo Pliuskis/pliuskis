@@ -36,14 +36,17 @@ import lt.setkus.pliuskis.core.presentation.devices.DevicesListScreenState.Succe
 
 private const val EMPTY_LIST_TIMEOUT_MILLIS = 3_000L
 
-private fun infoJson(deviceId: String, name: String) =
-    """{"name":"$name","deviceId":"$deviceId","type":"plant"}"""
+private fun infoJson(
+    deviceId: String,
+    name: String,
+) = """{"name":"$name","deviceId":"$deviceId","type":"plant"}"""
 
-private fun basilItem() =
-    fromDomainModel(Device(DeviceDomainModel("Basil", "a", DeviceType.PLANT), online = false))
+private fun basilItem() = fromDomainModel(Device(DeviceDomainModel("Basil", "a", DeviceType.PLANT), online = false))
 
 /** Connect source that records that it ran; [onConnect] decides the outcome. */
-private class FakeConnectable(private val onConnect: suspend () -> String = { "CONNECTED" }) : Connectable {
+private class FakeConnectable(
+    private val onConnect: suspend () -> String = { "CONNECTED" },
+) : Connectable {
     val connected = CompletableDeferred<Unit>()
 
     override suspend fun connect(): String {
@@ -53,7 +56,9 @@ private class FakeConnectable(private val onConnect: suspend () -> String = { "C
 }
 
 /** Discovery source whose [subscribed] flag flips when the MQTT subscription is collected. */
-private class FakeDeviceSubscribable(private val events: Flow<DeviceEvent>) : DeviceSubscribable {
+private class FakeDeviceSubscribable(
+    private val events: Flow<DeviceEvent>,
+) : DeviceSubscribable {
     var subscribed = false
 
     override fun subscribeDevices(): Flow<DeviceEvent> = events.onStart { subscribed = true }
@@ -63,7 +68,9 @@ private class FakeDeviceSubscribable(private val events: Flow<DeviceEvent>) : De
  * Creates ViewModels through a [ViewModelStore] so each test can clear them, which cancels their
  * viewModelScope before Dispatchers.Main is reset.
  */
-private class ViewModelHarness(val dispatcher: TestDispatcher) {
+private class ViewModelHarness(
+    val dispatcher: TestDispatcher,
+) {
     private val store = ViewModelStore()
     private var created = 0
 
@@ -71,15 +78,16 @@ private class ViewModelHarness(val dispatcher: TestDispatcher) {
         connectable: Connectable,
         subscribable: DeviceSubscribable,
     ): DevicesViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                DevicesViewModel(
-                    connect = ConnectUseCase(connectable),
-                    observeDevices = ObserveDevicesUseCase(subscribable),
-                    mapper = ::fromDomainModel,
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    DevicesViewModel(
+                        connect = ConnectUseCase(connectable),
+                        observeDevices = ObserveDevicesUseCase(subscribable),
+                        mapper = ::fromDomainModel,
+                    )
+                }
             }
-        }
         created += 1
         return ViewModelProvider.create(store, factory)["devicesViewModel$created", DevicesViewModel::class]
     }
@@ -111,113 +119,95 @@ private fun runViewModelTest(block: suspend TestScope.(ViewModelHarness) -> Unit
  * (`Story2AlreadyConnectedDevicesViewModelTest`).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story2DevicesViewModelTest : FunSpec({
+class Story2DevicesViewModelTest :
+    FunSpec({
 
-    // AC4
-    // GIVEN connect succeeds and the observe-devices use case then emits a list of devices
-    // WHEN DevicesViewModel state is collected
-    // THEN should emit Loading followed by Success containing those devices mapped to list items
-    test("testStory2_connectSucceedsThenDevicesShowAsSuccess") {
-        runViewModelTest { harness ->
-            val subscribable = FakeDeviceSubscribable(flowOf(DeviceEvent.Info("a", infoJson("a", "Basil"))))
-            val target = harness.devicesViewModel(FakeConnectable(), subscribable)
+        test("testStory2_connectSucceedsThenDevicesShowAsSuccess") {
+            runViewModelTest { harness ->
+                val subscribable = FakeDeviceSubscribable(flowOf(DeviceEvent.Info("a", infoJson("a", "Basil"))))
+                val target = harness.devicesViewModel(FakeConnectable(), subscribable)
 
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                awaitItem() shouldBe Success(listOf(basilItem()))
-                cancelAndIgnoreRemainingEvents()
+                target.devices.test {
+                    awaitItem() shouldBe Loading
+                    awaitItem() shouldBe Success(listOf(basilItem()))
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
 
-    // AC5
-    // GIVEN connect has not completed yet
-    // WHEN DevicesViewModel state is collected
-    // THEN the state should stay Loading and discovery should not be subscribed
-    test("testStory2_pendingConnectKeepsLoadingWithoutSubscribing") {
-        runViewModelTest { harness ->
-            val connectGate = CompletableDeferred<Unit>()
-            try {
-                val connectable = FakeConnectable {
-                    connectGate.await()
-                    "CONNECTED"
+        test("testStory2_pendingConnectKeepsLoadingWithoutSubscribing") {
+            runViewModelTest { harness ->
+                val connectGate = CompletableDeferred<Unit>()
+                try {
+                    val connectable =
+                        FakeConnectable {
+                            connectGate.await()
+                            "CONNECTED"
+                        }
+                    val subscribable = FakeDeviceSubscribable(flowOf(DeviceEvent.Info("a", infoJson("a", "Basil"))))
+                    val target = harness.devicesViewModel(connectable, subscribable)
+
+                    target.devices.test {
+                        awaitItem() shouldBe Loading
+                        connectable.connected.await()
+                        testScheduler.advanceTimeBy(EMPTY_LIST_TIMEOUT_MILLIS * 3)
+                        testScheduler.runCurrent()
+                        expectNoEvents()
+                        subscribable.subscribed shouldBe false
+                        cancelAndIgnoreRemainingEvents()
+                    }
+                } finally {
+                    connectGate.complete(Unit)
                 }
+            }
+        }
+
+        test("testStory2_connectFailureShowsErrorWithoutSubscribing") {
+            runViewModelTest { harness ->
+                val connectable = FakeConnectable { throw IllegalStateException("offline") }
                 val subscribable = FakeDeviceSubscribable(flowOf(DeviceEvent.Info("a", infoJson("a", "Basil"))))
                 val target = harness.devicesViewModel(connectable, subscribable)
 
                 target.devices.test {
                     awaitItem() shouldBe Loading
-                    connectable.connected.await()
+                    awaitItem().shouldBeInstanceOf<Error>()
                     testScheduler.advanceTimeBy(EMPTY_LIST_TIMEOUT_MILLIS * 3)
                     testScheduler.runCurrent()
                     expectNoEvents()
                     subscribable.subscribed shouldBe false
                     cancelAndIgnoreRemainingEvents()
                 }
-            } finally {
-                connectGate.complete(Unit)
             }
         }
-    }
 
-    // AC6
-    // GIVEN connect fails with an exception
-    // WHEN DevicesViewModel state is collected
-    // THEN should emit Loading followed by Error, and discovery should never be subscribed
-    test("testStory2_connectFailureShowsErrorWithoutSubscribing") {
-        runViewModelTest { harness ->
-            val connectable = FakeConnectable { throw IllegalStateException("offline") }
-            val subscribable = FakeDeviceSubscribable(flowOf(DeviceEvent.Info("a", infoJson("a", "Basil"))))
-            val target = harness.devicesViewModel(connectable, subscribable)
+        test("testStory2_subscriptionFailureShowsError") {
+            runViewModelTest { harness ->
+                val subscribable = FakeDeviceSubscribable(flow { throw IllegalStateException("subscribe failed") })
+                val target = harness.devicesViewModel(FakeConnectable(), subscribable)
 
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                awaitItem().shouldBeInstanceOf<Error>()
-                testScheduler.advanceTimeBy(EMPTY_LIST_TIMEOUT_MILLIS * 3)
-                testScheduler.runCurrent()
-                expectNoEvents()
-                subscribable.subscribed shouldBe false
-                cancelAndIgnoreRemainingEvents()
+                target.devices.test {
+                    awaitItem() shouldBe Loading
+                    awaitItem().shouldBeInstanceOf<Error>()
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
 
-    // AC9
-    // GIVEN connect succeeds and the observe-devices use case emits a Left
-    // WHEN DevicesViewModel state is collected
-    // THEN should emit Error
-    test("testStory2_subscriptionFailureShowsError") {
-        runViewModelTest { harness ->
-            val subscribable = FakeDeviceSubscribable(flow { throw IllegalStateException("subscribe failed") })
-            val target = harness.devicesViewModel(FakeConnectable(), subscribable)
+        test("testStory2_noDevicesWithinTimeoutShowsEmptyList") {
+            runViewModelTest { harness ->
+                val subscribable = FakeDeviceSubscribable(flow { awaitCancellation() })
+                val target = harness.devicesViewModel(FakeConnectable(), subscribable)
 
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                awaitItem().shouldBeInstanceOf<Error>()
-                cancelAndIgnoreRemainingEvents()
+                target.devices.test {
+                    awaitItem() shouldBe Loading
+                    testScheduler.advanceTimeBy(EMPTY_LIST_TIMEOUT_MILLIS - 1)
+                    testScheduler.runCurrent()
+                    expectNoEvents()
+                    testScheduler.advanceTimeBy(2)
+                    testScheduler.runCurrent()
+                    awaitItem() shouldBe Success(emptyList())
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
-
-    // AC10
-    // GIVEN connect succeeds and the observe-devices use case emits nothing for 3 s
-    // WHEN DevicesViewModel state is collected
-    // THEN should emit Success with an empty list, not Error
-    test("testStory2_noDevicesWithinTimeoutShowsEmptyList") {
-        runViewModelTest { harness ->
-            val subscribable = FakeDeviceSubscribable(flow { awaitCancellation() })
-            val target = harness.devicesViewModel(FakeConnectable(), subscribable)
-
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                testScheduler.advanceTimeBy(EMPTY_LIST_TIMEOUT_MILLIS - 1)
-                testScheduler.runCurrent()
-                expectNoEvents()
-                testScheduler.advanceTimeBy(2)
-                testScheduler.runCurrent()
-                awaitItem() shouldBe Success(emptyList())
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-    }
-})
+    })

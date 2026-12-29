@@ -21,24 +21,26 @@ private class PlantJson(
     val updatedAtMillis: Long,
 )
 
-private val plantJson = Json {
-    ignoreUnknownKeys = true
-    encodeDefaults = true
-}
+private val plantJson =
+    Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
 internal fun encodePlant(plant: Plant): ByteArray {
-    val stored = PlantJson(
-        version = PLANT_FORMAT_VERSION,
-        id = plant.id,
-        speciesId = plant.speciesId,
-        commonName = plant.commonName,
-        latinName = plant.latinName,
-        basicCareOnly = plant.basicCareOnly,
-        nickname = plant.nickname,
-        room = plant.room,
-        createdAtMillis = plant.createdAtMillis,
-        updatedAtMillis = plant.updatedAtMillis,
-    )
+    val stored =
+        PlantJson(
+            version = PLANT_FORMAT_VERSION,
+            id = plant.id,
+            speciesId = plant.speciesId,
+            commonName = plant.commonName,
+            latinName = plant.latinName,
+            basicCareOnly = plant.basicCareOnly,
+            nickname = plant.nickname,
+            room = plant.room,
+            createdAtMillis = plant.createdAtMillis,
+            updatedAtMillis = plant.updatedAtMillis,
+        )
     return plantJson.encodeToString(PlantJson.serializer(), stored).encodeToByteArray()
 }
 

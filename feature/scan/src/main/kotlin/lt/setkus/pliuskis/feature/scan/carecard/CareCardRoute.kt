@@ -35,5 +35,7 @@ internal fun CareCardRoute(
 }
 
 @Composable
-internal fun koinCareCardViewModel(target: CareCardTarget, session: Int): CareCardViewModel =
-    koinViewModel(key = "care-card-$session", parameters = { parametersOf(target) })
+internal fun koinCareCardViewModel(
+    target: CareCardTarget,
+    session: Int,
+): CareCardViewModel = koinViewModel(key = "care-card-$session", parameters = { parametersOf(target) })

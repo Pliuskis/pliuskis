@@ -30,7 +30,10 @@ private const val HTTP_NOT_MODIFIED = 304
 internal const val CARE_CARD_TIMEOUT_MILLIS = 10_000L
 
 internal sealed interface CareCardAnswer {
-    class Changed(val card: CareCard, val body: String) : CareCardAnswer
+    class Changed(
+        val card: CareCard,
+        val body: String,
+    ) : CareCardAnswer
 
     data object Unchanged : CareCardAnswer
 }
@@ -42,20 +45,25 @@ internal class CareCardApi(
     private val now: () -> Long = ::epochSecondsNow,
     authenticator: Authenticator? = null,
 ) {
-    private val credentials = ScanCredentials(
-        identity = CognitoIdentityClient(settings.identityPoolId, settings.region, settings.userPoolId, http),
-        tokenStore = tokenStore,
-        signedInAllowed = settings.userPoolId.isNotBlank(),
-        now = now,
-        authenticator = authenticator,
-    )
+    private val credentials =
+        ScanCredentials(
+            identity = CognitoIdentityClient(settings.identityPoolId, settings.region, settings.userPoolId, http),
+            tokenStore = tokenStore,
+            signedInAllowed = settings.userPoolId.isNotBlank(),
+            now = now,
+            authenticator = authenticator,
+        )
 
-    suspend fun ask(speciesId: String, version: String? = null): CareCardAnswer {
+    suspend fun ask(
+        speciesId: String,
+        version: String? = null,
+    ): CareCardAnswer {
         check(settings.isComplete) { "The care card API is not configured" }
-        val (status, body) = reachingNetwork {
-            val response = send(speciesId, version)
-            response.status.value to response.bodyAsText()
-        }
+        val (status, body) =
+            reachingNetwork {
+                val response = send(speciesId, version)
+                response.status.value to response.bodyAsText()
+            }
         return when {
             status == HTTP_OK -> CareCardAnswer.Changed(readCard(speciesId, body), body)
             status == HTTP_NOT_MODIFIED && version != null -> CareCardAnswer.Unchanged
@@ -63,22 +71,29 @@ internal class CareCardApi(
         }
     }
 
-    private fun readCard(speciesId: String, body: String): CareCard {
+    private fun readCard(
+        speciesId: String,
+        body: String,
+    ): CareCard {
         val card = decodeCareCard(body)
         check(card.speciesId == speciesId) { "The care card API answered for another plant" }
         return card
     }
 
-    private suspend fun send(speciesId: String, version: String?): HttpResponse {
+    private suspend fun send(
+        speciesId: String,
+        version: String?,
+    ): HttpResponse {
         val url = Url("${settings.apiUrl.trimEnd('/')}$CARE_CARDS_PATH${uriEncode(speciesId)}")
         val host = if (url.port == url.protocol.defaultPort) url.host else "${url.host}:${url.port}"
-        val headers = sigV4Headers(
-            request = SignableRequest(method = "GET", host = host, path = url.encodedPath, body = ByteArray(0)),
-            credentials = credentials.current(),
-            region = settings.region,
-            service = EXECUTE_API_SERVICE,
-            signingTimeEpochSeconds = now(),
-        )
+        val headers =
+            sigV4Headers(
+                request = SignableRequest(method = "GET", host = host, path = url.encodedPath, body = ByteArray(0)),
+                credentials = credentials.current(),
+                region = settings.region,
+                service = EXECUTE_API_SERVICE,
+                signingTimeEpochSeconds = now(),
+            )
         return http.get(url) {
             headers.forEach { (name, value) -> header(name, value) }
             if (version != null) header(HttpHeaders.IfNoneMatch, "\"$version\"")

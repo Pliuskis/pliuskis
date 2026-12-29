@@ -18,14 +18,14 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story2CareCardFreshnessTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val monstera get() = Story1CareCardFixtures.monstera
 
-    private val noteOrControl = hasClickAction() and !HasOpenSourceClick and !hasContentDescription("Back") and
-        !hasTestTag("saveToMyPlants")
+    private val noteOrControl =
+        hasClickAction() and !HasOpenSourceClick and !hasContentDescription("Back") and
+            !hasTestTag("saveToMyPlants")
 
     private fun show(
         card: Story1TestCard,
@@ -112,9 +112,10 @@ class Story2CareCardFreshnessTest {
 
         composeTestRule.assertTopsInOrder(
             "Pets and children" to composeTestRule.tile("Pets and children").fetchSemanticsNode(),
-            "note" to composeTestRule
-                .onNode(hasText("We couldn't check for changes. Last checked: 12:00"))
-                .fetchSemanticsNode(),
+            "note" to
+                composeTestRule
+                    .onNode(hasText("We couldn't check for changes. Last checked: 12:00"))
+                    .fetchSemanticsNode(),
             "What it is" to composeTestRule.tile("What it is").fetchSemanticsNode(),
         )
     }
@@ -133,9 +134,10 @@ class Story2CareCardFreshnessTest {
     fun testStory2_notCheckedNoteIsAPoliteLiveRegion() {
         show(monstera, CardFreshness.NOT_CHECKED)
 
-        val note = composeTestRule
-            .onNode(hasText("We couldn't check for changes. Last checked: 12:00"))
-            .fetchSemanticsNode()
+        val note =
+            composeTestRule
+                .onNode(hasText("We couldn't check for changes. Last checked: 12:00"))
+                .fetchSemanticsNode()
         assertEquals(LiveRegionMode.Polite, note.liveRegionMode())
     }
 
@@ -159,15 +161,17 @@ class Story2CareCardFreshnessTest {
 
     @Test
     fun testStory2_offlineHydrangeaOrdersNoteChipNoticeAndFirstTile() {
-        val body = "We don't have sourced advice for this plant yet. " +
-            "These tips are for houseplants in general, so check your plant more often at first."
+        val body =
+            "We don't have sourced advice for this plant yet. " +
+                "These tips are for houseplants in general, so check your plant more often at first."
         show(Story1CareCardFixtures.hydrangea, CardFreshness.OFFLINE)
 
         composeTestRule.assertTopsInOrder(
             "Pets and children" to composeTestRule.tile("Pets and children").fetchSemanticsNode(),
-            "freshness note" to composeTestRule
-                .onNode(hasText("You're offline. Last checked: 12:00"))
-                .fetchSemanticsNode(),
+            "freshness note" to
+                composeTestRule
+                    .onNode(hasText("You're offline. Last checked: 12:00"))
+                    .fetchSemanticsNode(),
             "Basic care only" to composeTestRule.onNode(hasText("Basic care only")).fetchSemanticsNode(),
             "General guidance notice" to composeTestRule.onNode(hasText(body)).fetchSemanticsNode(),
             "What it is" to composeTestRule.tile("What it is").fetchSemanticsNode(),

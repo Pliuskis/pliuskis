@@ -1,0 +1,349 @@
+#if DEBUG
+import Shared
+import SwiftUI
+
+enum CareCardFixtures {
+    static func named(_ name: String) -> (target: CareCardTarget, card: DomainCareCard) {
+        switch name {
+        case "mini":
+            (
+                target("Mini monstera", "Rhaphidophora tetrasperma"),
+                card("Rhaphidophora tetrasperma", safety: unknownSafety)
+            )
+        case "calathea":
+            (
+                target("Round-leaf calathea", "Calathea orbifolia"),
+                card(
+                    "Goeppertia",
+                    advice: .genus,
+                    safety: safety(.safe, .safe, .unknown, scope: .genus),
+                    water: DomainWaterAdvice(text: waterText, checkDepthCm: nil, days: nil),
+                    ease: nil
+                )
+            )
+        case "spider":
+            (
+                target("Spider plant", "Chlorophytum comosum"),
+                card("Chlorophytum comosum", safety: safety(.safe, .safe, .safe))
+            )
+        case "hydrangea":
+            (
+                target("Hydrangea", "Hydrangea macrophylla", basicCareOnly: true),
+                card(
+                    "Hydrangea macrophylla",
+                    advice: .general,
+                    safety: unknownSafety,
+                    whatItIs: nil,
+                    water: nil,
+                    placement: nil,
+                    ease: nil,
+                    draftedByAi: false,
+                    sources: []
+                )
+            )
+        case "long":
+            (
+                target("Split-leaf philodendron", "Thaumatophyllum bipinnatifidum"),
+                card("Thaumatophyllum bipinnatifidum", safety: safety(.toxic, .toxic, .toxic))
+            )
+        case "monsteraHalfShade":
+            (
+                target("Monstera", "Monstera deliciosa"),
+                card("Monstera deliciosa", safety: monsteraSafety, placement: "Half shade.")
+            )
+        case "pothos":
+            (
+                target("Pothos", "Epipremnum aureum"),
+                card("Epipremnum aureum", safety: monsteraSafety)
+            )
+        case "monsteraNoPlacement":
+            (
+                target("Monstera", "Monstera deliciosa"),
+                card("Monstera deliciosa", safety: monsteraSafety, placement: nil)
+            )
+        case "noCommonName":
+            (target(nil, "Monstera deliciosa"), card("Monstera deliciosa", safety: monsteraSafety))
+        case "plainSources":
+            monstera(draftedByAi: false)
+        case "noSourcesAI":
+            monstera(sources: [])
+        case "noSourcesPlain":
+            monstera(draftedByAi: false, sources: [])
+        case "noSourcesGenus":
+            monstera(advice: .genus, draftedByAi: false, sources: [])
+        case "noSourcesGeneral":
+            monstera(advice: .general, draftedByAi: false, sources: [])
+        case "blankSources":
+            monstera(sources: [source("", "", "https://example.invalid/empty")])
+        case "oddSources":
+            monstera(sources: [
+                source("", "Only Publisher", "https://example.invalid/publisher"),
+                source("Blank link", "Example Trust", ""),
+                source("File link", "Example Society", "ftp://example.invalid/file"),
+                source("", "", "https://example.invalid/empty"),
+            ])
+        case "longSources":
+            monstera(sources: [
+                source(
+                    "A long guide to the care of climbing plants with split leaves",
+                    "Example Botanical Garden and Extension Service",
+                    "https://example.invalid/long"
+                ),
+            ])
+        default:
+            monstera()
+        }
+    }
+
+    private static func monstera(
+        advice: DomainCareAdvice = .species,
+        draftedByAi: Bool = true,
+        sources: [DomainCareSource] = sources
+    ) -> (target: CareCardTarget, card: DomainCareCard) {
+        (
+            target("Monstera", "Monstera deliciosa"),
+            card(
+                "Monstera deliciosa",
+                advice: advice,
+                safety: monsteraSafety,
+                draftedByAi: draftedByAi,
+                sources: sources
+            )
+        )
+    }
+
+    private static func source(_ title: String, _ publisher: String, _ url: String) -> DomainCareSource {
+        DomainCareSource(title: title, publisher: publisher, url: url)
+    }
+
+    private static let waterText = "Water when the top 3 cm of soil is dry."
+
+    private static let monsteraSafety = safety(.toxic, .toxic, .unknown)
+
+    private static let unknownSafety = safety(.unknown, .unknown, .unknown, scope: .none)
+
+    private static let water = DomainWaterAdvice(
+        text: waterText,
+        checkDepthCm: KotlinInt(int: 3),
+        days: DomainWaterDays(
+            summer: DomainDayRange(min: 7, max: 10),
+            winter: DomainDayRange(min: 14, max: 21)
+        )
+    )
+
+    private static let ease = DomainEaseAdvice(level: .easy, text: "Forgives a missed watering.")
+
+    private static let sources = [
+        DomainCareSource(
+            title: "Monstera deliciosa",
+            publisher: "Example Garden",
+            url: "https://example.invalid/monstera"
+        ),
+        DomainCareSource(
+            title: "Split leaves",
+            publisher: "Example Extension",
+            url: "https://example.invalid/leaves"
+        ),
+    ]
+
+    private static func target(_ commonName: String?, _ latinName: String, basicCareOnly: Bool = false)
+        -> CareCardTarget {
+        CareCardTarget(
+            speciesId: latinName.lowercased().replacingOccurrences(of: " ", with: "-"),
+            commonName: commonName,
+            latinName: latinName,
+            basicCareOnly: basicCareOnly
+        )
+    }
+
+    private static func safety(
+        _ cats: DomainSafetyLevel,
+        _ dogs: DomainSafetyLevel,
+        _ children: DomainSafetyLevel,
+        scope: DomainSafetyScope = .species
+    ) -> DomainCareSafety {
+        DomainCareSafety(
+            cats: cats,
+            dogs: dogs,
+            children: children,
+            appliesTo: scope,
+            source: scope == .none ? nil : DomainSafetySource(
+                title: "Monstera",
+                publisher: "NC State Extension",
+                url: "https://example.invalid/safety",
+                importedOn: "2026-01-01"
+            )
+        )
+    }
+
+    private static func card(
+        _ latinName: String,
+        advice: DomainCareAdvice = .species,
+        safety: DomainCareSafety,
+        whatItIs: String? = "A climbing plant with split leaves.",
+        water: DomainWaterAdvice? = water,
+        placement: String? = "Bright light, no midday sun.",
+        ease: DomainEaseAdvice? = ease,
+        draftedByAi: Bool = true,
+        sources: [DomainCareSource] = sources
+    ) -> DomainCareCard {
+        DomainCareCard(
+            speciesId: latinName.lowercased().replacingOccurrences(of: " ", with: "-"),
+            version: "1",
+            advice: advice,
+            cardId: nil,
+            latinName: latinName,
+            draftedByAi: draftedByAi,
+            commonNames: [],
+            safety: safety,
+            glance: DomainCareGlance(whatItIs: whatItIs, water: water, placement: placement, ease: ease),
+            detail: DomainCareDetail(humidity: nil, temperature: nil, feeding: nil, repotting: nil, soil: nil),
+            deep: DomainCareDeep(seasons: nil, symptoms: nil, propagation: nil, size: nil),
+            sources: sources
+        )
+    }
+}
+
+@MainActor
+final class UITestCareCards: ObservableObject {
+    @Published private(set) var requested: [String] = []
+
+    let script = UserDefaults.standard.string(forKey: "careCardScript")
+
+    private var cards: ScriptedCareCards?
+
+    func createViewModel(_ target: CareCardTarget) -> CareCardViewModel {
+        scripted.createViewModel(target: target)
+    }
+
+    func answer(monstera: String) {
+        scripted.answer(cards: [monstera, "mini", "hydrangea", "long", "pothos"].map { CareCardFixtures.named($0).card })
+    }
+
+    func goOnline() {
+        scripted.goOnline()
+    }
+
+    private var scripted: ScriptedCareCards {
+        if let cards { return cards }
+        let created = ScriptedCareCards(online: script != "offline") { [weak self] speciesId in
+            Task { @MainActor in self?.requested.append(speciesId) }
+        }
+        cards = created
+        switch script {
+        case "kept": created.keep(card: CareCardFixtures.named("monstera").card)
+        case "failing": created.fail()
+        default: answer(monstera: "monstera")
+        }
+        return created
+    }
+}
+
+struct UITestCareCardControls: View {
+    @ObservedObject var cards: UITestCareCards
+
+    var body: some View {
+        if cards.script != nil {
+            HStack {
+                Button("Answer") { cards.answer(monstera: "monstera") }
+                    .accessibilityIdentifier("uiTestScenario.answerCareCard")
+                Button("Half shade") { cards.answer(monstera: "monsteraHalfShade") }
+                    .accessibilityIdentifier("uiTestScenario.answerHalfShade")
+                Button("Online") { cards.goOnline() }
+                    .accessibilityIdentifier("uiTestScenario.goOnline")
+                Spacer()
+            }
+        }
+    }
+}
+
+struct UITestCareCardScenarioView: View {
+    private static let checkedAtMillis: Int64 = 1_797_681_600_000
+
+    @State private var retries = 0
+    @State private var opened: [String] = []
+
+    var body: some View {
+        let fixture = CareCardFixtures.named(UserDefaults.standard.string(forKey: "careCardFixture") ?? "")
+        let screen = CareCardScreen(
+            target: fixture.target,
+            state: state(fixture.card),
+            onRetry: { retries += 1 }
+        )
+        .environment(\.careCardNow, { Date(timeIntervalSince1970: TimeInterval(Self.checkedAtMillis) / 1000) })
+        .environment(\.timeZone, .gmt)
+        .environment(\.openURL, OpenURLAction { url in
+            opened.append(url.absoluteString)
+            return .handled
+        })
+        Group {
+            if let area {
+                screen
+                    .frame(width: area.width, height: area.height)
+                    .clipped()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("uiTestScenario.careCardArea")
+                    .padding(.top, 1)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                screen
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            VStack(spacing: 0) {
+                if retries > 0 {
+                    probe("uiTestScenario.careCardRetries", "\(retries)")
+                }
+                if !opened.isEmpty {
+                    probe("uiTestScenario.careCardOpened", opened.joined(separator: "\n"))
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .onAppear {
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                scene.windows.forEach { $0.overrideUserInterfaceStyle = appearance }
+            }
+        }
+    }
+
+    private func probe(_ identifier: String, _ label: String) -> some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityIdentifier(identifier)
+    }
+
+    private func state(_ card: DomainCareCard) -> CareCardState {
+        switch UserDefaults.standard.string(forKey: "careCardState") {
+        case "loading": CareCardStateLoading.shared
+        case "errorOffline": CareCardStateError(reason: .offline)
+        case "errorFailed": CareCardStateError(reason: .failed)
+        default: CareCardStateContent(card: card, freshness: freshness, checkedAtMillis: Self.checkedAtMillis)
+        }
+    }
+
+    private var freshness: CardFreshness {
+        switch UserDefaults.standard.string(forKey: "careCardFreshness") {
+        case "checking": .checking
+        case "offline": .offline
+        case "notChecked": .notChecked
+        default: .current
+        }
+    }
+
+    private var appearance: UIUserInterfaceStyle {
+        switch UserDefaults.standard.string(forKey: "careCardAppearance") {
+        case "light": .light
+        case "dark": .dark
+        default: .unspecified
+        }
+    }
+
+    private var area: CGSize? {
+        let parts = UserDefaults.standard.string(forKey: "careCardArea")?.split(separator: "x").compactMap { Int($0) }
+        return parts.flatMap { $0.count == 2 ? CGSize(width: $0[0], height: $0[1]) : nil }
+    }
+}
+#endif

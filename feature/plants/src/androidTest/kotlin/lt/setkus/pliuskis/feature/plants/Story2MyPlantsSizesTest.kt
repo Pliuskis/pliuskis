@@ -16,15 +16,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-private val LONG = PlantListItem(
-    id = "long",
-    name = "My grandmother's enormous Swiss cheese",
-    secondLine = "Zamioculcas zamiifolia"
-)
+private val LONG =
+    PlantListItem(
+        id = "long",
+        name = "My grandmother's enormous Swiss cheese",
+        secondLine = "Zamioculcas zamiifolia",
+    )
 
 @RunWith(AndroidJUnit4::class)
 class Story2MyPlantsSizesTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -63,24 +63,30 @@ class Story2MyPlantsSizesTest {
             composeTestRule.scrollToItem(plant.name)
             val area = composeTestRule.areaBounds()
             listOfNotNull(plant.name, plant.secondLine).forEach { text ->
-                val node = composeTestRule.onAllNodesWithText(text, useUnmergedTree = true)
-                    .fetchSemanticsNodes().first()
+                val node =
+                    composeTestRule
+                        .onAllNodesWithText(text, useUnmergedTree = true)
+                        .fetchSemanticsNodes()
+                        .first()
                 assertTrue("'$text' can't be scrolled into view", node.isWhollyVisibleIn(area))
             }
             assertNoTextCutOff()
         }
-        val last = composeTestRule.onNode(hasTestTag(ITEM_TAG) and hasText(LONG.name))
-            .fetchSemanticsNode()
+        val last =
+            composeTestRule
+                .onNode(hasTestTag(ITEM_TAG) and hasText(LONG.name))
+                .fetchSemanticsNode()
         assertTrue("the last plant is not fully in view", last.isWhollyVisibleIn(composeTestRule.areaBounds()))
     }
 
     private fun assertNoTextCutOff() {
-        val cut = composeTestRule
-            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .mapNotNull { it.textLayout() }
-            .filter { it.isCutOff() }
-            .map { it.layoutInput.text.text }
+        val cut =
+            composeTestRule
+                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .mapNotNull { it.textLayout() }
+                .filter { it.isCutOff() }
+                .map { it.layoutInput.text.text }
         assertEquals(emptyList<String>(), cut)
     }
 }

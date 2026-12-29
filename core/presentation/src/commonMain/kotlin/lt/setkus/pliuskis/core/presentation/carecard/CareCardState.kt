@@ -27,5 +27,7 @@ sealed interface CareCardState {
         val checkedAtMillis: Long,
     ) : CareCardState
 
-    data class Error(val reason: CareCardError) : CareCardState
+    data class Error(
+        val reason: CareCardError,
+    ) : CareCardState
 }

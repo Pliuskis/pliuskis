@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import lt.setkus.pliuskis.core.BaseUseCase
+import lt.setkus.pliuskis.core.analytics.AnalyticsDataReset
+import lt.setkus.pliuskis.core.analytics.NoOpAnalyticsDataReset
 
 /**
  * Signs the user out: revokes the stored refresh token with Cognito once, then removes the stored session. The session
@@ -14,20 +16,23 @@ import lt.setkus.pliuskis.core.BaseUseCase
 class SignOutUseCase(
     private val authenticator: Authenticator,
     private val tokenStore: TokenStore,
+    private val analyticsDataReset: AnalyticsDataReset = NoOpAnalyticsDataReset,
 ) : BaseUseCase<Unit, Unit> {
-
-    override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> = flow {
-        emit(Either.catch { signOut() })
-    }
+    override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> =
+        flow {
+            emit(Either.catch { signOut() })
+        }
 
     private suspend fun signOut() {
         val stored = tokenStore.observe().first()
         if (stored != null) {
             // The error is not logged: it could carry request details. Only the fact is.
-            Either.catch { authenticator.revoke(stored.refreshToken) }
+            Either
+                .catch { authenticator.revoke(stored.refreshToken) }
                 .onLeft { Logger.withTag(TAG).w { "Cognito revoke failed; the stored session is removed anyway" } }
         }
         tokenStore.clear()
+        analyticsDataReset.reset()
     }
 
     private companion object {

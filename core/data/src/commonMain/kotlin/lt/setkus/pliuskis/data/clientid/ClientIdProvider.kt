@@ -20,15 +20,17 @@ fun generateClientId(): String =
  * Gives this app install its MQTT client ID: the stored one if it is valid, otherwise a newly generated one, which is
  * stored so that later app processes use the same ID.
  */
-class ClientIdProvider(private val store: ClientIdStore) {
-
+class ClientIdProvider(
+    private val store: ClientIdStore,
+) {
     fun clientId(): String {
         val stored = store.read()
-        val clientId = if (stored != null && VALID_CLIENT_ID.matches(stored)) {
-            stored
-        } else {
-            generateClientId().also(store::write)
-        }
+        val clientId =
+            if (stored != null && VALID_CLIENT_ID.matches(stored)) {
+                stored
+            } else {
+                generateClientId().also(store::write)
+            }
         return clientId
     }
 }

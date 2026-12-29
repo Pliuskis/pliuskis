@@ -16,11 +16,12 @@ enum class ConfidenceBand {
     ;
 
     companion object {
-        fun of(score: Double): ConfidenceBand = when {
-            score >= VERY_LIKELY_SCORE -> VERY_LIKELY
-            score >= PROBABLY_SCORE -> PROBABLY
-            else -> NOT_SURE
-        }
+        fun of(score: Double): ConfidenceBand =
+            when {
+                score >= VERY_LIKELY_SCORE -> VERY_LIKELY
+                score >= PROBABLY_SCORE -> PROBABLY
+                else -> NOT_SURE
+            }
     }
 }
 
@@ -48,7 +49,11 @@ enum class StepStatus {
     DONE,
 }
 
-data class ScanSteps(val upload: StepStatus, val matches: StepStatus, val care: StepStatus) {
+data class ScanSteps(
+    val upload: StepStatus,
+    val matches: StepStatus,
+    val care: StepStatus,
+) {
     internal companion object {
         val UPLOADING = ScanSteps(StepStatus.ACTIVE, StepStatus.WAITING, StepStatus.WAITING)
 
@@ -58,7 +63,10 @@ data class ScanSteps(val upload: StepStatus, val matches: StepStatus, val care: 
     }
 }
 
-data class ScanOption(val candidate: ScanCandidate, val band: ConfidenceBand)
+data class ScanOption(
+    val candidate: ScanCandidate,
+    val band: ConfidenceBand,
+)
 
 data class CareCardTarget(
     val speciesId: String,
@@ -86,7 +94,11 @@ data class WrongPlantReportState(
 sealed interface ScanState {
     data object Capturing : ScanState
 
-    class Analysing(val photos: List<ByteArray>, val steps: ScanSteps, val slow: Boolean) : ScanState
+    class Analysing(
+        val photos: List<ByteArray>,
+        val steps: ScanSteps,
+        val slow: Boolean,
+    ) : ScanState
 
     @Suppress("LongParameterList")
     class Identified(
@@ -107,9 +119,19 @@ sealed interface ScanState {
         val provider: IdentificationProvider,
     ) : ScanState
 
-    class NoPlantFound(val photos: List<ByteArray>, val userPhoto: ByteArray) : ScanState
+    class NoPlantFound(
+        val photos: List<ByteArray>,
+        val userPhoto: ByteArray,
+    ) : ScanState
 
-    class Kept(val variant: KeptVariant, val photoCount: Int, val firstPhoto: ByteArray) : ScanState
+    class Kept(
+        val variant: KeptVariant,
+        val photoCount: Int,
+        val firstPhoto: ByteArray,
+    ) : ScanState
 
-    class Error(val photos: List<ByteArray>, val reason: ScanError) : ScanState
+    class Error(
+        val photos: List<ByteArray>,
+        val reason: ScanError,
+    ) : ScanState
 }

@@ -24,11 +24,15 @@ private const val TAG = "Plants"
 
 internal fun plantAccountDirectory(accountId: String): String = sha256(accountId.encodeToByteArray()).toHex()
 
-internal fun plantPhotoPath(accountId: String, plantId: String): String =
-    "${plantAccountDirectory(accountId)}/$plantId$PHOTO_SUFFIX"
+internal fun plantPhotoPath(
+    accountId: String,
+    plantId: String,
+): String = "${plantAccountDirectory(accountId)}/$plantId$PHOTO_SUFFIX"
 
-private fun plantPath(accountId: String, plantId: String): String =
-    "${plantAccountDirectory(accountId)}/$plantId$PLANT_SUFFIX"
+private fun plantPath(
+    accountId: String,
+    plantId: String,
+): String = "${plantAccountDirectory(accountId)}/$plantId$PLANT_SUFFIX"
 
 internal class FilePlantRepository(
     private val folder: PlantFolder,
@@ -38,34 +42,47 @@ internal class FilePlantRepository(
     private val changes = MutableStateFlow(0)
 
     @OptIn(ExperimentalUuidApi::class)
-    override suspend fun add(accountId: String, plant: NewPlant, savedAtMillis: Long): Plant = locked {
-        val saved = Plant(
-            id = Uuid.random().toString(),
-            speciesId = plant.speciesId,
-            commonName = plant.commonName,
-            latinName = plant.latinName,
-            basicCareOnly = plant.basicCareOnly,
-            nickname = plant.nickname,
-            room = plant.room,
-            createdAtMillis = savedAtMillis,
-            updatedAtMillis = savedAtMillis,
-        )
-        write(accountId, saved, plant.photo)
-        changes.update { it + 1 }
-        saved
-    }
+    override suspend fun add(
+        accountId: String,
+        plant: NewPlant,
+        savedAtMillis: Long,
+    ): Plant =
+        locked {
+            val saved =
+                Plant(
+                    id = Uuid.random().toString(),
+                    speciesId = plant.speciesId,
+                    commonName = plant.commonName,
+                    latinName = plant.latinName,
+                    basicCareOnly = plant.basicCareOnly,
+                    nickname = plant.nickname,
+                    room = plant.room,
+                    createdAtMillis = savedAtMillis,
+                    updatedAtMillis = savedAtMillis,
+                )
+            write(accountId, saved, plant.photo)
+            changes.update { it + 1 }
+            saved
+        }
 
     override fun observe(accountId: String): Flow<List<Plant>> = changes.map { locked { list(accountId) } }
 
-    override suspend fun photo(accountId: String, plantId: String): ByteArray? =
-        locked { folder.read(plantPhotoPath(accountId, plantId)) }
+    override suspend fun photo(
+        accountId: String,
+        plantId: String,
+    ): ByteArray? = locked { folder.read(plantPhotoPath(accountId, plantId)) }
 
-    override suspend fun deleteAll(accountId: String) = locked {
-        folder.delete(plantAccountDirectory(accountId))
-        changes.update { it + 1 }
-    }
+    override suspend fun deleteAll(accountId: String) =
+        locked {
+            folder.delete(plantAccountDirectory(accountId))
+            changes.update { it + 1 }
+        }
 
-    private fun write(accountId: String, plant: Plant, photo: ByteArray?) {
+    private fun write(
+        accountId: String,
+        plant: Plant,
+        photo: ByteArray?,
+    ) {
         var written = false
         try {
             photo?.let { folder.write(plantPhotoPath(accountId, plant.id), it) }
@@ -77,20 +94,23 @@ internal class FilePlantRepository(
     }
 
     private fun discard(path: String) {
-        Either.catch { folder.delete(path) }
+        Either
+            .catch { folder.delete(path) }
             .onLeft { Logger.withTag(TAG).w { "The photo of a failed save could not be deleted" } }
     }
 
     private fun list(accountId: String): List<Plant> {
         val directory = plantAccountDirectory(accountId)
-        return folder.names(directory)
+        return folder
+            .names(directory)
             .filter { it.endsWith(PLANT_SUFFIX) }
             .mapNotNull { name -> read("$directory/$name") }
             .sortedWith(compareByDescending<Plant> { it.createdAtMillis }.thenByDescending { it.id })
     }
 
     private fun read(path: String): Plant? =
-        Either.catch { folder.read(path)?.let(::decodePlant) }
+        Either
+            .catch { folder.read(path)?.let(::decodePlant) }
             .onLeft { Logger.withTag(TAG).w { "A stored plant could not be read" } }
             .getOrNull()
 

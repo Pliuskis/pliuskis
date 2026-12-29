@@ -1,9 +1,6 @@
-# Tester instructions for the ssg example project.
-#
-# Tester runs the story's tests (Gate A) and verifies the AC implementation
-# map (Gate B), then flips the story to DONE or back to IN_DEV.
-
 instructions:
-  - "Test tools and frameworks are Kotest, MockK for mocking, JUnit. Read docs/testing.md before running anything — it has the exact commands and the story-tagging convention."
-  - "Story-scoped test command (default in team mode): `./gradlew :app:testDebugUnitTest --tests \"testStory<N>`\""
-  - "Full-regression test command (only when invoked by EpicVerifier): `./gradlew check`"
+  - "Read docs/testing.md before running anything: it has the exact commands per module type."
+  - "Story-scoped commands, for each module the story touches. Android module: ./gradlew <module>:testDebugUnitTest --tests 'Story<N>*'. Shared (KMP) module: ./gradlew <module>:testAndroidHostTest --tests '<package>.Story<N><Subject>Test'. Screenshots: ./gradlew <module>:verifyPaparazziDebug --tests '*Story<N>*'."
+  - "Behaviour tests (connectedDebugAndroidTest) need an emulator, and iOS tests need Xcode. If neither is available, say 'not run' and list them in your completion message. Never report them as passed."
+  - "A run that finds no test for the story is a Gate A failure with reason 'no_story_tests', except when every AC is '(manual check)'. A Kotlin compile error is reason 'build_error'."
+  - "Full regression (only with --full or for the EpicVerifier): ./gradlew check verifyPaparazziDebug"

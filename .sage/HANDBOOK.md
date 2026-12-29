@@ -2,7 +2,7 @@
 
 **Single source of truth for all agent communication patterns**
 
-This document is referenced by all 4 agents (ProductOwner, TestCreator, Developer, Tester) and eliminates duplication across instruction files. The skill (running as team lead) coordinates routing and escalation.
+This document is referenced by all agents (ProductOwner, Approver, TestCreator, Developer, Tester, CodeReviewer, EpicVerifier) and eliminates duplication across instruction files. The skill (running as team lead) coordinates routing and escalation.
 
 ---
 
@@ -261,7 +261,9 @@ The skill reads progress file and routes based on current story statuses:
 3. Developer = PENDING AND TestCreator = COMPLETE -> Route to Developer
 4. Tester = PENDING AND Developer = COMPLETE -> Route to Tester
 5. Tester = FAILED -> Route to Developer to fix
-6. ALL = COMPLETE -> Feature is COMPLETE
+6. Tester = PASSED -> Route to CodeReviewer
+7. CodeReviewer = CHANGES_REQUESTED -> Route to Developer with the comments
+8. ALL = COMPLETE -> Feature is COMPLETE
 ```
 
 ### Routing Logic
@@ -274,7 +276,10 @@ Each phase completes before the next phase begins:
 | ProductOwner DONE, Tests PENDING | Need test code | TestCreator |
 | Tests DONE, Development PENDING | Need implementation | Developer |
 | Development DONE, Testing PENDING | Need validation | Tester |
-| Testing PASSED | All work complete | [Feature Complete] |
+| ProductOwner certainty below the threshold | Need a second opinion | Approver |
+| Testing PASSED | Need code review | CodeReviewer |
+| Review CHANGES_REQUESTED | Fix the comments | Developer |
+| Every epic VERIFIED | Need a pull request | CodeReviewer |
 | Testing FAILED | Fix implementation | Developer |
 
 ### Reading Progress File
@@ -545,9 +550,11 @@ Print timestamps to console at 5 key milestones:
 | Agent | Input | Output | Escalation |
 |-------|-------|--------|-----------|
 | **ProductOwner** | Requirements file or user input | `_output/*/spec.md` | Ambiguous requirements |
+| **Approver** | Spec, epics, stories | `_output/*/approval.md` | A product choice only the user can make |
 | **TestCreator** | Spec file + progress file | `tests/test_*.py` with tests | Unclear test requirements |
 | **Developer** | Spec + test file | Modified implementation files | Same test fails 2x |
 | **Tester** | Test command from Skill | Test results report | Test hangs (30s+ no output) |
+| **CodeReviewer** | Story, AC map, code | `STORY-N.review.md`, the pull request | The pull request script refuses |
 | **Skill (Team Lead)** | User requirements or work request | Routes agents, tracks progress | Starting-message timeout, workflow timeout |
 
 ---
@@ -600,6 +607,7 @@ Most agents work in both modes seamlessly. Just match your communication style t
 Tests: PENDING | IN_PROGRESS | DONE
 Development: PENDING | IN_PROGRESS | DONE
 Testing: PENDING | IN_PROGRESS | PASSED | FAILED
+Review: PENDING | IN_PROGRESS | PASSED | CHANGES_REQUESTED
 ```
 
 ### What Each Agent Updates
@@ -673,7 +681,9 @@ ELSE IF Tests != DONE -> Route to TestCreator
 ELSE IF Development != DONE -> Route to Developer
 ELSE IF Testing = PENDING -> Route to Tester
 ELSE IF Testing = FAILED -> Route to Developer (fix)
-ELSE IF Testing = PASSED -> Feature complete
+ELSE IF Review = PENDING -> Route to CodeReviewer
+ELSE IF Review = CHANGES_REQUESTED -> Route to Developer (fix)
+ELSE IF Review = PASSED -> Story complete
 ```
 
 ### Important Rules

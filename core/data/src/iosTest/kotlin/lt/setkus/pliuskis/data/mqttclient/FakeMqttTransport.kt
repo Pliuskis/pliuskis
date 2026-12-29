@@ -14,10 +14,17 @@ import platform.posix.memcpy
  * packet identifier, starting at 1, unless [refusePublishes] makes it return -1 as CocoaMQTT does when it refuses one.
  */
 class FakeMqttTransport : MqttTransport {
+    data class ConnectCall(
+        val host: String,
+        val port: Int,
+        val clientId: String,
+    )
 
-    data class ConnectCall(val host: String, val port: Int, val clientId: String)
-
-    class PublishCall(val topic: String, val payload: ByteArray, val messageId: Int)
+    class PublishCall(
+        val topic: String,
+        val payload: ByteArray,
+        val messageId: Int,
+    )
 
     override var listener: MqttTransportListener? = null
 
@@ -28,7 +35,11 @@ class FakeMqttTransport : MqttTransport {
     var refusePublishes = false
     private var lastMessageId = 0
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         connectCalls += ConnectCall(host, port, clientId)
     }
 
@@ -49,7 +60,10 @@ class FakeMqttTransport : MqttTransport {
         unsubscribes += topicFilter
     }
 
-    override fun publish(topic: String, payload: NSData): Int {
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int {
         val messageId = if (refusePublishes) -1 else ++lastMessageId
         publishes += PublishCall(topic, payload.toByteArray(), messageId)
         return messageId
@@ -68,7 +82,10 @@ class FakeMqttTransport : MqttTransport {
     fun acknowledgePublish(messageId: Int) = requireListener().onPublishAcknowledged(messageId)
 
     /** The broker delivers a PUBLISH whose payload is exactly [payload]. */
-    fun deliver(topic: String, payload: ByteArray) = requireListener().onMessage(topic, payload.toNSData())
+    fun deliver(
+        topic: String,
+        payload: ByteArray,
+    ) = requireListener().onMessage(topic, payload.toNSData())
 
     private fun requireListener(): MqttTransportListener =
         checkNotNull(listener) { "The client under test never set a listener on the transport" }
@@ -76,11 +93,12 @@ class FakeMqttTransport : MqttTransport {
 
 @OptIn(ExperimentalForeignApi::class)
 fun ByteArray.toNSData(): NSData {
-    val data = if (isEmpty()) {
-        NSData()
-    } else {
-        usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
-    }
+    val data =
+        if (isEmpty()) {
+            NSData()
+        } else {
+            usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
+        }
     return data
 }
 

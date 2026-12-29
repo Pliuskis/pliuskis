@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story2CareCardCorrectionMessageTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -38,7 +37,11 @@ class Story2CareCardCorrectionMessageTest {
     private fun isShown(message: String): Boolean =
         composeTestRule.onAllNodes(hasText(message)).fetchSemanticsNodes().isNotEmpty()
 
-    private fun appearancesWithin(message: String, millis: Long, atElapsed: (Long) -> Unit = {}): Int {
+    private fun appearancesWithin(
+        message: String,
+        millis: Long,
+        atElapsed: (Long) -> Unit = {},
+    ): Int {
         var appearances = 0
         var wasShown = false
         var elapsed = 0L
@@ -53,7 +56,10 @@ class Story2CareCardCorrectionMessageTest {
         return appearances
     }
 
-    private fun showWith(state: CareCardState, status: ReportStatus) {
+    private fun showWith(
+        state: CareCardState,
+        status: ReportStatus,
+    ) {
         composeTestRule.showCareCardLive(monstera.target, state = { state }, correction = { status })
     }
 
@@ -154,9 +160,10 @@ class Story2CareCardCorrectionMessageTest {
             correction = { ReportStatus.SENT },
         )
 
-        val appearances = appearancesWithin(sent, LONG_WINDOW) { elapsed ->
-            if (elapsed == SWAP_AT) state.value = content
-        }
+        val appearances =
+            appearancesWithin(sent, LONG_WINDOW) { elapsed ->
+                if (elapsed == SWAP_AT) state.value = content
+            }
 
         assertEquals(1, appearances)
         assertFalse(isShown(sent))
@@ -171,9 +178,10 @@ class Story2CareCardCorrectionMessageTest {
             correction = { ReportStatus.FAILED },
         )
 
-        val appearances = appearancesWithin(failed, LONG_WINDOW) { elapsed ->
-            if (elapsed == SWAP_AT) state.value = content
-        }
+        val appearances =
+            appearancesWithin(failed, LONG_WINDOW) { elapsed ->
+                if (elapsed == SWAP_AT) state.value = content
+            }
 
         assertEquals(1, appearances)
     }

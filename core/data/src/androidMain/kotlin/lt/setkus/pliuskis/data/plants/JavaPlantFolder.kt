@@ -13,7 +13,9 @@ internal fun plantDirectory(noBackupFilesDir: File): File = File(noBackupFilesDi
 internal fun filePlantRepository(directory: File): PlantRepository =
     FilePlantRepository(JavaPlantFolder(directory), Dispatchers.IO)
 
-internal class JavaPlantFolder(private val root: File) : PlantFolder {
+internal class JavaPlantFolder(
+    private val root: File,
+) : PlantFolder {
     override fun names(directory: String): List<String> {
         val folder = File(root, directory)
         return if (folder.exists()) {
@@ -25,7 +27,10 @@ internal class JavaPlantFolder(private val root: File) : PlantFolder {
 
     override fun read(path: String): ByteArray? = runCatching { File(root, path).readBytes() }.getOrNull()
 
-    override fun write(path: String, bytes: ByteArray) {
+    override fun write(
+        path: String,
+        bytes: ByteArray,
+    ) {
         val target = File(root, path)
         target.parentFile?.mkdirs()
         val partial = File(root, path + PARTIAL_SUFFIX)

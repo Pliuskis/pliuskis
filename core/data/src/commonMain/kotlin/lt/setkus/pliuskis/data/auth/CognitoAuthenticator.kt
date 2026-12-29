@@ -49,7 +49,6 @@ internal class CognitoAuthenticator(
     private val browser: AuthorizationBrowser,
     private val http: HttpClient,
 ) : Authenticator {
-
     private val tokenUrl get() = "https://${settings.loginDomain}/oauth2/token"
     private val revokeUrl get() = "https://${settings.loginDomain}/oauth2/revoke"
     private val userPoolApiUrl get() = "https://cognito-idp.${settings.region}.amazonaws.com/"
@@ -61,64 +60,78 @@ internal class CognitoAuthenticator(
         val redirect = browser.authorize(authorizeUrl(provider, pkce, state), settings.redirectUri)
         val code = authorizationCode(redirect, state)
         return requestTokens(
-            form = parameters {
-                append("grant_type", "authorization_code")
-                append("client_id", settings.appClientId)
-                append("code", code)
-                append("redirect_uri", settings.redirectUri)
-                append("code_verifier", pkce.verifier)
-            },
+            form =
+                parameters {
+                    append("grant_type", "authorization_code")
+                    append("client_id", settings.appClientId)
+                    append("code", code)
+                    append("redirect_uri", settings.redirectUri)
+                    append("code_verifier", pkce.verifier)
+                },
             refreshToken = null,
         )
     }
 
-    override suspend fun refresh(refreshToken: String): AuthTokens = requestTokens(
-        form = parameters {
-            append("grant_type", "refresh_token")
-            append("client_id", settings.appClientId)
-            append("refresh_token", refreshToken)
-        },
-        refreshToken = refreshToken,
-    )
+    override suspend fun refresh(refreshToken: String): AuthTokens =
+        requestTokens(
+            form =
+                parameters {
+                    append("grant_type", "refresh_token")
+                    append("client_id", settings.appClientId)
+                    append("refresh_token", refreshToken)
+                },
+            refreshToken = refreshToken,
+        )
 
     override suspend fun revoke(refreshToken: String) {
-        val response = send {
-            http.submitForm(
-                url = revokeUrl,
-                formParameters = parameters {
-                    append("token", refreshToken)
-                    append("client_id", settings.appClientId)
-                },
-            )
-        }
+        val response =
+            send {
+                http.submitForm(
+                    url = revokeUrl,
+                    formParameters =
+                        parameters {
+                            append("token", refreshToken)
+                            append("client_id", settings.appClientId)
+                        },
+                )
+            }
         check(response.status.isSuccess()) { "Cognito revoke failed with HTTP ${response.status.value}" }
     }
 
     override suspend fun deleteUser(accessToken: String) {
-        val response = send {
-            http.post(userPoolApiUrl) {
-                header("X-Amz-Target", DELETE_USER_TARGET)
-                setBody(TextContent(json.encodeToString(DeleteUserRequest(accessToken)), AmzJson))
+        val response =
+            send {
+                http.post(userPoolApiUrl) {
+                    header("X-Amz-Target", DELETE_USER_TARGET)
+                    setBody(TextContent(json.encodeToString(DeleteUserRequest(accessToken)), AmzJson))
+                }
             }
-        }
         check(response.status.isSuccess()) { "Cognito DeleteUser failed with HTTP ${response.status.value}" }
     }
 
     /** The managed login page of [provider], with the PKCE challenge and [state]. */
-    internal fun authorizeUrl(provider: AuthProvider, pkce: Pkce, state: String): String =
-        URLBuilder("https://${settings.loginDomain}/oauth2/authorize").apply {
-            parameters.append("response_type", "code")
-            parameters.append("client_id", settings.appClientId)
-            parameters.append("redirect_uri", settings.redirectUri)
-            parameters.append("identity_provider", provider.cognitoName)
-            parameters.append("scope", SIGN_IN_SCOPES)
-            parameters.append("state", state)
-            parameters.append("code_challenge", pkce.challenge)
-            parameters.append("code_challenge_method", "S256")
-        }.buildString()
+    internal fun authorizeUrl(
+        provider: AuthProvider,
+        pkce: Pkce,
+        state: String,
+    ): String =
+        URLBuilder("https://${settings.loginDomain}/oauth2/authorize")
+            .apply {
+                parameters.append("response_type", "code")
+                parameters.append("client_id", settings.appClientId)
+                parameters.append("redirect_uri", settings.redirectUri)
+                parameters.append("identity_provider", provider.cognitoName)
+                parameters.append("scope", SIGN_IN_SCOPES)
+                parameters.append("state", state)
+                parameters.append("code_challenge", pkce.challenge)
+                parameters.append("code_challenge_method", "S256")
+            }.buildString()
 
     /** The authorization code of the [redirect], after checking that it answers the sign-in that sent [state]. */
-    private fun authorizationCode(redirect: String, state: String): String {
+    private fun authorizationCode(
+        redirect: String,
+        state: String,
+    ): String {
         val query = Url(redirect).parameters
         val error = query["error"]
         check(error == null) { "The managed login returned the error $error" }
@@ -126,7 +139,10 @@ internal class CognitoAuthenticator(
         return checkNotNull(query["code"]) { "The managed login returned no authorization code" }
     }
 
-    private suspend fun requestTokens(form: io.ktor.http.Parameters, refreshToken: String?): AuthTokens {
+    private suspend fun requestTokens(
+        form: io.ktor.http.Parameters,
+        refreshToken: String?,
+    ): AuthTokens {
         val response = send { http.submitForm(url = tokenUrl, formParameters = form) }
         val body = response.bodyAsText()
         return when {
@@ -145,7 +161,10 @@ internal class CognitoAuthenticator(
         }
 
     private fun errorCode(body: String): String? =
-        Either.catch { json.decodeFromString<TokenError>(body).error }.getOrNull()
+        Either
+            .catch {
+                json.decodeFromString<TokenError>(body).error
+            }.getOrNull()
 
     private companion object {
         const val INVALID_GRANT = "invalid_grant"
@@ -154,10 +173,11 @@ internal class CognitoAuthenticator(
 
 /** The identity provider names of the user pool for the managed login's `identity_provider` parameter. */
 internal val AuthProvider.cognitoName: String
-    get() = when (this) {
-        AuthProvider.GOOGLE -> "Google"
-        AuthProvider.APPLE -> "SignInWithApple"
-    }
+    get() =
+        when (this) {
+            AuthProvider.GOOGLE -> "Google"
+            AuthProvider.APPLE -> "SignInWithApple"
+        }
 
 /** The token endpoint's answer. A refresh answer has no refresh token: the stored one stays valid. */
 @Serializable
@@ -166,15 +186,20 @@ private class TokenResponse(
     @SerialName("access_token") val accessToken: String,
     @SerialName("refresh_token") val refreshToken: String? = null,
 ) {
-    fun toAuthTokens(previousRefreshToken: String?): AuthTokens = AuthTokens(
-        idToken = idToken,
-        accessToken = accessToken,
-        refreshToken = checkNotNull(refreshToken ?: previousRefreshToken) { "Cognito returned no refresh token" },
-    )
+    fun toAuthTokens(previousRefreshToken: String?): AuthTokens =
+        AuthTokens(
+            idToken = idToken,
+            accessToken = accessToken,
+            refreshToken = checkNotNull(refreshToken ?: previousRefreshToken) { "Cognito returned no refresh token" },
+        )
 }
 
 @Serializable
-private class TokenError(val error: String? = null)
+private class TokenError(
+    val error: String? = null,
+)
 
 @Serializable
-private class DeleteUserRequest(@SerialName("AccessToken") val accessToken: String)
+private class DeleteUserRequest(
+    @SerialName("AccessToken") val accessToken: String,
+)

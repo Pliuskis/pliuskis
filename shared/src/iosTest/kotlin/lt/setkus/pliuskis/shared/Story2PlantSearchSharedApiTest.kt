@@ -24,17 +24,22 @@ import org.koin.core.context.stopKoin
 import platform.Foundation.NSData
 import kotlin.time.Duration.Companion.seconds
 
-private val searchSettings = MqttSettings(
-    clientId = "story2plantsearch",
-    host = "localhost",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val searchSettings =
+    MqttSettings(
+        clientId = "story2plantsearch",
+        host = "localhost",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 private class NoSearchBrokerTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         listener?.onDisconnected()
     }
 
@@ -44,7 +49,10 @@ private class NoSearchBrokerTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,10 +63,11 @@ private fun runWithSharedPlantSearch(block: suspend TestScope.(PlantSearchViewMo
     try {
         initShared(searchSettings, NoSearchBrokerTransport())
         runTest(dispatcher, timeout = 60.seconds) {
-            val viewModel = ViewModelProvider.create(
-                store,
-                viewModelFactory { addInitializer(PlantSearchViewModel::class) { createPlantSearchViewModel() } },
-            )[PlantSearchViewModel::class]
+            val viewModel =
+                ViewModelProvider.create(
+                    store,
+                    viewModelFactory { addInitializer(PlantSearchViewModel::class) { createPlantSearchViewModel() } },
+                )[PlantSearchViewModel::class]
             try {
                 block(viewModel)
             } finally {
@@ -72,22 +81,23 @@ private fun runWithSharedPlantSearch(block: suspend TestScope.(PlantSearchViewMo
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story2PlantSearchSharedApiTest : FunSpec({
-    test("testStory2_factoryViewModelFindsMonsteraForATypoOverTheShippedList") {
-        runWithSharedPlantSearch { viewModel ->
-            viewModel.state.value shouldBe PlantSearchState.Empty
+class Story2PlantSearchSharedApiTest :
+    FunSpec({
+        test("testStory2_factoryViewModelFindsMonsteraForATypoOverTheShippedList") {
+            runWithSharedPlantSearch { viewModel ->
+                viewModel.state.value shouldBe PlantSearchState.Empty
 
-            viewModel.onQueryChange("monstrea")
-            var state = viewModel.state.value
-            var waitedMillis = 0
-            while (state !is PlantSearchState.Suggestions && waitedMillis < 30_000) {
-                testScheduler.advanceUntilIdle()
-                withContext(Dispatchers.Default) { delay(50) }
-                waitedMillis += 50
-                state = viewModel.state.value
+                viewModel.onQueryChange("monstrea")
+                var state = viewModel.state.value
+                var waitedMillis = 0
+                while (state !is PlantSearchState.Suggestions && waitedMillis < 30_000) {
+                    testScheduler.advanceUntilIdle()
+                    withContext(Dispatchers.Default) { delay(50) }
+                    waitedMillis += 50
+                    state = viewModel.state.value
+                }
+
+                (state as PlantSearchState.Suggestions).rows.first().speciesId shouldBe "monstera-deliciosa"
             }
-
-            (state as PlantSearchState.Suggestions).rows.first().speciesId shouldBe "monstera-deliciosa"
         }
-    }
-})
+    })

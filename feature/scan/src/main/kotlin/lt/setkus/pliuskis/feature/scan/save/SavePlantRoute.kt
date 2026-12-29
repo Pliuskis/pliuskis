@@ -32,10 +32,11 @@ import org.koin.core.parameter.parametersOf
 
 private const val PHOTO_SIZE_PX = 256
 
-private val DraftSaver = listSaver<SavePlantDraft, String?>(
-    save = { listOf(it.nickname, it.room, it.newRoom) },
-    restore = { SavePlantDraft(nickname = it[0].orEmpty(), room = it[1], newRoom = it[2]) },
-)
+private val DraftSaver =
+    listSaver<SavePlantDraft, String?>(
+        save = { listOf(it.nickname, it.room, it.newRoom) },
+        restore = { SavePlantDraft(nickname = it[0].orEmpty(), room = it[1], newRoom = it[2]) },
+    )
 
 @Composable
 internal fun koinSavePlantViewModel(
@@ -43,8 +44,7 @@ internal fun koinSavePlantViewModel(
     photo: ByteArray?,
     draft: SavePlantDraft,
     session: Int,
-): SavePlantViewModel =
-    koinViewModel(key = "save-plant-$session", parameters = { parametersOf(target, photo, draft) })
+): SavePlantViewModel = koinViewModel(key = "save-plant-$session", parameters = { parametersOf(target, photo, draft) })
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongParameterList")
@@ -66,9 +66,10 @@ internal fun SavePlantRoute(
     }
     LaunchedEffect(state.savedName) { state.savedName?.let(currentOnSaved) }
 
-    val canHide = remember(viewModel) {
-        { value: SheetValue -> value != SheetValue.Hidden || !viewModel.state.value.saving }
-    }
+    val canHide =
+        remember(viewModel) {
+            { value: SheetValue -> value != SheetValue.Hidden || !viewModel.state.value.saving }
+        }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = canHide)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(

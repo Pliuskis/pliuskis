@@ -27,21 +27,23 @@ import java.io.File
 
 private const val WAIT_MILLIS = 20_000L
 
-private val TARGET = CareCardTarget(
-    speciesId = "monstera-deliciosa",
-    commonName = "Monstera",
-    latinName = "Monstera deliciosa",
-    basicCareOnly = false,
-)
+private val TARGET =
+    CareCardTarget(
+        speciesId = "monstera-deliciosa",
+        commonName = "Monstera",
+        latinName = "Monstera deliciosa",
+        basicCareOnly = false,
+    )
 
 @RunWith(AndroidJUnit4::class)
 class Story4CareCardGraphTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val folder = File(instrumentation.targetContext.noBackupFilesDir, "care-cards")
-    private val app = koinApplication {
-        androidContext(instrumentation.targetContext)
-        modules(signInSettingsModule, scanSettingsModule, dataModule, androidDataModule, coreModule, scanModule)
-    }
+    private val app =
+        koinApplication {
+            androidContext(instrumentation.targetContext)
+            modules(signInSettingsModule, scanSettingsModule, dataModule, androidDataModule, coreModule, scanModule)
+        }
 
     @After
     fun tearDown() = app.close()
@@ -52,9 +54,10 @@ class Story4CareCardGraphTest {
         instrumentation.runOnMainSync { created = app.koin.get { parametersOf(TARGET) } }
         val viewModel = checkNotNull(created)
 
-        val ended = runBlocking {
-            withTimeout(WAIT_MILLIS) { viewModel.state.first { it != CareCardState.Loading } }
-        }
+        val ended =
+            runBlocking {
+                withTimeout(WAIT_MILLIS) { viewModel.state.first { it != CareCardState.Loading } }
+            }
 
         assertEquals(TARGET, viewModel.target)
         assertTrue("Expected an error, got $ended", ended is CareCardState.Error)

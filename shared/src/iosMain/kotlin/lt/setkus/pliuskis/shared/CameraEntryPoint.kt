@@ -13,9 +13,10 @@ import platform.Foundation.NSData
 import platform.Foundation.create
 import platform.posix.memcpy
 
-internal val sharedCameraModule = module {
-    single { ScanAttempts() }
-}
+internal val sharedCameraModule =
+    module {
+        single { ScanAttempts() }
+    }
 
 fun scanAttempts(): ScanAttempts = KoinPlatform.getKoin().get()
 
@@ -35,11 +36,12 @@ fun toByteArray(data: NSData): ByteArray {
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 fun toData(bytes: ByteArray): NSData {
-    val data = if (bytes.isEmpty()) {
-        NSData()
-    } else {
-        bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
-    }
+    val data =
+        if (bytes.isEmpty()) {
+            NSData()
+        } else {
+            bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
+        }
     return data
 }
 

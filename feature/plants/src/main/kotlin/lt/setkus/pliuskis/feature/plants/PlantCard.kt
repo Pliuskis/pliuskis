@@ -35,24 +35,30 @@ private const val DARK_LUMINANCE = 0.5f
 private val PlaceholderIconSize = 40.dp
 
 @Composable
-fun PlantCard(plant: PlantListItem, photo: ImageBitmap?, modifier: Modifier = Modifier) {
+fun PlantCard(
+    plant: PlantListItem,
+    photo: ImageBitmap?,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < DARK_LUMINANCE
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("myPlantsItem")
-            .semantics(mergeDescendants = true) {},
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("myPlantsItem")
+                .semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = if (dark) colors.surfaceContainerHigh else colors.surfaceContainerLowest,
-            contentColor = colors.onSurface
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor = if (dark) colors.surfaceContainerHigh else colors.surfaceContainerLowest,
+                contentColor = colors.onSurface,
+            ),
     ) {
         PhotoFrame(photo)
         Column(
             modifier = Modifier.padding(Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xxs)
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
         ) {
             Text(text = plant.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             plant.secondLine?.let {
@@ -65,26 +71,27 @@ fun PlantCard(plant: PlantListItem, photo: ImageBitmap?, modifier: Modifier = Mo
 @Composable
 private fun PhotoFrame(photo: ImageBitmap?) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(PHOTO_WIDTH_RATIO.toFloat() / PHOTO_HEIGHT_RATIO)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .testTag(if (photo == null) "myPlantsPlaceholder" else "myPlantsPhoto"),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(PHOTO_WIDTH_RATIO.toFloat() / PHOTO_HEIGHT_RATIO)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .testTag(if (photo == null) "myPlantsPlaceholder" else "myPlantsPhoto"),
+        contentAlignment = Alignment.Center,
     ) {
         if (photo == null) {
             Icon(
                 imageVector = PliuskisIcons.Plant,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(PlaceholderIconSize)
+                modifier = Modifier.size(PlaceholderIconSize),
             )
         } else {
             Image(
                 bitmap = photo,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

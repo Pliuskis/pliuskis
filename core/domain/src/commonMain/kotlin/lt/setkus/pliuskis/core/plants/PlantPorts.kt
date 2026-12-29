@@ -7,9 +7,16 @@ fun interface AccountPlantsRemover {
 }
 
 interface PlantRepository : AccountPlantsRemover {
-    suspend fun add(accountId: String, plant: NewPlant, savedAtMillis: Long): Plant
+    suspend fun add(
+        accountId: String,
+        plant: NewPlant,
+        savedAtMillis: Long,
+    ): Plant
 
     fun observe(accountId: String): Flow<List<Plant>>
 
-    suspend fun photo(accountId: String, plantId: String): ByteArray?
+    suspend fun photo(
+        accountId: String,
+        plantId: String,
+    ): ByteArray?
 }

@@ -21,14 +21,20 @@ private val CornerLength = 36.dp
 private val CornerStroke = 3.dp
 
 @Composable
-internal fun GuideFrame(guide: GuideMode, modifier: Modifier = Modifier) {
+internal fun GuideFrame(
+    guide: GuideMode,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier = modifier) {
         val frame = frameFor(guide, size)
         drawCorners(frame)
     }
 }
 
-private fun frameFor(guide: GuideMode, area: Size): Rect {
+private fun frameFor(
+    guide: GuideMode,
+    area: Size,
+): Rect {
     val aspect = if (guide == GuideMode.LEAF) 1f else WHOLE_PLANT_ASPECT
     val preferredWidth = area.width * if (guide == GuideMode.LEAF) LEAF_WIDTH else WHOLE_PLANT_WIDTH
     val height = minOf(preferredWidth * aspect, area.height * MAX_HEIGHT)
@@ -40,12 +46,13 @@ private fun frameFor(guide: GuideMode, area: Size): Rect {
 private fun DrawScope.drawCorners(frame: Rect) {
     val length = minOf(CornerLength.toPx(), frame.width / 2, frame.height / 2)
     val stroke = CornerStroke.toPx()
-    val corners = listOf(
-        Triple(frame.topLeft, 1f, 1f),
-        Triple(frame.topRight, -1f, 1f),
-        Triple(frame.bottomLeft, 1f, -1f),
-        Triple(frame.bottomRight, -1f, -1f),
-    )
+    val corners =
+        listOf(
+            Triple(frame.topLeft, 1f, 1f),
+            Triple(frame.topRight, -1f, 1f),
+            Triple(frame.bottomLeft, 1f, -1f),
+            Triple(frame.bottomRight, -1f, -1f),
+        )
     corners.forEach { (corner, horizontal, vertical) ->
         drawLine(Color.White, corner, corner + Offset(length * horizontal, 0f), stroke, StrokeCap.Square)
         drawLine(Color.White, corner, corner + Offset(0f, length * vertical), stroke, StrokeCap.Square)

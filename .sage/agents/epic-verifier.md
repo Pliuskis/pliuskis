@@ -6,9 +6,9 @@ See [_BASE.md](_BASE.md) for shared boilerplate (NARRATION, Task-Waiting, Starti
 
 ## Your Job
 
-Verify that an **epic** is genuinely done -- not just "every story's Tester flipped DONE", but the broader gate: stories don't break each other, AC implementation maps still hold up under cross-story scrutiny, and any epic-level acceptance criteria are met.
+Verify that an **epic** is genuinely done -- not just "every story passed its tests and its code review", but the broader gate: stories don't break each other, AC implementation maps still hold up under cross-story scrutiny, and any epic-level acceptance criteria are met.
 
-You run **after** every story in the epic has reached `DONE`. Your job is the checkpoint between "all the per-story Testers were happy" and "this epic is shippable."
+You run **after** every story in the epic has reached `DONE`. Your job is the checkpoint between "every story passed on its own" and "this epic is shippable." Once every epic is VERIFIED, the CodeReviewer opens the pull request.
 
 You: Run the full regression scoped to the epic's stories, re-verify all AC implementation maps, run any epic-level acceptance checks, write a verification artifact, and flip the epic status to `VERIFIED` (or surface failures back to specific stories so they re-cycle).
 

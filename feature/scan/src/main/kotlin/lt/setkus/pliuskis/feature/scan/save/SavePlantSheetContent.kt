@@ -81,12 +81,13 @@ internal fun SavePlantSheetContent(
     val addRoomFocus = remember { FocusRequester() }
     var newRoomRequested by remember { mutableStateOf(false) }
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("savePlantSheet")
-            .verticalScroll(rememberScrollState())
-            .padding(start = Spacing.screenMargin, end = Spacing.screenMargin, bottom = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("savePlantSheet")
+                .verticalScroll(rememberScrollState())
+                .padding(start = Spacing.screenMargin, end = Spacing.screenMargin, bottom = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         ScanTitle(text = stringResource(R.string.save_plant_title))
         PlantHeader(plantName, photo, hasPhoto)
@@ -98,7 +99,7 @@ internal fun SavePlantSheetContent(
             onOpenNewRoom = {
                 newRoomRequested = true
                 onOpenNewRoom()
-            }
+            },
         )
         state.newRoom?.let { newRoom ->
             NewRoomField(
@@ -109,7 +110,7 @@ internal fun SavePlantSheetContent(
                     focus.clearFocus()
                     addRoomFocus.requestFocus()
                     onAddRoom()
-                }
+                },
             )
         }
         if (state.failed) {
@@ -117,20 +118,24 @@ internal fun SavePlantSheetContent(
                 text = stringResource(R.string.save_plant_failed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         PrimaryAction(
             text = stringResource(if (state.saving) R.string.save_plant_saving else R.string.save_plant_save),
             onClick = onSave,
             enabled = !state.saving,
-            modifier = Modifier.testTag("savePlantSave")
+            modifier = Modifier.testTag("savePlantSave"),
         )
     }
 }
 
 @Composable
-private fun PlantHeader(plantName: String, photo: ImageBitmap?, hasPhoto: Boolean) {
+private fun PlantHeader(
+    plantName: String,
+    photo: ImageBitmap?,
+    hasPhoto: Boolean,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         PhotoFrame(photo, hasPhoto)
         Column(modifier = Modifier.weight(1f)) {
@@ -138,39 +143,44 @@ private fun PlantHeader(plantName: String, photo: ImageBitmap?, hasPhoto: Boolea
             Text(
                 text = stringResource(if (hasPhoto) R.string.save_plant_with_photo else R.string.save_plant_no_photo),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun PhotoFrame(photo: ImageBitmap?, hasPhoto: Boolean) {
-    val tag = when {
-        photo != null -> Modifier.testTag("savePlantPhoto")
-        !hasPhoto -> Modifier.testTag("savePlantPlaceholder")
-        else -> Modifier
-    }
+private fun PhotoFrame(
+    photo: ImageBitmap?,
+    hasPhoto: Boolean,
+) {
+    val tag =
+        when {
+            photo != null -> Modifier.testTag("savePlantPhoto")
+            !hasPhoto -> Modifier.testTag("savePlantPlaceholder")
+            else -> Modifier
+        }
     Box(
-        modifier = tag
-            .size(PhotoSize)
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center
+        modifier =
+            tag
+                .size(PhotoSize)
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center,
     ) {
         if (photo != null) {
             Image(
                 bitmap = photo,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             )
         } else {
             Icon(
                 imageVector = PliuskisIcons.Plant,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(PlaceholderIconSize)
+                modifier = Modifier.size(PlaceholderIconSize),
             )
         }
     }
@@ -182,7 +192,11 @@ private fun FieldLabel(text: String) {
 }
 
 @Composable
-private fun NicknameField(plantName: String, nickname: String, onChange: (String) -> Unit) {
+private fun NicknameField(
+    plantName: String,
+    nickname: String,
+    onChange: (String) -> Unit,
+) {
     val focus = LocalFocusManager.current
     val label = stringResource(R.string.save_plant_nickname)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -192,20 +206,22 @@ private fun NicknameField(plantName: String, nickname: String, onChange: (String
             onValueChange = onChange,
             placeholder = { Text(text = plantName) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Done
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    imeAction = ImeAction.Done,
+                ),
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("savePlantNickname")
-                .semantics { contentDescription = label }
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .testTag("savePlantNickname")
+                    .semantics { contentDescription = label },
         )
         Text(
             text = stringResource(R.string.save_plant_nickname_help, plantName),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -216,7 +232,7 @@ private fun Rooms(
     state: SavePlantState,
     addRoomFocus: FocusRequester,
     onToggle: (String) -> Unit,
-    onOpenNewRoom: () -> Unit
+    onOpenNewRoom: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         FieldLabel(stringResource(R.string.save_plant_room))
@@ -227,16 +243,18 @@ private fun Rooms(
                     selected = selected,
                     onClick = { onToggle(room) },
                     label = { Text(text = room, style = MaterialTheme.typography.bodyLarge) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    leadingIcon = if (selected) {
-                        { ChipIcon(PliuskisIcons.Check) }
-                    } else {
-                        null
-                    }
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    leadingIcon =
+                        if (selected) {
+                            { ChipIcon(PliuskisIcons.Check) }
+                        } else {
+                            null
+                        },
                 )
             }
             AssistChip(
@@ -245,11 +263,11 @@ private fun Rooms(
                 label = {
                     Text(
                         text = stringResource(R.string.save_plant_add_room),
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                 },
                 leadingIcon = { ChipIcon(PliuskisIcons.Add) },
-                colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.primary)
+                colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.primary),
             )
         }
     }
@@ -261,7 +279,12 @@ private fun ChipIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun NewRoomField(text: String, takesFocus: Boolean, onChange: (String) -> Unit, onAdd: () -> Unit) {
+private fun NewRoomField(
+    text: String,
+    takesFocus: Boolean,
+    onChange: (String) -> Unit,
+    onAdd: () -> Unit,
+) {
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         if (takesFocus) requester.requestFocus()
@@ -272,15 +295,17 @@ private fun NewRoomField(text: String, takesFocus: Boolean, onChange: (String) -
             onValueChange = onChange,
             label = { Text(text = stringResource(R.string.save_plant_room_name)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Done
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
             keyboardActions = KeyboardActions(onDone = { onAdd() }),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(requester)
-                .testTag("savePlantRoomName")
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .focusRequester(requester)
+                    .testTag("savePlantRoomName"),
         )
         OutlinedButton(onClick = onAdd, modifier = Modifier.heightIn(min = Spacing.minTouchTarget)) {
             Text(text = stringResource(R.string.save_plant_add))

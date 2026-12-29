@@ -20,15 +20,24 @@ team:
   agents:
     full:
       - {name: "ProductOwner",  file: "agents/product-owner.md"}
+      - {name: "Approver",      file: "agents/approver.md"}
       - {name: "TestCreator",   file: "agents/test-creator.md"}
       - {name: "Developer",     file: "agents/developer.md"}
       - {name: "Tester",        file: "agents/tester.md"}
+      - {name: "CodeReviewer",  file: "agents/code-reviewer.md"}
+      - {name: "EpicVerifier",  file: "agents/epic-verifier.md"}
     dev_test_only:
       - {name: "Developer",     file: "agents/developer.md"}
       - {name: "Tester",        file: "agents/tester.md"}
 
 paths:
   output_dir: "_output"
+
+approval:
+  certainty_threshold: 80
+
+pull_request:
+  base: "main"
 
 limits:
   max_cycles: 5
@@ -84,9 +93,11 @@ Recognized agent names (mapped to `.sage/` config files by `_tools/load_agents.p
 | Agent name | Config file slug |
 |---|---|
 | `ProductOwner` | `sage-product-owner-config.yaml` |
+| `Approver`     | `sage-approver-config.yaml`      |
 | `TestCreator`  | `sage-test-creator-config.yaml`  |
 | `Developer`    | `sage-developer-config.yaml`     |
 | `Tester`       | `sage-tester-config.yaml`        |
+| `CodeReviewer` | `sage-code-reviewer-config.yaml` |
 | `EpicVerifier` | `sage-epic-verifier-config.yaml` |
 
 ---
@@ -114,6 +125,22 @@ The loader searches in this order:
 
 Most projects don't need to set `sage_dir`. The default -- a `.sage/` directory
 in the project root -- is what `setup_project.py` scaffolds.
+
+---
+
+## `approval` (optional)
+
+| Field | Default | Purpose |
+|---|---|---|
+| `certainty_threshold` | 80 | Below this ProductOwner certainty (0-100) the Approver reads the spec first. `0` never starts the Approver; `101` always does |
+
+---
+
+## `pull_request` (required for pull requests)
+
+| Field | Default | Purpose |
+|---|---|---|
+| `base` | none | Branch the feature's pull request goes into. `create_pull_request.py` refuses to run without it |
 
 ---
 

@@ -16,7 +16,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story3SavePlantOutsideTapTest {
-
     @get:Rule(order = 0)
     val koin = Story3SavePlantKoinRule()
 

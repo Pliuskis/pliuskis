@@ -18,10 +18,11 @@ private const val MARKER_APP15 = 0xEF
 private const val XMP_NAMESPACE = "http://ns.adobe.com/xap/1.0/"
 private const val EXIF_HEADER = "Exif\u0000\u0000"
 
-fun ByteArray.startsWithJpegSignature(): Boolean = size >= 3 &&
-    (this[0].toInt() and BYTE_MASK) == 0xFF &&
-    (this[1].toInt() and BYTE_MASK) == 0xD8 &&
-    (this[2].toInt() and BYTE_MASK) == 0xFF
+fun ByteArray.startsWithJpegSignature(): Boolean =
+    size >= 3 &&
+        (this[0].toInt() and BYTE_MASK) == 0xFF &&
+        (this[1].toInt() and BYTE_MASK) == 0xD8 &&
+        (this[2].toInt() and BYTE_MASK) == 0xFF
 
 fun ByteArray.containsSequence(sequence: ByteArray): Boolean {
     val lastStart = size - sequence.size
@@ -41,7 +42,10 @@ fun ByteArray.withSegmentsAfterAppSegments(vararg segments: ByteArray): ByteArra
         copyOfRange(insertAt, size)
 }
 
-fun segment(marker: Int, payload: ByteArray): ByteArray {
+fun segment(
+    marker: Int,
+    payload: ByteArray,
+): ByteArray {
     val length = payload.size + LENGTH_FIELD_SIZE
     return byteArrayOf(
         MARKER_PREFIX.toByte(),
@@ -51,24 +55,29 @@ fun segment(marker: Int, payload: ByteArray): ByteArray {
     ) + payload
 }
 
-fun xmpSegment(): ByteArray = segment(
-    MARKER_APP1,
-    (
-        "$XMP_NAMESPACE\u0000<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF " +
-            "xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description " +
-            "xmlns:exif=\"http://ns.adobe.com/exif/1.0/\" exif:GPSLatitude=\"54,41.232N\" " +
-            "exif:GPSLongitude=\"25,16.782E\"/></rdf:RDF></x:xmpmeta>"
+fun xmpSegment(): ByteArray =
+    segment(
+        MARKER_APP1,
+        (
+            "$XMP_NAMESPACE\u0000<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF " +
+                "xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description " +
+                "xmlns:exif=\"http://ns.adobe.com/exif/1.0/\" exif:GPSLatitude=\"54,41.232N\" " +
+                "exif:GPSLongitude=\"25,16.782E\"/></rdf:RDF></x:xmpmeta>"
         ).encodeToByteArray(),
-)
+    )
 
-fun iptcSegment(): ByteArray = segment(
-    MARKER_APP13,
-    "Photoshop 3.0\u00008BIM\u0004\u0004\u0000\u0000\u0000\u0000\u0000\u0000".encodeToByteArray(),
-)
+fun iptcSegment(): ByteArray =
+    segment(
+        MARKER_APP13,
+        "Photoshop 3.0\u00008BIM\u0004\u0004\u0000\u0000\u0000\u0000\u0000\u0000".encodeToByteArray(),
+    )
 
 fun commentSegment(): ByteArray = segment(MARKER_COMMENT, "TestMake TestModel".encodeToByteArray())
 
-private data class TestJpegSegment(val marker: Int, val offset: Int)
+private data class TestJpegSegment(
+    val marker: Int,
+    val offset: Int,
+)
 
 private fun ByteArray.headerSegments(): List<TestJpegSegment> {
     val segments = mutableListOf<TestJpegSegment>()
@@ -83,8 +92,9 @@ private fun ByteArray.headerSegments(): List<TestJpegSegment> {
             else -> {
                 segments += TestJpegSegment(marker, offset)
                 walking = marker != MARKER_START_OF_SCAN && marker != MARKER_END_OF_IMAGE
-                val length = ((this[offset + 2].toInt() and BYTE_MASK) shl BITS_PER_BYTE) or
-                    (this[offset + 3].toInt() and BYTE_MASK)
+                val length =
+                    ((this[offset + 2].toInt() and BYTE_MASK) shl BITS_PER_BYTE) or
+                        (this[offset + 3].toInt() and BYTE_MASK)
                 offset += LENGTH_FIELD_SIZE + length
             }
         }

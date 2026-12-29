@@ -5,7 +5,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import lt.setkus.pliuskis.core.auth.AuthTokens
 import lt.setkus.pliuskis.core.auth.DeleteAccountUseCase
 import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.plants.NewPlant
@@ -37,19 +36,21 @@ class Story1PlantGraphTest {
     @After
     fun tearDown() = runBlocking { koin.get<TokenStore>().clear() }
 
-    private fun newPlant() = NewPlant(
-        speciesId = "monstera-deliciosa",
-        commonName = "Monstera",
-        latinName = "Monstera deliciosa",
-        basicCareOnly = false,
-        nickname = marker,
-        room = "Kitchen",
-        photo = photo,
-    )
+    private fun newPlant() =
+        NewPlant(
+            speciesId = "monstera-deliciosa",
+            commonName = "Monstera",
+            latinName = "Monstera deliciosa",
+            basicCareOnly = false,
+            nickname = marker,
+            room = "Kitchen",
+            photo = photo,
+        )
 
-    private suspend fun plants(): List<Plant> = withTimeout(WAIT_MILLIS) {
-        checkNotNull(koin.get<ObservePlantsUseCase>()(Unit).first().getOrNull())
-    }
+    private suspend fun plants(): List<Plant> =
+        withTimeout(WAIT_MILLIS) {
+            checkNotNull(koin.get<ObservePlantsUseCase>()(Unit).first().getOrNull())
+        }
 
     private suspend fun save() {
         val result = withTimeout(WAIT_MILLIS) { koin.get<SavePlantUseCase>()(newPlant()).first() }
@@ -61,43 +62,46 @@ class Story1PlantGraphTest {
             .flatMap { root -> root.walkTopDown().filter { it.isFile }.toList() }
 
     @Test
-    fun testStory1_theAppGraphStoresPlantsAndPhotosUnderTheNoBackupFolderOnly() = runBlocking {
-        koin.get<TokenStore>().save(tokensFor(marker))
+    fun testStory1_theAppGraphStoresPlantsAndPhotosUnderTheNoBackupFolderOnly() =
+        runBlocking {
+            koin.get<TokenStore>().save(tokensFor(marker))
 
-        save()
+            save()
 
-        val contents = appFiles().associateWith { runCatching { it.readBytes() }.getOrDefault(ByteArray(0)) }
-        val photoFiles = contents.filterValues { it.containsBytes(photo) }.keys
-        val textFiles = contents.filterValues { it.containsBytes(marker.encodeToByteArray()) }.keys
-        assertTrue("No photo file found", photoFiles.isNotEmpty())
-        assertTrue("No stored plant data found", textFiles.isNotEmpty())
-        val noBackup = context.noBackupFilesDir.canonicalPath + File.separator
-        val outside = (photoFiles + textFiles).map { it.canonicalPath }.filterNot { it.startsWith(noBackup) }
-        assertEquals(emptyList<String>(), outside)
-    }
-
-    @Test
-    fun testStory1_theAppSessionEndKeepsThePlant() = runBlocking {
-        val session = koin.get<TokenStore>()
-        session.save(tokensFor(marker))
-        save()
-
-        session.clear()
-        assertEquals(emptyList<Plant>(), plants())
-        session.save(tokensFor(marker))
-
-        assertEquals(listOf(marker), plants().map { it.nickname })
-    }
+            val contents = appFiles().associateWith { runCatching { it.readBytes() }.getOrDefault(ByteArray(0)) }
+            val photoFiles = contents.filterValues { it.containsBytes(photo) }.keys
+            val textFiles = contents.filterValues { it.containsBytes(marker.encodeToByteArray()) }.keys
+            assertTrue("No photo file found", photoFiles.isNotEmpty())
+            assertTrue("No stored plant data found", textFiles.isNotEmpty())
+            val noBackup = context.noBackupFilesDir.canonicalPath + File.separator
+            val outside = (photoFiles + textFiles).map { it.canonicalPath }.filterNot { it.startsWith(noBackup) }
+            assertEquals(emptyList<String>(), outside)
+        }
 
     @Test
-    fun testStory1_theAppGraphReadsAPlantPhoto() = runBlocking {
-        koin.get<TokenStore>().save(tokensFor(marker))
-        save()
+    fun testStory1_theAppSessionEndKeepsThePlant() =
+        runBlocking {
+            val session = koin.get<TokenStore>()
+            session.save(tokensFor(marker))
+            save()
 
-        val result = withTimeout(WAIT_MILLIS) { koin.get<ReadPlantPhotoUseCase>()(plants().single().id).first() }
+            session.clear()
+            assertEquals(emptyList<Plant>(), plants())
+            session.save(tokensFor(marker))
 
-        assertEquals(photo.toList(), result.getOrNull()?.toList())
-    }
+            assertEquals(listOf(marker), plants().map { it.nickname })
+        }
+
+    @Test
+    fun testStory1_theAppGraphReadsAPlantPhoto() =
+        runBlocking {
+            koin.get<TokenStore>().save(tokensFor(marker))
+            save()
+
+            val result = withTimeout(WAIT_MILLIS) { koin.get<ReadPlantPhotoUseCase>()(plants().single().id).first() }
+
+            assertEquals(photo.toList(), result.getOrNull()?.toList())
+        }
 
     @Test
     fun testStory1_theAppGraphResolvesAccountDeletion() {

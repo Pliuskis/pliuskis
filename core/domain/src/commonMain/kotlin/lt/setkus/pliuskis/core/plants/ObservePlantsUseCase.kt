@@ -21,10 +21,10 @@ class ObservePlantsUseCase(
     private val repository: PlantRepository,
     private val tokenStore: TokenStore,
 ) : BaseUseCase<Unit, List<Plant>> {
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(param: Unit): Flow<Either<Throwable, List<Plant>>> =
-        tokenStore.observe()
+        tokenStore
+            .observe()
             .map { tokens -> tokens?.accountId() }
             .distinctUntilChanged()
             .runningFold(AccountChange()) { last, accountId -> AccountChange(last.accountId, accountId) }
@@ -42,5 +42,8 @@ class ObservePlantsUseCase(
         }
     }
 
-    private data class AccountChange(val previousId: String? = null, val accountId: String? = null)
+    private data class AccountChange(
+        val previousId: String? = null,
+        val accountId: String? = null,
+    )
 }

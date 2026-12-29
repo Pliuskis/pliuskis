@@ -44,13 +44,13 @@ private const val TIMEOUT_MILLIS = 10_000L
 
 @RunWith(AndroidJUnit4::class)
 class Story1LandingGateCameraGrantedTest {
-
     private val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(GrantPermissionRule.grant(Manifest.permission.CAMERA))
-        .around(composeTestRule)
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(GrantPermissionRule.grant(Manifest.permission.CAMERA))
+            .around(composeTestRule)
 
     private val authenticator = ScriptedAuthenticator()
     private lateinit var tokenStore: TokenStore
@@ -62,7 +62,7 @@ class Story1LandingGateCameraGrantedTest {
             module {
                 single<Authenticator> { authenticator }
                 single<TokenStore> { tokenStore }
-            }
+            },
         )
         composeTestRule.setContent {
             val connectivity: NetworkConnectivity = koinInject()
@@ -84,7 +84,9 @@ class Story1LandingGateCameraGrantedTest {
 
     private fun waitForCamera() {
         composeTestRule.waitUntil(TIMEOUT_MILLIS) {
-            composeTestRule.onAllNodesWithContentDescription(CAMERA_CLOSE).fetchSemanticsNodes()
+            composeTestRule
+                .onAllNodesWithContentDescription(CAMERA_CLOSE)
+                .fetchSemanticsNodes()
                 .isNotEmpty()
         }
     }

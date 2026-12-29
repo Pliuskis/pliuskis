@@ -54,13 +54,18 @@ internal class AppPhotoPickerRegistry : ActivityResultRegistry() {
     }
 }
 
-internal class CameraPermissionContext(base: Context, private val cameraGranted: Boolean) : ContextWrapper(base) {
-
+internal class CameraPermissionContext(
+    base: Context,
+    private val cameraGranted: Boolean,
+) : ContextWrapper(base) {
     private val cameraResult: Int
         get() = if (cameraGranted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
 
-    override fun checkPermission(permission: String, pid: Int, uid: Int): Int =
-        if (permission == Manifest.permission.CAMERA) cameraResult else super.checkPermission(permission, pid, uid)
+    override fun checkPermission(
+        permission: String,
+        pid: Int,
+        uid: Int,
+    ): Int = if (permission == Manifest.permission.CAMERA) cameraResult else super.checkPermission(permission, pid, uid)
 
     override fun checkSelfPermission(permission: String): Int =
         if (permission == Manifest.permission.CAMERA) cameraResult else super.checkSelfPermission(permission)

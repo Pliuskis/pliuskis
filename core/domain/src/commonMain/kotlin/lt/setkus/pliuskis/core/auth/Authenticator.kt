@@ -21,10 +21,16 @@ interface Authenticator {
 }
 
 /** The user closed the browser or the Apple sheet. It is not an error. */
-class SignInCancelledException(cause: Throwable? = null) : Exception("Sign-in cancelled", cause)
+class SignInCancelledException(
+    cause: Throwable? = null,
+) : Exception("Sign-in cancelled", cause)
 
 /** Cognito could not be reached (no network). */
-class AuthNetworkException(cause: Throwable? = null) : Exception("Cognito unreachable", cause)
+class AuthNetworkException(
+    cause: Throwable? = null,
+) : Exception("Cognito unreachable", cause)
 
 /** Cognito refused the stored refresh token: it expired or was revoked. */
-class SessionRejectedException(cause: Throwable? = null) : Exception("Session rejected", cause)
+class SessionRejectedException(
+    cause: Throwable? = null,
+) : Exception("Session rejected", cause)

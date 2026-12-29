@@ -20,50 +20,51 @@ import lt.setkus.pliuskis.data.aws.tokensOf
 private suspend fun scanOutcome(repository: ScanRepository) =
     IdentifyPlantUseCase(repository)(ScanRequest(photos = listOf(JPEG_PHOTO))).first()
 
-class Story1ScanWithoutSessionTest : FunSpec({
-    test("testStory1_scanWithoutStoredSessionFailsAndRequestsNoGuestIdentity") {
-        runTest {
-            val backend = FakeScanBackend()
-            val repository = testScanRepository(backend, InMemoryTokenStore(initial = null))
+class Story1ScanWithoutSessionTest :
+    FunSpec({
+        test("testStory1_scanWithoutStoredSessionFailsAndRequestsNoGuestIdentity") {
+            runTest {
+                val backend = FakeScanBackend()
+                val repository = testScanRepository(backend, InMemoryTokenStore(initial = null))
 
-            val outcome = scanOutcome(repository)
+                val outcome = scanOutcome(repository)
 
-            val failure = outcome.leftOrNull().shouldNotBeNull()
-            failure.shouldNotBeInstanceOf<ScanNetworkException>()
-            failure.shouldNotBeInstanceOf<IdentificationUnavailableException>()
-            backend.getIdCalls.shouldBeEmpty()
-            backend.getCredentialsCalls.shouldBeEmpty()
-            backend.scanRequests.shouldBeEmpty()
+                val failure = outcome.leftOrNull().shouldNotBeNull()
+                failure.shouldNotBeInstanceOf<ScanNetworkException>()
+                failure.shouldNotBeInstanceOf<IdentificationUnavailableException>()
+                backend.getIdCalls.shouldBeEmpty()
+                backend.getCredentialsCalls.shouldBeEmpty()
+                backend.scanRequests.shouldBeEmpty()
+            }
         }
-    }
 
-    test("testStory1_scanAfterSignOutFailsAndRequestsNoGuestIdentity") {
-        runTest {
-            val backend = FakeScanBackend()
-            val tokenStore = InMemoryTokenStore(tokensOf(SCAN_ID_TOKEN))
-            val repository = testScanRepository(backend, tokenStore)
-            scanOutcome(repository).getOrNull().shouldBeInstanceOf<ScanResult.Identified>()
-            val poolCallsWhileSignedIn = backend.poolCalls.size
+        test("testStory1_scanAfterSignOutFailsAndRequestsNoGuestIdentity") {
+            runTest {
+                val backend = FakeScanBackend()
+                val tokenStore = InMemoryTokenStore(tokensOf(SCAN_ID_TOKEN))
+                val repository = testScanRepository(backend, tokenStore)
+                scanOutcome(repository).getOrNull().shouldBeInstanceOf<ScanResult.Identified>()
+                val poolCallsWhileSignedIn = backend.poolCalls.size
 
-            tokenStore.clear()
-            val outcome = scanOutcome(repository)
+                tokenStore.clear()
+                val outcome = scanOutcome(repository)
 
-            outcome.isLeft() shouldBe true
-            backend.poolCalls.size shouldBe poolCallsWhileSignedIn
-            backend.poolCalls.forEach { call -> call.logins.shouldNotBeNull() }
-            backend.scanRequests.size shouldBe 1
+                outcome.isLeft() shouldBe true
+                backend.poolCalls.size shouldBe poolCallsWhileSignedIn
+                backend.poolCalls.forEach { call -> call.logins.shouldNotBeNull() }
+                backend.scanRequests.size shouldBe 1
+            }
         }
-    }
 
-    test("testStory1_scanWithStoredSessionStillUsesTheSignedInIdentity") {
-        runTest {
-            val backend = FakeScanBackend()
-            val repository = testScanRepository(backend, InMemoryTokenStore(tokensOf(SCAN_ID_TOKEN)))
+        test("testStory1_scanWithStoredSessionStillUsesTheSignedInIdentity") {
+            runTest {
+                val backend = FakeScanBackend()
+                val repository = testScanRepository(backend, InMemoryTokenStore(tokensOf(SCAN_ID_TOKEN)))
 
-            scanOutcome(repository).getOrNull().shouldBeInstanceOf<ScanResult.Identified>()
+                scanOutcome(repository).getOrNull().shouldBeInstanceOf<ScanResult.Identified>()
 
-            backend.poolCalls.forEach { call -> call.logins.shouldNotBeNull() }
-            backend.getCredentialsCalls.single().identityId shouldBe SIGNED_IN_IDENTITY
+                backend.poolCalls.forEach { call -> call.logins.shouldNotBeNull() }
+                backend.getCredentialsCalls.single().identityId shouldBe SIGNED_IN_IDENTITY
+            }
         }
-    }
-})
+    })

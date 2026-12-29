@@ -53,36 +53,37 @@ internal object Story3TestCatalogue : PlantCatalogue {
         photoUrl = null,
     )
 
-    private val plants = listOf(
-        plant(
-            "Monstera deliciosa",
-            "Monstera",
-            otherNames = listOf("Swiss cheese plant", "Thai Constellation"),
-        ),
-        plant("Monstera adansonii", "Swiss cheese vine"),
-        plant("Rhaphidophora tetrasperma", "Mini monstera"),
-        plant(
-            "Thaumatophyllum bipinnatifidum",
-            "Split-leaf philodendron",
-            oldLatinNames = listOf("Philodendron bipinnatifidum"),
-        ),
-        plant(
-            "Dracaena trifasciata",
-            "Snake plant",
-            otherNames = listOf("Mother-in-law's tongue"),
-            oldLatinNames = listOf("Sansevieria trifasciata"),
-        ),
-        plant("Zamioculcas zamiifolia", "ZZ plant"),
-        plant("Ficus lyrata", "Fiddle-leaf fig"),
-        plant("Ficus elastica", "Rubber plant"),
-        plant(
-            "Epipremnum aureum",
-            "Pothos",
-            otherNames = listOf("Devil's ivy"),
-            oldLatinNames = listOf("Scindapsus aureus"),
-        ),
-        plant("Spathiphyllum wallisii", "Peace lily"),
-    )
+    private val plants =
+        listOf(
+            plant(
+                "Monstera deliciosa",
+                "Monstera",
+                otherNames = listOf("Swiss cheese plant", "Thai Constellation"),
+            ),
+            plant("Monstera adansonii", "Swiss cheese vine"),
+            plant("Rhaphidophora tetrasperma", "Mini monstera"),
+            plant(
+                "Thaumatophyllum bipinnatifidum",
+                "Split-leaf philodendron",
+                oldLatinNames = listOf("Philodendron bipinnatifidum"),
+            ),
+            plant(
+                "Dracaena trifasciata",
+                "Snake plant",
+                otherNames = listOf("Mother-in-law's tongue"),
+                oldLatinNames = listOf("Sansevieria trifasciata"),
+            ),
+            plant("Zamioculcas zamiifolia", "ZZ plant"),
+            plant("Ficus lyrata", "Fiddle-leaf fig"),
+            plant("Ficus elastica", "Rubber plant"),
+            plant(
+                "Epipremnum aureum",
+                "Pothos",
+                otherNames = listOf("Devil's ivy"),
+                oldLatinNames = listOf("Scindapsus aureus"),
+            ),
+            plant("Spathiphyllum wallisii", "Peace lily"),
+        )
 
     override suspend fun plants(): List<Plant> = plants
 }
@@ -155,48 +156,77 @@ internal class Story3SearchRobot(
         rule.waitForIdle()
     }
 
-    fun fieldText(): String = rule.onNode(field).fetchSemanticsNode()
-        .config[SemanticsProperties.EditableText].text
+    fun fieldText(): String =
+        rule
+            .onNode(field)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.EditableText]
+            .text
 
-    fun isFieldFocused(): Boolean = rule.onAllNodes(field).fetchSemanticsNodes()
-        .firstOrNull()
-        ?.config
-        ?.let { config -> SemanticsProperties.Focused in config && config[SemanticsProperties.Focused] }
-        ?: false
+    fun isFieldFocused(): Boolean =
+        rule
+            .onAllNodes(field)
+            .fetchSemanticsNodes()
+            .firstOrNull()
+            ?.config
+            ?.let { config -> SemanticsProperties.Focused in config && config[SemanticsProperties.Focused] }
+            ?: false
 
     fun waitForFocus() {
         rule.waitUntil(5_000L) { isFieldFocused() }
     }
 
-    fun rowMatcher(heading: String, latinName: String): SemanticsMatcher =
+    fun rowMatcher(
+        heading: String,
+        latinName: String,
+    ): SemanticsMatcher =
         hasClickAction() and (
             hasContentDescription("$heading, $latinName") or (hasText(heading) and hasText(latinName))
         )
 
-    fun rowCount(heading: String, latinName: String): Int =
-        rule.onAllNodes(rowMatcher(heading, latinName)).fetchSemanticsNodes().size
+    fun rowCount(
+        heading: String,
+        latinName: String,
+    ): Int = rule.onAllNodes(rowMatcher(heading, latinName)).fetchSemanticsNodes().size
 
-    fun waitForRow(heading: String, latinName: String) {
+    fun waitForRow(
+        heading: String,
+        latinName: String,
+    ) {
         rule.waitUntil(5_000L) { rowCount(heading, latinName) > 0 }
     }
 
-    fun waitForNoRow(heading: String, latinName: String) {
+    fun waitForNoRow(
+        heading: String,
+        latinName: String,
+    ) {
         rule.waitUntil(5_000L) { rowCount(heading, latinName) == 0 }
     }
 
-    fun rowTop(heading: String, latinName: String): Float =
-        rule.onAllNodes(rowMatcher(heading, latinName)).fetchSemanticsNodes().first().boundsInRoot.top
+    fun rowTop(
+        heading: String,
+        latinName: String,
+    ): Float =
+        rule
+            .onAllNodes(rowMatcher(heading, latinName))
+            .fetchSemanticsNodes()
+            .first()
+            .boundsInRoot.top
 
     fun assertRowsInOrder(vararg rows: Pair<String, String>) {
-        val tops = rows.map { (heading, latinName) ->
-            assertTrue("Missing row: $heading", rowCount(heading, latinName) > 0)
-            rowTop(heading, latinName)
-        }
+        val tops =
+            rows.map { (heading, latinName) ->
+                assertTrue("Missing row: $heading", rowCount(heading, latinName) > 0)
+                rowTop(heading, latinName)
+            }
         assertEquals("Rows are not in the expected order from the top", tops.sorted(), tops)
         assertEquals("A row repeats", tops.size, tops.toSet().size)
     }
 
-    fun tapRow(heading: String, latinName: String) {
+    fun tapRow(
+        heading: String,
+        latinName: String,
+    ) {
         rule.onAllNodes(rowMatcher(heading, latinName)).onFirst().performClick()
         rule.waitForIdle()
     }

@@ -36,25 +36,31 @@ import org.koin.dsl.module
 import platform.Foundation.NSData
 import kotlin.reflect.KClass
 
-private val signInSettings = MqttSettings(
-    clientId = "story1signin",
-    host = "localhost",
-    port = 1883,
-    tlsMode = TlsMode.NONE,
-)
+private val signInSettings =
+    MqttSettings(
+        clientId = "story1signin",
+        host = "localhost",
+        port = 1883,
+        tlsMode = TlsMode.NONE,
+    )
 
 /** Test values only; no real token. */
-private val SHARED_TEST_TOKENS = AuthTokens(
-    idToken = "shared-test-id-token",
-    accessToken = "shared-test-access-token",
-    refreshToken = "shared-test-refresh-token",
-)
+private val SHARED_TEST_TOKENS =
+    AuthTokens(
+        idToken = "shared-test-id-token",
+        accessToken = "shared-test-access-token",
+        refreshToken = "shared-test-refresh-token",
+    )
 
 /** A broker that refuses every connection; sign-in needs no MQTT. */
 private class NoBrokerTransport : MqttTransport {
     override var listener: MqttTransportListener? = null
 
-    override fun connect(host: String, port: Int, clientId: String) {
+    override fun connect(
+        host: String,
+        port: Int,
+        clientId: String,
+    ) {
         listener?.onDisconnected()
     }
 
@@ -64,7 +70,10 @@ private class NoBrokerTransport : MqttTransport {
 
     override fun unsubscribe(topicFilter: String) = Unit
 
-    override fun publish(topic: String, payload: NSData): Int = -1
+    override fun publish(
+        topic: String,
+        payload: NSData,
+    ): Int = -1
 }
 
 /** A Cognito whose sign-in is decided by [onSignIn]; it may suspend to hold the sign-in open. */
@@ -99,7 +108,10 @@ private class EmptyTokenStore : TokenStore {
 private class SignInSharedHarness {
     private val store = ViewModelStore()
 
-    fun <VM : ViewModel> keep(viewModelClass: KClass<VM>, create: () -> VM): VM =
+    fun <VM : ViewModel> keep(
+        viewModelClass: KClass<VM>,
+        create: () -> VM,
+    ): VM =
         ViewModelProvider.create(
             store,
             viewModelFactory { addInitializer(viewModelClass) { create() } },
@@ -126,7 +138,7 @@ private fun runWithSharedSignIn(
             module {
                 single<Authenticator> { ScriptedAuthenticator(onSignIn) }
                 single<TokenStore> { EmptyTokenStore() }
-            }
+            },
         )
         runTest(dispatcher) {
             val harness = SignInSharedHarness()
@@ -150,67 +162,55 @@ private fun runWithSharedSignIn(
  * Swift.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story1SignInSharedApiTest : FunSpec({
+class Story1SignInSharedApiTest :
+    FunSpec({
 
-    // AC27
-    // GIVEN initShared has started the graph and no session is stored
-    // WHEN Swift creates a sign-in ViewModel and signs in with Google, and the sign-in succeeds
-    // THEN it observes SignedOut, then SigningIn(GOOGLE), then SignedIn
-    test("testStory1_signInViewModelFromFactoryGoesFromSignedOutToSignedIn") {
-        val signInGate = CompletableDeferred<AuthTokens>()
-        runWithSharedSignIn(onSignIn = { signInGate.await() }) { harness ->
-            val target = harness.keep(SignInViewModel::class) { createSignInViewModel() }
+        test("testStory1_signInViewModelFromFactoryGoesFromSignedOutToSignedIn") {
+            val signInGate = CompletableDeferred<AuthTokens>()
+            runWithSharedSignIn(onSignIn = { signInGate.await() }) { harness ->
+                val target = harness.keep(SignInViewModel::class) { createSignInViewModel() }
 
-            target.state.test {
-                awaitItem() shouldBe SignInState.SignedOut
-                target.signIn(AuthProvider.GOOGLE)
-                awaitItem() shouldBe SignInState.SigningIn(AuthProvider.GOOGLE)
-                signInGate.complete(SHARED_TEST_TOKENS)
-                awaitItem() shouldBe SignInState.SignedIn
-                cancelAndIgnoreRemainingEvents()
+                target.state.test {
+                    awaitItem() shouldBe SignInState.SignedOut
+                    target.signIn(AuthProvider.GOOGLE)
+                    awaitItem() shouldBe SignInState.SigningIn(AuthProvider.GOOGLE)
+                    signInGate.complete(SHARED_TEST_TOKENS)
+                    awaitItem() shouldBe SignInState.SignedIn
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
 
-    // AC27
-    // GIVEN initShared has started the graph and the sign-in fails
-    // WHEN Swift signs in through a sign-in ViewModel from the factory
-    // THEN the failure arrives as Error(FAILED), and the flow does not throw
-    test("testStory1_failingSignInFromFactoryArrivesAsErrorState") {
-        runWithSharedSignIn(onSignIn = { throw IllegalStateException("token exchange failed") }) { harness ->
-            val target = harness.keep(SignInViewModel::class) { createSignInViewModel() }
+        test("testStory1_failingSignInFromFactoryArrivesAsErrorState") {
+            runWithSharedSignIn(onSignIn = { throw IllegalStateException("token exchange failed") }) { harness ->
+                val target = harness.keep(SignInViewModel::class) { createSignInViewModel() }
 
-            target.state.test {
-                awaitItem() shouldBe SignInState.SignedOut
-                target.signIn(AuthProvider.APPLE)
-                // The fake fails at once, so the state flow may conflate SigningIn away.
-                var state = awaitItem()
-                if (state == SignInState.SigningIn(AuthProvider.APPLE)) state = awaitItem()
-                state shouldBe SignInState.Error(SignInError.FAILED)
-                cancelAndIgnoreRemainingEvents()
-            }
-            target.state.value shouldBe SignInState.Error(SignInError.FAILED)
-        }
-    }
-
-    // AC27
-    // GIVEN initShared has started the graph and no session is stored
-    // WHEN Swift creates a session ViewModel, then signs in through a sign-in ViewModel
-    // THEN the session state goes from SignedOut to SignedIn
-    test("testStory1_sessionViewModelFromFactoryFollowsSignIn") {
-        runWithSharedSignIn(onSignIn = { SHARED_TEST_TOKENS }) { harness ->
-            val session = harness.keep(SessionViewModel::class) { createSessionViewModel() }
-            val signIn = harness.keep(SignInViewModel::class) { createSignInViewModel() }
-
-            session.state.test {
-                var state = awaitItem()
-                if (state == SessionState.Checking) state = awaitItem()
-                state shouldBe SessionState.SignedOut
-
-                signIn.signIn(AuthProvider.GOOGLE)
-                awaitItem() shouldBe SessionState.SignedIn
-                cancelAndIgnoreRemainingEvents()
+                target.state.test {
+                    awaitItem() shouldBe SignInState.SignedOut
+                    target.signIn(AuthProvider.APPLE)
+                    var state = awaitItem()
+                    if (state == SignInState.SigningIn(AuthProvider.APPLE)) state = awaitItem()
+                    state shouldBe SignInState.Error(SignInError.FAILED)
+                    cancelAndIgnoreRemainingEvents()
+                }
+                target.state.value shouldBe SignInState.Error(SignInError.FAILED)
             }
         }
-    }
-})
+
+        test("testStory1_sessionViewModelFromFactoryFollowsSignIn") {
+            runWithSharedSignIn(onSignIn = { SHARED_TEST_TOKENS }) { harness ->
+                val session = harness.keep(SessionViewModel::class) { createSessionViewModel() }
+                val signIn = harness.keep(SignInViewModel::class) { createSignInViewModel() }
+
+                session.state.test {
+                    var state = awaitItem()
+                    if (state == SessionState.Checking) state = awaitItem()
+                    state shouldBe SessionState.SignedOut
+
+                    signIn.signIn(AuthProvider.GOOGLE)
+                    awaitItem() shouldBe SessionState.SignedIn
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+    })

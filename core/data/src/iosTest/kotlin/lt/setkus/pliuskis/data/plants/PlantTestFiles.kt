@@ -21,10 +21,11 @@ import platform.posix.memcpy
 
 private val files = NSFileManager.defaultManager
 
-private fun isFile(path: String): Boolean = memScoped {
-    val directory = alloc<BooleanVar>()
-    files.fileExistsAtPath(path, directory.ptr) && !directory.value
-}
+private fun isFile(path: String): Boolean =
+    memScoped {
+        val directory = alloc<BooleanVar>()
+        files.fileExistsAtPath(path, directory.ptr) && !directory.value
+    }
 
 internal actual fun newPlantFolder(): String {
     val folder = NSTemporaryDirectory() + "plants-" + NSUUID().UUIDString
@@ -37,7 +38,12 @@ internal actual fun deletePlantFolder(folder: String) {
 }
 
 internal actual fun plantFiles(folder: String): List<String> =
-    files.subpathsAtPath(folder).orEmpty().filterIsInstance<String>().map { "$folder/$it" }.filter(::isFile)
+    files
+        .subpathsAtPath(folder)
+        .orEmpty()
+        .filterIsInstance<String>()
+        .map { "$folder/$it" }
+        .filter(::isFile)
 
 internal actual fun readPlantFile(path: String): ByteArray? =
     NSData.dataWithContentsOfFile(path)?.takeIf { isFile(path) }?.let { data ->

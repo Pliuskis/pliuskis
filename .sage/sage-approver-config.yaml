@@ -1,0 +1,6 @@
+instructions:
+  - "Read AGENTS.md, then the Jira issue the spec quotes (PLIUS-N, with the Atlassian tools). The issue is the source: a requirement the spec added or dropped is a change to request."
+  - "Contracts first: MQTT topics and payloads are shared with the firmware (rsetkus/pico-pliuskis), API routes and fields with rsetkus/pliuskis-backend. If a story changes one and Technical Notes do not say who changes the other side, request changes."
+  - "The spec must say what Android does and what iOS does. One Kotlin Multiplatform codebase feeds both, so a story that names only one of them needs a reason."
+  - "Check every acceptance criterion against docs/testing.md: can Kotest, Paparazzi, a Compose UI test or XCTest prove it? If not, it must be marked '(manual check)'."
+  - "Ask the User only about product choices: wording, look, what happens to existing users, cost. Decide technical points yourself from docs/. Use short, plain English."

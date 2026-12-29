@@ -16,35 +16,40 @@ import platform.Foundation.NSRecursiveLock
  * Any number of collectors share one path source: the first collector starts it, the last one stops it, and a
  * collector that arrives while it runs gets the latest value at once.
  */
-class IosNetworkConnectivity(private val pathSource: NetworkPathSource) : NetworkConnectivity {
-
+class IosNetworkConnectivity(
+    private val pathSource: NetworkPathSource,
+) : NetworkConnectivity {
     private val lock = NSRecursiveLock()
     private val collectors = mutableListOf<SendChannel<Boolean>>()
     private var latest: Boolean? = null
 
-    private val pathListener = NetworkPathListener { satisfied ->
+    private val pathListener =
+        NetworkPathListener { satisfied ->
+            lock.locked {
+                latest = satisfied
+                collectors.forEach { it.trySend(satisfied) }
+            }
+        }
+
+    override val isOnline: Flow<Boolean> =
+        callbackFlow {
+            register(channel)
+            awaitClose { unregister(channel) }
+        }.buffer(Channel.UNLIMITED).distinctUntilChanged()
+
+    private fun register(collector: SendChannel<Boolean>) =
         lock.locked {
-            latest = satisfied
-            collectors.forEach { it.trySend(satisfied) }
+            collectors += collector
+            latest?.let { collector.trySend(it) }
+            if (collectors.size == 1) pathSource.start(pathListener)
         }
-    }
 
-    override val isOnline: Flow<Boolean> = callbackFlow {
-        register(channel)
-        awaitClose { unregister(channel) }
-    }.buffer(Channel.UNLIMITED).distinctUntilChanged()
-
-    private fun register(collector: SendChannel<Boolean>) = lock.locked {
-        collectors += collector
-        latest?.let { collector.trySend(it) }
-        if (collectors.size == 1) pathSource.start(pathListener)
-    }
-
-    private fun unregister(collector: SendChannel<Boolean>) = lock.locked {
-        collectors -= collector
-        if (collectors.isEmpty()) {
-            pathSource.stop()
-            latest = null
+    private fun unregister(collector: SendChannel<Boolean>) =
+        lock.locked {
+            collectors -= collector
+            if (collectors.isEmpty()) {
+                pathSource.stop()
+                latest = null
+            }
         }
-    }
 }

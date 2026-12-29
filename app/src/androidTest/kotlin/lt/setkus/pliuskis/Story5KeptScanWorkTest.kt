@@ -30,7 +30,10 @@ private const val POLL_MILLIS = 50L
 
 private val PENDING_STATES = setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)
 
-private fun waitFor(description: String, condition: () -> Boolean) {
+private fun waitFor(
+    description: String,
+    condition: () -> Boolean,
+) {
     val deadline = System.currentTimeMillis() + WAIT_MILLIS
     while (!condition() && System.currentTimeMillis() < deadline) Thread.sleep(POLL_MILLIS)
     assertTrue("Timed out waiting for $description", condition())
@@ -38,7 +41,6 @@ private fun waitFor(description: String, condition: () -> Boolean) {
 
 @RunWith(AndroidJUnit4::class)
 class Story5KeptScanWorkTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 

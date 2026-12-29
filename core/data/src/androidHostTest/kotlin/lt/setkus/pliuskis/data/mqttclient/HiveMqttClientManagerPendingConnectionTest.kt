@@ -22,58 +22,62 @@ private const val POLL_MILLIS = 10L
  * A client that is connecting or reconnecting isn't connected yet. connect() must wait for that
  * attempt instead of reporting success straight away, and must not start a second connect.
  */
-class HiveMqttClientManagerPendingConnectionTest : FunSpec({
+class HiveMqttClientManagerPendingConnectionTest :
+    FunSpec({
 
-    fun clientWithStates(vararg states: MqttClientState): Pair<Mqtt3Client, Mqtt3BlockingClient> {
-        val blocking = mockk<Mqtt3BlockingClient>(relaxed = true)
-        val client = mockk<Mqtt3Client>(relaxed = true)
-        every { client.state } returnsMany states.toList()
-        every { client.toBlocking() } returns blocking
-        return client to blocking
-    }
-
-    fun manager(client: Mqtt3Client) = HiveMqttClientManager(
-        client,
-        pendingConnectionTimeoutMillis = SHORT_TIMEOUT_MILLIS,
-        pendingConnectionPollMillis = POLL_MILLIS
-    )
-
-    test("GIVEN a reconnect in progress that completes WHEN connecting THEN reports connected, no second connect") {
-        val (client, blocking) = clientWithStates(
-            MqttClientState.DISCONNECTED_RECONNECT,
-            MqttClientState.CONNECTING_RECONNECT,
-            MqttClientState.CONNECTED
-        )
-
-        manager(client).connect() shouldBe MqttConnectionState.CONNECTED
-        verify(exactly = 0) { blocking.connect() }
-    }
-
-    test("GIVEN a reconnect that never completes WHEN connecting THEN the connect use case emits a Left") {
-        val (client, blocking) = clientWithStates(MqttClientState.DISCONNECTED_RECONNECT)
-
-        ConnectUseCase(ConnectMqttSource(manager(client)))(Unit).test {
-            awaitItem().shouldBeInstanceOf<Either.Left<Throwable>>()
-            awaitComplete()
+        fun clientWithStates(vararg states: MqttClientState): Pair<Mqtt3Client, Mqtt3BlockingClient> {
+            val blocking = mockk<Mqtt3BlockingClient>(relaxed = true)
+            val client = mockk<Mqtt3Client>(relaxed = true)
+            every { client.state } returnsMany states.toList()
+            every { client.toBlocking() } returns blocking
+            return client to blocking
         }
-        verify(exactly = 0) { blocking.connect() }
-    }
 
-    test("GIVEN another caller starts connecting first WHEN connecting THEN waits for that attempt") {
-        val (client, blocking) = clientWithStates(
-            MqttClientState.DISCONNECTED,
-            MqttClientState.CONNECTING,
-            MqttClientState.CONNECTED
-        )
-        every { blocking.connect() } throws MqttClientStateException("MQTT client is already connecting.")
+        fun manager(client: Mqtt3Client) =
+            HiveMqttClientManager(
+                client,
+                pendingConnectionTimeoutMillis = SHORT_TIMEOUT_MILLIS,
+                pendingConnectionPollMillis = POLL_MILLIS,
+            )
 
-        manager(client).connect() shouldBe MqttConnectionState.CONNECTED
-    }
+        test("GIVEN a reconnect in progress that completes WHEN connecting THEN reports connected, no second connect") {
+            val (client, blocking) =
+                clientWithStates(
+                    MqttClientState.DISCONNECTED_RECONNECT,
+                    MqttClientState.CONNECTING_RECONNECT,
+                    MqttClientState.CONNECTED,
+                )
 
-    test("GIVEN that concurrent attempt fails WHEN connecting THEN reports failed") {
-        val (client, blocking) = clientWithStates(MqttClientState.DISCONNECTED, MqttClientState.CONNECTING)
-        every { blocking.connect() } throws MqttClientStateException("MQTT client is already connecting.")
+            manager(client).connect() shouldBe MqttConnectionState.CONNECTED
+            verify(exactly = 0) { blocking.connect() }
+        }
 
-        manager(client).connect() shouldBe MqttConnectionState.FAILED
-    }
-})
+        test("GIVEN a reconnect that never completes WHEN connecting THEN the connect use case emits a Left") {
+            val (client, blocking) = clientWithStates(MqttClientState.DISCONNECTED_RECONNECT)
+
+            ConnectUseCase(ConnectMqttSource(manager(client)))(Unit).test {
+                awaitItem().shouldBeInstanceOf<Either.Left<Throwable>>()
+                awaitComplete()
+            }
+            verify(exactly = 0) { blocking.connect() }
+        }
+
+        test("GIVEN another caller starts connecting first WHEN connecting THEN waits for that attempt") {
+            val (client, blocking) =
+                clientWithStates(
+                    MqttClientState.DISCONNECTED,
+                    MqttClientState.CONNECTING,
+                    MqttClientState.CONNECTED,
+                )
+            every { blocking.connect() } throws MqttClientStateException("MQTT client is already connecting.")
+
+            manager(client).connect() shouldBe MqttConnectionState.CONNECTED
+        }
+
+        test("GIVEN that concurrent attempt fails WHEN connecting THEN reports failed") {
+            val (client, blocking) = clientWithStates(MqttClientState.DISCONNECTED, MqttClientState.CONNECTING)
+            every { blocking.connect() } throws MqttClientStateException("MQTT client is already connecting.")
+
+            manager(client).connect() shouldBe MqttConnectionState.FAILED
+        }
+    })

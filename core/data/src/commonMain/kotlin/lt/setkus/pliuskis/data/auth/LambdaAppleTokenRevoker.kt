@@ -29,20 +29,23 @@ internal class LambdaAppleTokenRevoker(
     private val client: AppleRevokeClient,
     private val http: HttpClient,
 ) : AppleTokenRevoker {
-
-    override suspend fun revoke(authorizationCode: String, accessToken: String) {
+    override suspend fun revoke(
+        authorizationCode: String,
+        accessToken: String,
+    ) {
         check(settings.hasApi) { "The Apple revoke API is not configured for this build" }
-        val response = send {
-            http.post(settings.revokeUrl) {
-                bearerAuth(accessToken)
-                setBody(
-                    TextContent(
-                        json.encodeToString(RevokeRequest(authorizationCode, client.wireName)),
-                        ContentType.Application.Json,
+        val response =
+            send {
+                http.post(settings.revokeUrl) {
+                    bearerAuth(accessToken)
+                    setBody(
+                        TextContent(
+                            json.encodeToString(RevokeRequest(authorizationCode, client.wireName)),
+                            ContentType.Application.Json,
+                        ),
                     )
-                )
+                }
             }
-        }
         check(response.status.isSuccess()) { "The Apple revoke failed with HTTP ${response.status.value}" }
     }
 

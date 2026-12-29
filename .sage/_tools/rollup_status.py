@@ -13,7 +13,7 @@ Two output modes:
   --write     write the rollup to <output_dir>/<feature>/progress.md
 
 Status badges shown for stories:
-    [TODO] [CREATE_TESTS] [IN_DEV] [TESTING] [DONE] [BLOCKED]
+    [TODO] [CREATE_TESTS] [IN_DEV] [TESTING] [REVIEW] [DONE] [BLOCKED]
 
 Status badges shown for epics (derived from on-disk status + rollup):
     [TODO] [IN_PROGRESS  N/M] [DONE  N/M]

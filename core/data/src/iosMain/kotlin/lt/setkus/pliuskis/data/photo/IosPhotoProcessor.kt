@@ -55,7 +55,6 @@ private const val PERCENT = 100.0
 private const val UPRIGHT = 1
 
 class IosPhotoProcessor : PhotoProcessor {
-
     override fun process(source: ByteArray): ByteArray? {
         val data = CFBridgingRetain(source.toNSData()) as CFDataRef?
         val imageSource = CGImageSourceCreateWithData(data, null)
@@ -68,11 +67,12 @@ class IosPhotoProcessor : PhotoProcessor {
     private fun processSource(imageSource: CGImageSourceRef): ByteArray? {
         val target = uprightSize(imageSource)?.fittedToPixelLimit()
         val image = target?.let { uprightImage(imageSource, it) }
-        val jpeg = image?.let { upright ->
-            val encoded = encodeWithinByteCap { quality -> encodeJpeg(upright, quality) }
-            CGImageRelease(upright)
-            encoded
-        }
+        val jpeg =
+            image?.let { upright ->
+                val encoded = encodeWithinByteCap { quality -> encodeJpeg(upright, quality) }
+                CGImageRelease(upright)
+                encoded
+            }
         return jpeg
     }
 
@@ -85,14 +85,18 @@ class IosPhotoProcessor : PhotoProcessor {
         return stored?.takeIf { it.width > 0 && it.height > 0 }?.orientedBy(orientation)
     }
 
-    private fun uprightImage(imageSource: CGImageSourceRef, target: PixelSize): CGImageRef? {
-        val options = CFBridgingRetain(
-            mapOf(
-                key(kCGImageSourceCreateThumbnailFromImageAlways) to NSNumber(bool = true),
-                key(kCGImageSourceCreateThumbnailWithTransform) to NSNumber(bool = true),
-                key(kCGImageSourceThumbnailMaxPixelSize) to NSNumber(int = maxOf(target.width, target.height)),
-            ),
-        ) as CFDictionaryRef?
+    private fun uprightImage(
+        imageSource: CGImageSourceRef,
+        target: PixelSize,
+    ): CGImageRef? {
+        val options =
+            CFBridgingRetain(
+                mapOf(
+                    key(kCGImageSourceCreateThumbnailFromImageAlways) to NSNumber(bool = true),
+                    key(kCGImageSourceCreateThumbnailWithTransform) to NSNumber(bool = true),
+                    key(kCGImageSourceThumbnailMaxPixelSize) to NSNumber(int = maxOf(target.width, target.height)),
+                ),
+            ) as CFDictionaryRef?
         val thumbnail = CGImageSourceCreateThumbnailAtIndex(imageSource, 0u, options)
         CFRelease(options)
         val image = thumbnail?.let { drawnOntoWhite(it, target) }
@@ -100,17 +104,21 @@ class IosPhotoProcessor : PhotoProcessor {
         return image
     }
 
-    private fun drawnOntoWhite(image: CGImageRef, target: PixelSize): CGImageRef? {
+    private fun drawnOntoWhite(
+        image: CGImageRef,
+        target: PixelSize,
+    ): CGImageRef? {
         val colorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB)
-        val context = CGBitmapContextCreate(
-            null,
-            target.width.toULong(),
-            target.height.toULong(),
-            BITS_PER_COMPONENT.toULong(),
-            0u,
-            colorSpace,
-            CGImageAlphaInfo.kCGImageAlphaNoneSkipLast.value,
-        )
+        val context =
+            CGBitmapContextCreate(
+                null,
+                target.width.toULong(),
+                target.height.toULong(),
+                BITS_PER_COMPONENT.toULong(),
+                0u,
+                colorSpace,
+                CGImageAlphaInfo.kCGImageAlphaNoneSkipLast.value,
+            )
         val bounds = CGRectMake(0.0, 0.0, target.width.toDouble(), target.height.toDouble())
         CGContextSetRGBFillColor(context, 1.0, 1.0, 1.0, 1.0)
         CGContextFillRect(context, bounds)
@@ -122,20 +130,25 @@ class IosPhotoProcessor : PhotoProcessor {
         return drawn
     }
 
-    private fun encodeJpeg(image: CGImageRef, quality: Int): ByteArray? {
+    private fun encodeJpeg(
+        image: CGImageRef,
+        quality: Int,
+    ): ByteArray? {
         val data = NSMutableData()
         val cfData = CFBridgingRetain(data) as CFMutableDataRef?
         val cfType = CFBridgingRetain(JPEG_TYPE) as CFStringRef?
-        val properties = CFBridgingRetain(
-            mapOf(key(kCGImageDestinationLossyCompressionQuality) to NSNumber(double = quality / PERCENT)),
-        ) as CFDictionaryRef?
+        val properties =
+            CFBridgingRetain(
+                mapOf(key(kCGImageDestinationLossyCompressionQuality) to NSNumber(double = quality / PERCENT)),
+            ) as CFDictionaryRef?
         val destination = CGImageDestinationCreateWithData(cfData, cfType, 1u, null)
-        val finalized = destination?.let {
-            CGImageDestinationAddImage(it, image, properties)
-            val done = CGImageDestinationFinalize(it)
-            CFRelease(it)
-            done
-        } ?: false
+        val finalized =
+            destination?.let {
+                CGImageDestinationAddImage(it, image, properties)
+                val done = CGImageDestinationFinalize(it)
+                CFRelease(it)
+                done
+            } ?: false
         CFRelease(properties)
         CFRelease(cfType)
         CFRelease(cfData)
@@ -144,18 +157,20 @@ class IosPhotoProcessor : PhotoProcessor {
 
     private fun key(constant: CFStringRef?): String = CFBridgingRelease(CFRetain(constant)) as String
 
-    private fun intOf(value: Any?): Int? = when (value) {
-        is NSNumber -> value.intValue
-        is Number -> value.toInt()
-        else -> null
-    }
+    private fun intOf(value: Any?): Int? =
+        when (value) {
+            is NSNumber -> value.intValue
+            is Number -> value.toInt()
+            else -> null
+        }
 
     private fun ByteArray.toNSData(): NSData {
-        val data = if (isEmpty()) {
-            NSData()
-        } else {
-            usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
-        }
+        val data =
+            if (isEmpty()) {
+                NSData()
+            } else {
+                usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
+            }
         return data
     }
 

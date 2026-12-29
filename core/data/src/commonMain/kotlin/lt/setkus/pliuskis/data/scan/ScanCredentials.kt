@@ -18,24 +18,32 @@ internal class ScanCredentials(
     private val now: () -> Long,
     private val authenticator: Authenticator?,
 ) {
-    private class Snapshot(val idToken: String, val identityId: String, val credentials: AwsCredentials)
+    private class Snapshot(
+        val idToken: String,
+        val identityId: String,
+        val credentials: AwsCredentials,
+    )
 
     private val lock = Mutex()
     private var snapshot: Snapshot? = null
 
-    suspend fun current(): AwsCredentials = lock.withLock {
-        val idToken = signedInIdToken() ?: throw ScanSignInRequiredException()
-        val sameIdentity = snapshot?.takeIf { it.idToken == idToken }
-        val fresh = sameIdentity?.takeIf { it.credentials.validFor(CREDENTIALS_REFRESH_MARGIN_SECONDS) }
-        val next = fresh ?: fetchSignedIn(idToken, sameIdentity?.identityId)
-        snapshot = next
-        next.credentials
-    }
+    suspend fun current(): AwsCredentials =
+        lock.withLock {
+            val idToken = signedInIdToken() ?: throw ScanSignInRequiredException()
+            val sameIdentity = snapshot?.takeIf { it.idToken == idToken }
+            val fresh = sameIdentity?.takeIf { it.credentials.validFor(CREDENTIALS_REFRESH_MARGIN_SECONDS) }
+            val next = fresh ?: fetchSignedIn(idToken, sameIdentity?.identityId)
+            snapshot = next
+            next.credentials
+        }
 
     private suspend fun signedInIdToken(): String? =
         if (signedInAllowed) tokenStore.observe().first()?.idToken else null
 
-    private suspend fun fetchSignedIn(idToken: String, knownIdentityId: String?): Snapshot =
+    private suspend fun fetchSignedIn(
+        idToken: String,
+        knownIdentityId: String?,
+    ): Snapshot =
         try {
             signedIn(idToken, knownIdentityId)
         } catch (rejected: SessionRejectedException) {
@@ -47,7 +55,10 @@ internal class ScanCredentials(
             signedIn(refreshed.idToken, knownIdentityId = null)
         }
 
-    private suspend fun signedIn(idToken: String, knownIdentityId: String?): Snapshot {
+    private suspend fun signedIn(
+        idToken: String,
+        knownIdentityId: String?,
+    ): Snapshot {
         val identityId = knownIdentityId ?: identity.identityId(idToken)
         return Snapshot(idToken, identityId, identity.credentials(identityId, idToken))
     }

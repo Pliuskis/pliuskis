@@ -62,21 +62,26 @@ internal class ScanApiRepository(
     authenticator: Authenticator? = null,
     private val integrity: IntegrityProof? = null,
 ) : ScanRepository {
-    private val credentials = ScanCredentials(
-        identity = CognitoIdentityClient(settings.identityPoolId, settings.region, settings.userPoolId, http),
-        tokenStore = tokenStore,
-        signedInAllowed = settings.userPoolId.isNotBlank(),
-        now = now,
-        authenticator = authenticator,
-    )
+    private val credentials =
+        ScanCredentials(
+            identity = CognitoIdentityClient(settings.identityPoolId, settings.region, settings.userPoolId, http),
+            tokenStore = tokenStore,
+            signedInAllowed = settings.userPoolId.isNotBlank(),
+            now = now,
+            authenticator = authenticator,
+        )
 
-    override suspend fun identify(photos: List<ByteArray>, onPhotosSent: () -> Unit): ScanResult {
+    override suspend fun identify(
+        photos: List<ByteArray>,
+        onPhotosSent: () -> Unit,
+    ): ScanResult {
         check(settings.isComplete) { "The scan API is not configured" }
         val photosSent = OnceCallback(onPhotosSent)
-        val answer = reachingNetwork {
-            val response = post(photos, photosSent)
-            Answer(response.status.isSuccess(), response.status.value, response.bodyAsText())
-        }
+        val answer =
+            reachingNetwork {
+                val response = post(photos, photosSent)
+                Answer(response.status.isSuccess(), response.status.value, response.bodyAsText())
+            }
         photosSent()
         return try {
             answer.toScanResult()
@@ -91,15 +96,23 @@ internal class ScanApiRepository(
         if (proof != null) reachingNetwork { proof.prepare(integrityBackend) }
     }
 
-    private val integrityBackend = object : IntegrityBackend {
-        override suspend fun fetchChallenge(): String = this@ScanApiRepository.fetchChallenge()
+    private val integrityBackend =
+        object : IntegrityBackend {
+            override suspend fun fetchChallenge(): String = this@ScanApiRepository.fetchChallenge()
 
-        override suspend fun submitAttestation(keyId: String, challenge: String, attestation: String) {
-            this@ScanApiRepository.submitAttestation(keyId, challenge, attestation)
+            override suspend fun submitAttestation(
+                keyId: String,
+                challenge: String,
+                attestation: String,
+            ) {
+                this@ScanApiRepository.submitAttestation(keyId, challenge, attestation)
+            }
         }
-    }
 
-    private suspend fun post(photos: List<ByteArray>, photosSent: OnceCallback): HttpResponse {
+    private suspend fun post(
+        photos: List<ByteArray>,
+        photosSent: OnceCallback,
+    ): HttpResponse {
         val body = encodeBody(photos)
         val proof = integrity
         val send: suspend () -> HttpResponse = {
@@ -111,7 +124,10 @@ internal class ScanApiRepository(
         return if (proof == null) send() else proof.sequenced(send)
     }
 
-    private suspend fun integrityHeaders(proof: IntegrityProof, body: ByteArray): Map<String, String> {
+    private suspend fun integrityHeaders(
+        proof: IntegrityProof,
+        body: ByteArray,
+    ): Map<String, String> {
         proof.prepare(integrityBackend)
         var signed = sign(proof, body)
         if (signed.keyInvalid) {
@@ -127,7 +143,10 @@ internal class ScanApiRepository(
         return headers
     }
 
-    private suspend fun sign(proof: IntegrityProof, body: ByteArray): SignedChallenge {
+    private suspend fun sign(
+        proof: IntegrityProof,
+        body: ByteArray,
+    ): SignedChallenge {
         val challenge = fetchChallenge()
         return try {
             SignedChallenge(challenge, proof.tokenFor(requestHash(challenge, body)), keyInvalid = false)
@@ -142,7 +161,11 @@ internal class ScanApiRepository(
         val keyInvalid: Boolean,
     )
 
-    private suspend fun submitAttestation(keyId: String, challenge: String, attestation: String) {
+    private suspend fun submitAttestation(
+        keyId: String,
+        challenge: String,
+        attestation: String,
+    ) {
         val body = scanJson.encodeToString(AttestRequestJson(keyId, challenge, attestation)).encodeToByteArray()
         val response = signedPost(ATTEST_PATH, body, emptyMap()) {}
         val status = response.status.value
@@ -166,13 +189,14 @@ internal class ScanApiRepository(
     ): HttpResponse {
         val url = Url("${settings.apiUrl.trimEnd('/')}$path")
         val host = if (url.port == url.protocol.defaultPort) url.host else "${url.host}:${url.port}"
-        val headers = sigV4Headers(
-            request = SignableRequest(method = "POST", host = host, path = url.encodedPath, body = body),
-            credentials = credentials.current(),
-            region = settings.region,
-            service = EXECUTE_API_SERVICE,
-            signingTimeEpochSeconds = now(),
-        )
+        val headers =
+            sigV4Headers(
+                request = SignableRequest(method = "POST", host = host, path = url.encodedPath, body = body),
+                credentials = credentials.current(),
+                region = settings.region,
+                service = EXECUTE_API_SERVICE,
+                signingTimeEpochSeconds = now(),
+            )
         return http.post(url) {
             headers.forEach { (name, value) -> header(name, value) }
             extraHeaders.forEach { (name, value) -> header(name, value) }
@@ -190,27 +214,39 @@ internal class ScanApiRepository(
             throw ScanNetworkException(unreachable)
         }
 
-    private class Answer(val success: Boolean, val status: Int, val body: String) {
+    private class Answer(
+        val success: Boolean,
+        val status: Int,
+        val body: String,
+    ) {
         fun toScanResult(): ScanResult =
             if (success) scanJson.decodeFromString<ScanResponseJson>(body).toScanResult() else throw failure()
 
         private fun isNotGenuine(): Boolean =
-            runCatching { scanJson.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.content }
-                .getOrNull() == NOT_GENUINE_ERROR
+            runCatching {
+                scanJson
+                    .parseToJsonElement(body)
+                    .jsonObject["error"]
+                    ?.jsonPrimitive
+                    ?.content
+            }.getOrNull() == NOT_GENUINE_ERROR
 
-        fun failure(): Exception = when (status) {
-            HTTP_FORBIDDEN -> if (isNotGenuine()) AppNotGenuineException() else unknownStatus()
-            HTTP_PAYLOAD_TOO_LARGE -> PhotoTooLargeException()
-            HTTP_UNSUPPORTED_MEDIA_TYPE -> UnsupportedPhotoException()
-            HTTP_SERVICE_UNAVAILABLE -> IdentificationUnavailableException()
-            HTTP_BAD_REQUEST -> BadScanRequestException()
-            else -> unknownStatus()
-        }
+        fun failure(): Exception =
+            when (status) {
+                HTTP_FORBIDDEN -> if (isNotGenuine()) AppNotGenuineException() else unknownStatus()
+                HTTP_PAYLOAD_TOO_LARGE -> PhotoTooLargeException()
+                HTTP_UNSUPPORTED_MEDIA_TYPE -> UnsupportedPhotoException()
+                HTTP_SERVICE_UNAVAILABLE -> IdentificationUnavailableException()
+                HTTP_BAD_REQUEST -> BadScanRequestException()
+                else -> unknownStatus()
+            }
 
         private fun unknownStatus() = IllegalStateException("The scan API answered HTTP $status")
     }
 
-    private class OnceCallback(private val action: () -> Unit) : () -> Unit {
+    private class OnceCallback(
+        private val action: () -> Unit,
+    ) : () -> Unit {
         @Volatile
         private var done = false
 
@@ -224,8 +260,10 @@ internal class ScanApiRepository(
 }
 
 @OptIn(ExperimentalEncodingApi::class)
-private fun requestHash(challenge: String, body: ByteArray): String =
-    Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(sha256(challenge.encodeToByteArray() + body))
+private fun requestHash(
+    challenge: String,
+    body: ByteArray,
+): String = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(sha256(challenge.encodeToByteArray() + body))
 
 @OptIn(ExperimentalEncodingApi::class)
 private fun encodeBody(photos: List<ByteArray>): ByteArray =

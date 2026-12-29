@@ -18,7 +18,10 @@ private fun realMetrics(context: Context): DisplayMetrics {
     return metrics
 }
 
-private fun Context.withScreen(densityDpi: (DisplayMetrics) -> Int, fontScale: Float): Context {
+private fun Context.withScreen(
+    densityDpi: (DisplayMetrics) -> Int,
+    fontScale: Float,
+): Context {
     val metrics = realMetrics(this)
     val configuration = Configuration(resources.configuration)
     val dpi = densityDpi(metrics)

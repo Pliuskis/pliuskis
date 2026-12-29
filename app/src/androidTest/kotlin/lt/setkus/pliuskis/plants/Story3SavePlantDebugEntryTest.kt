@@ -40,7 +40,6 @@ private const val SAVE_FAILED = "Couldn't save your plant. Check that your phone
 
 @RunWith(AndroidJUnit4::class)
 class Story3SavePlantDebugEntryTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 
@@ -60,22 +59,28 @@ class Story3SavePlantDebugEntryTest {
             module {
                 single<Authenticator> { authenticator }
                 single<TokenStore> { store }
-            }
+            },
         )
     }
 
-    private fun storedFiles(): Map<String, List<Byte>> = folder.walkTopDown()
-        .filter { it.isFile }
-        .associate { it.relativeTo(folder).path to it.readBytes().toList() }
+    private fun storedFiles(): Map<String, List<Byte>> =
+        folder
+            .walkTopDown()
+            .filter { it.isFile }
+            .associate { it.relativeTo(folder).path to it.readBytes().toList() }
 
-    private fun appPlants(): List<Plant> = runBlocking {
-        withTimeout(TIMEOUT_MILLIS) {
-            GlobalContext.get().get<ObservePlantsUseCase>()(Unit).first().fold({ throw it }, { it })
+    private fun appPlants(): List<Plant> =
+        runBlocking {
+            withTimeout(TIMEOUT_MILLIS) {
+                GlobalContext
+                    .get()
+                    .get<ObservePlantsUseCase>()(Unit)
+                    .first()
+                    .fold({ throw it }, { it })
+            }
         }
-    }
 
-    private fun exists(tag: String) =
-        composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(tag: String) = composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
     private fun saveInScenario(scenario: String) {
         val intent = Intent(context, ScanDebugActivity::class.java).putExtra("scenario", scenario)
@@ -84,9 +89,11 @@ class Story3SavePlantDebugEntryTest {
         composeTestRule.waitUntil(TIMEOUT_MILLIS) {
             composeTestRule.onAllNodes(yes).fetchSemanticsNodes().isNotEmpty()
         }
-        val scrolls = composeTestRule.onAllNodes(yes and hasAnyAncestor(hasScrollAction()))
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+        val scrolls =
+            composeTestRule
+                .onAllNodes(yes and hasAnyAncestor(hasScrollAction()))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         val confirm = composeTestRule.onNode(yes)
         if (scrolls) confirm.performScrollTo()
         confirm.performClick()

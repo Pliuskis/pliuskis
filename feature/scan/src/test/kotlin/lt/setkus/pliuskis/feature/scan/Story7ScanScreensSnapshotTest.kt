@@ -10,7 +10,6 @@ import org.junit.Rule
 import org.junit.Test
 
 class Story7ScanScreensSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi()
 

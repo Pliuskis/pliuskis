@@ -17,7 +17,6 @@ private const val NO_PLANT_TITLE = "We couldn't find a plant in this photo"
 
 @RunWith(AndroidJUnit4::class)
 class Story3ScanScreensProgressTest {
-
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
 

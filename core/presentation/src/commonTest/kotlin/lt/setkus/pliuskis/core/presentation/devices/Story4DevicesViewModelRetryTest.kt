@@ -35,17 +35,17 @@ import lt.setkus.pliuskis.core.presentation.devices.DevicesListScreenState.Succe
 
 private const val RETRIES_IN_A_ROW = 3
 
-private fun basilInfoEvent() =
-    DeviceEvent.Info("a", """{"name":"Basil","deviceId":"a","type":"plant"}""")
+private fun basilInfoEvent() = DeviceEvent.Info("a", """{"name":"Basil","deviceId":"a","type":"plant"}""")
 
-private fun basilListItem() =
-    fromDomainModel(Device(DeviceDomainModel("Basil", "a", DeviceType.PLANT), online = false))
+private fun basilListItem() = fromDomainModel(Device(DeviceDomainModel("Basil", "a", DeviceType.PLANT), online = false))
 
 /**
  * Connect source whose first call fails; later calls run [onLaterConnect]. [calls] counts every
  * connect, so a test can tell how many connects actually happened.
  */
-private class FailOnceConnectable(private val onLaterConnect: suspend () -> String = { "CONNECTED" }) : Connectable {
+private class FailOnceConnectable(
+    private val onLaterConnect: suspend () -> String = { "CONNECTED" },
+) : Connectable {
     var calls = 0
         private set
 
@@ -57,7 +57,9 @@ private class FailOnceConnectable(private val onLaterConnect: suspend () -> Stri
     }
 }
 
-private class RetrySubscribable(private val events: Flow<DeviceEvent>) : DeviceSubscribable {
+private class RetrySubscribable(
+    private val events: Flow<DeviceEvent>,
+) : DeviceSubscribable {
     override fun subscribeDevices(): Flow<DeviceEvent> = events
 }
 
@@ -82,7 +84,9 @@ private class CountingConnectable : Connectable {
 }
 
 /** Creates ViewModels through a [ViewModelStore] so each test clears them before Main is reset. */
-private class RetryHarness(val dispatcher: TestDispatcher) {
+private class RetryHarness(
+    val dispatcher: TestDispatcher,
+) {
     private val store = ViewModelStore()
     private var created = 0
 
@@ -90,15 +94,16 @@ private class RetryHarness(val dispatcher: TestDispatcher) {
         connectable: Connectable,
         subscribable: DeviceSubscribable = RetrySubscribable(flowOf(basilInfoEvent())),
     ): DevicesViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                DevicesViewModel(
-                    connect = ConnectUseCase(connectable),
-                    observeDevices = ObserveDevicesUseCase(subscribable),
-                    mapper = ::fromDomainModel,
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    DevicesViewModel(
+                        connect = ConnectUseCase(connectable),
+                        observeDevices = ObserveDevicesUseCase(subscribable),
+                        mapper = ::fromDomainModel,
+                    )
+                }
             }
-        }
         created += 1
         return ViewModelProvider.create(store, factory)["retryViewModel$created", DevicesViewModel::class]
     }
@@ -129,105 +134,91 @@ private fun runRetryTest(block: suspend TestScope.(RetryHarness) -> Unit) {
  * Covers AC17 and AC19 at the ViewModel; AC18 (the tap) is an instrumented test.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Story4DevicesViewModelRetryTest : FunSpec({
+class Story4DevicesViewModelRetryTest :
+    FunSpec({
 
-    // AC17
-    // GIVEN DevicesViewModel is in Error because connect failed, and connect will succeed on the next call
-    // WHEN retry is triggered
-    // THEN the state should go Loading and then Success once the observe-devices use case emits devices
-    test("testStory4_retryAfterFailedConnectShowsLoadingThenDevices") {
-        runRetryTest { harness ->
-            val target = harness.devicesViewModel(FailOnceConnectable())
-
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                awaitItem().shouldBeInstanceOf<Error>()
-
-                target.retry()
-
-                awaitItem() shouldBe Loading
-                awaitItem() shouldBe Success(listOf(basilListItem()))
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-    }
-
-    // AC19
-    // GIVEN DevicesViewModel is in Error and connect is slow
-    // WHEN retry is triggered three times in a row before connect completes
-    // THEN connect should be invoked only once for those retries
-    test("testStory4_repeatedRetriesWhileConnectingConnectOnce") {
-        runRetryTest { harness ->
-            val connectGate = CompletableDeferred<Unit>()
-            try {
-                val connectable = FailOnceConnectable {
-                    connectGate.await()
-                    "CONNECTED"
-                }
-                val target = harness.devicesViewModel(connectable)
+        test("testStory4_retryAfterFailedConnectShowsLoadingThenDevices") {
+            runRetryTest { harness ->
+                val target = harness.devicesViewModel(FailOnceConnectable())
 
                 target.devices.test {
                     awaitItem() shouldBe Loading
                     awaitItem().shouldBeInstanceOf<Error>()
 
-                    repeat(RETRIES_IN_A_ROW) { target.retry() }
-                    testScheduler.runCurrent()
-                    connectGate.complete(Unit)
+                    target.retry()
 
-                    // Skip any repeated Loading; the retry must end in the device list.
-                    var state = awaitItem()
-                    while (state == Loading) state = awaitItem()
-                    state shouldBe Success(listOf(basilListItem()))
+                    awaitItem() shouldBe Loading
+                    awaitItem() shouldBe Success(listOf(basilListItem()))
                     cancelAndIgnoreRemainingEvents()
                 }
-
-                // One failed initial connect plus exactly one connect for the three retries.
-                connectable.calls shouldBe 2
-            } finally {
-                connectGate.complete(Unit)
             }
         }
-    }
 
-    // GIVEN discovery found no devices
-    // WHEN "Search again" triggers retry
-    // THEN the state goes Loading and then shows the devices the new attempt finds
-    test("searchAgainFromEmptyListRunsDiscoveryAgain") {
-        runRetryTest { harness ->
-            val target = harness.devicesViewModel(CountingConnectable(), EmptyFirstSubscribable())
+        test("testStory4_repeatedRetriesWhileConnectingConnectOnce") {
+            runRetryTest { harness ->
+                val connectGate = CompletableDeferred<Unit>()
+                try {
+                    val connectable =
+                        FailOnceConnectable {
+                            connectGate.await()
+                            "CONNECTED"
+                        }
+                    val target = harness.devicesViewModel(connectable)
 
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                awaitItem() shouldBe Success(emptyList())
+                    target.devices.test {
+                        awaitItem() shouldBe Loading
+                        awaitItem().shouldBeInstanceOf<Error>()
 
-                target.retry()
+                        repeat(RETRIES_IN_A_ROW) { target.retry() }
+                        testScheduler.runCurrent()
+                        connectGate.complete(Unit)
 
-                awaitItem() shouldBe Loading
-                awaitItem() shouldBe Success(listOf(basilListItem()))
-                cancelAndIgnoreRemainingEvents()
+                        var state = awaitItem()
+                        while (state == Loading) state = awaitItem()
+                        state shouldBe Success(listOf(basilListItem()))
+                        cancelAndIgnoreRemainingEvents()
+                    }
+
+                    connectable.calls shouldBe 2
+                } finally {
+                    connectGate.complete(Unit)
+                }
             }
         }
-    }
 
-    // GIVEN devices are shown
-    // WHEN retry is triggered
-    // THEN nothing reconnects
-    test("retryWhileDevicesAreShownIsIgnored") {
-        runRetryTest { harness ->
-            val connectable = CountingConnectable()
-            val target = harness.devicesViewModel(connectable)
+        test("searchAgainFromEmptyListRunsDiscoveryAgain") {
+            runRetryTest { harness ->
+                val target = harness.devicesViewModel(CountingConnectable(), EmptyFirstSubscribable())
 
-            target.devices.test {
-                awaitItem() shouldBe Loading
-                awaitItem() shouldBe Success(listOf(basilListItem()))
+                target.devices.test {
+                    awaitItem() shouldBe Loading
+                    awaitItem() shouldBe Success(emptyList())
 
-                target.retry()
-                testScheduler.runCurrent()
+                    target.retry()
 
-                expectNoEvents()
-                connectable.calls shouldBe 1
-                cancelAndIgnoreRemainingEvents()
+                    awaitItem() shouldBe Loading
+                    awaitItem() shouldBe Success(listOf(basilListItem()))
+                    cancelAndIgnoreRemainingEvents()
+                }
             }
         }
-    }
-})
+
+        test("retryWhileDevicesAreShownIsIgnored") {
+            runRetryTest { harness ->
+                val connectable = CountingConnectable()
+                val target = harness.devicesViewModel(connectable)
+
+                target.devices.test {
+                    awaitItem() shouldBe Loading
+                    awaitItem() shouldBe Success(listOf(basilListItem()))
+
+                    target.retry()
+                    testScheduler.runCurrent()
+
+                    expectNoEvents()
+                    connectable.calls shouldBe 1
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+    })

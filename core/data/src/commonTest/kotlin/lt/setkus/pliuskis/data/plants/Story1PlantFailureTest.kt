@@ -35,20 +35,21 @@ private suspend fun PlantRig.checkTheOtherPlantIsUnaffectedBy(damage: (String) -
     reopened.photoOf(plants[1])?.toList() shouldBe OTHER_PHOTO.toList()
 }
 
-class Story1PlantFailureTest : FunSpec({
-    test("testStory1_aFailedPhotoWriteStoresNothing") {
-        plantTest { checkAFailedSaveLeavesTheListAndNoPhoto(PlantFault.PHOTO_WRITE) }
-    }
+class Story1PlantFailureTest :
+    FunSpec({
+        test("testStory1_aFailedPhotoWriteStoresNothing") {
+            plantTest { checkAFailedSaveLeavesTheListAndNoPhoto(PlantFault.PHOTO_WRITE) }
+        }
 
-    test("testStory1_aFailedPlantWriteStoresNothingAndLeavesNoPhotoFile") {
-        plantTest { checkAFailedSaveLeavesTheListAndNoPhoto(PlantFault.PLANT_WRITE) }
-    }
+        test("testStory1_aFailedPlantWriteStoresNothingAndLeavesNoPhotoFile") {
+            plantTest { checkAFailedSaveLeavesTheListAndNoPhoto(PlantFault.PLANT_WRITE) }
+        }
 
-    test("testStory1_aPlantWithAMissingPhotoFileIsListedWithoutAPhoto") {
-        plantTest { checkTheOtherPlantIsUnaffectedBy(::removePlantFile) }
-    }
+        test("testStory1_aPlantWithAMissingPhotoFileIsListedWithoutAPhoto") {
+            plantTest { checkTheOtherPlantIsUnaffectedBy(::removePlantFile) }
+        }
 
-    test("testStory1_aPlantWithAnUnreadablePhotoFileIsListedWithoutAPhoto") {
-        plantTest { checkTheOtherPlantIsUnaffectedBy(::makePlantFileUnreadable) }
-    }
-})
+        test("testStory1_aPlantWithAnUnreadablePhotoFileIsListedWithoutAPhoto") {
+            plantTest { checkTheOtherPlantIsUnaffectedBy(::makePlantFileUnreadable) }
+        }
+    })

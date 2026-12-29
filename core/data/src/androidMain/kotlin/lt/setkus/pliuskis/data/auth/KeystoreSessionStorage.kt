@@ -27,18 +27,19 @@ private const val FILE_NAME = "session.bin"
  * SharedPreferences nor in a backup. The file holds the IV length, the IV and the ciphertext. If it can't be decrypted
  * (the key was lost, say after a restore to another phone), it is removed and the user signs in again.
  */
-internal class KeystoreSessionStorage(context: Context) : SecureSessionStorage {
-
+internal class KeystoreSessionStorage(
+    context: Context,
+) : SecureSessionStorage {
     private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
 
     override fun read(): String? =
         if (file.baseFile.exists()) {
-            Either.catch { decrypt(file.readFully()) }
+            Either
+                .catch { decrypt(file.readFully()) }
                 .onLeft {
                     Logger.withTag(TAG).w { "The stored session can't be decrypted; removing it" }
                     file.delete()
-                }
-                .getOrNull()
+                }.getOrNull()
         } else {
             null
         }
@@ -80,15 +81,18 @@ internal class KeystoreSessionStorage(context: Context) : SecureSessionStorage {
     }
 
     private fun newKey(): SecretKey =
-        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEY_STORE).apply {
-            init(
-                KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(KEY_SIZE_BITS)
-                    .build()
-            )
-        }.generateKey()
+        KeyGenerator
+            .getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEY_STORE)
+            .apply {
+                init(
+                    KeyGenParameterSpec
+                        .Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                        .setKeySize(KEY_SIZE_BITS)
+                        .build(),
+                )
+            }.generateKey()
 
     private companion object {
         const val TAG = "TokenStore"

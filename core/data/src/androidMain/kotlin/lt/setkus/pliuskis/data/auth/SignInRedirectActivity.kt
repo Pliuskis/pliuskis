@@ -8,7 +8,6 @@ import android.os.Bundle
  * scheme) and hands it to [SignInBrowserActivity], which closes the Custom Tab above it. It shows nothing.
  */
 class SignInRedirectActivity : Activity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         startActivity(SignInBrowserActivity.redirectIntent(this, intent))

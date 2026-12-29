@@ -26,23 +26,25 @@ internal fun FreshnessNote(
     formatter: CheckedAtFormatter,
     onRetry: () -> Unit,
 ) {
-    val noteRes = when (freshness) {
-        CardFreshness.OFFLINE -> R.string.care_card_note_offline
-        CardFreshness.NOT_CHECKED -> R.string.care_card_note_not_checked
-        CardFreshness.CHECKING, CardFreshness.CURRENT -> null
-    }
+    val noteRes =
+        when (freshness) {
+            CardFreshness.OFFLINE -> R.string.care_card_note_offline
+            CardFreshness.NOT_CHECKED -> R.string.care_card_note_not_checked
+            CardFreshness.CHECKING, CardFreshness.CURRENT -> null
+        }
     if (noteRes != null) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = stringResource(noteRes, formatter.format(checkedAtMillis)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(Spacing.md)
-                    .semantics { liveRegion = LiveRegionMode.Polite }
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(Spacing.md)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
             )
             if (freshness == CardFreshness.NOT_CHECKED) {
                 SecondaryAction(text = stringResource(R.string.scan_try_again), onClick = onRetry)

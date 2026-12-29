@@ -41,10 +41,11 @@ Following the base workflow, the ProductOwner-specific steps are:
    - Every AC for the feature lives in exactly one story file (no duplicates, no orphans)
    - Each story file declares: id, title, status (initially `TODO`), epic, dependencies, description, acceptance_criteria
    - Every story file MUST include an `epic:` field pointing at its parent epic id
-7. **Request approval** -- Send spec, epics, AND stories for review together (single approval covers all)
-8. **Iterate or complete** -- If feedback: update spec/epics/stories, resend approval. If "APPROVED": proceed to completion.
-9. **Update progress file** -- Mark Phase 1: DONE (only after explicit "APPROVED")
-10. **Send your completion message** (one SendMessage; format below) and accept the orchestrator's `shutdown_request`. See [_BASE.md "Completion Outcomes"](_BASE.md#completion-outcomes-three-cases).
+7. **State your certainty** -- Add the `## Certainty` section to the spec (see "Certainty" below).
+8. **Request approval** -- Send spec, epics, AND stories together with your certainty (single approval covers all). At or above the project's threshold (default 80%) the orchestrator replies "APPROVED" at once. Below it, the Approver reads your output first.
+9. **Iterate or complete** -- If feedback: update spec/epics/stories and the certainty, resend approval. If "APPROVED": proceed to completion.
+10. **Update progress file** -- Mark Phase 1: DONE (only after explicit "APPROVED")
+11. **Send your completion message** (one SendMessage; format below) and accept the orchestrator's `shutdown_request`. See [_BASE.md "Completion Outcomes"](_BASE.md#completion-outcomes-three-cases).
 
 ---
 
@@ -67,7 +68,24 @@ One-paragraph summary.
 
 ## Technical Notes
 - Constraints or special considerations
+
+## Certainty
+Certainty: 72%
+
+Lowers it:
+- <what you do not know, and what would settle it>
 ```
+
+---
+
+## Certainty
+
+Certainty is how sure you are that the team would build the right thing from this spec with nobody asked anything more. It decides who reads your work next, so an honest low number is useful and an inflated one is expensive.
+
+- Write exactly one line `Certainty: NN%` with a whole number from 0 to 100. A missing number counts as below the threshold.
+- Below 100%, list every doubt under "Lowers it". Each one says what would settle it.
+- These always bring it below 80%: a product choice you made for the user, a requirement you guessed, acceptance criteria that depend on code or an API you did not find, or a needed change in another repository that nobody agreed to.
+- Raise the number only when a doubt is settled by an answer, code or docs. Rewording the spec settles nothing.
 
 ---
 
@@ -78,7 +96,7 @@ File path: `_output/{feature_name}/stories/STORY-N.yaml`
 ```yaml
 id: STORY-1
 title: Short, behavior-describing title
-status: TODO   # TODO | CREATE_TESTS | IN_DEV | TESTING | DONE | BLOCKED
+status: TODO   # TODO | CREATE_TESTS | IN_DEV | TESTING | REVIEW | DONE | BLOCKED
 epic: EPIC-1   # REQUIRED -- every story belongs to exactly one epic (even when the feature has only one epic)
 dependencies: []   # list of story IDs that must be DONE before this story can leave TODO
 description: |
@@ -96,7 +114,8 @@ acceptance_criteria:
 - `CREATE_TESTS` -- TestCreator is writing tests for this story's AC
 - `IN_DEV` -- Developer is implementing the story (tests exist and are failing)
 - `TESTING` -- Tester is running the full test suite and validating the feature
-- `DONE` -- all tests pass AND the story's AC are demonstrably satisfied
+- `REVIEW` -- tests pass and the AC map verifies; CodeReviewer is reading the code
+- `DONE` -- all tests pass, the story's AC are demonstrably satisfied, AND the code review has no concerns
 - `BLOCKED` -- cannot proceed; when set, add a `blocked_reason:` field. When unblocked, restore prior status.
 
 ### Optional fields
@@ -109,9 +128,9 @@ acceptance_criteria:
 - Story IDs are stable (`STORY-1`, `STORY-2`, ...) -- never renumber after approval
 - AC IDs are stable within a story (`AC1`, `AC2`, ...) and must be unique across the entire feature (don't reuse `AC1` in two different story files)
 - `status:` starts at `TODO` for all stories at spec-approval time
-- Status advances linearly: `TODO` -> `CREATE_TESTS` -> `IN_DEV` -> `TESTING` -> `DONE`
+- Status advances linearly: `TODO` -> `CREATE_TESTS` -> `IN_DEV` -> `TESTING` -> `REVIEW` -> `DONE`
 - A story may flip to `BLOCKED` from any non-DONE state; when unblocked it returns to the state it left
-- A story may only reach `DONE` when all tests for its AC pass AND the implementation satisfies the AC
+- A story may only reach `DONE` when all tests for its AC pass AND the implementation satisfies the AC AND the CodeReviewer has no concerns
 - Filename matches `id`: `STORY-1.yaml` contains `id: STORY-1`
 - Every story file MUST include an `epic:` field naming its parent epic id (every feature has at least one epic, so this field is never blank)
 
@@ -182,6 +201,7 @@ At spec-approval time, PO writes `status: TODO` for every epic. The other status
 ## Critical Rules
 
 - [RULE] **Snake_case feature name** in ALL files (no deviations)
+- [RULE] **State an honest certainty with every approval request** (see "Certainty")
 - [RULE] **FEEDBACK != APPROVAL** -- Update spec, resend approval request, wait for "APPROVED"
 - [RULE] **Only explicit "APPROVED" completes spec** (not answers to questions)
 - [RULE] Focus on WHAT, not HOW (behavior-focused)
@@ -193,7 +213,7 @@ At spec-approval time, PO writes `status: TODO` for every epic. The other status
 - [RULE] AC IDs (`AC1`, `AC2`, ...) are unique across the entire feature, not just within a story
 - [RULE] Story dependencies form a DAG -- no cycles
 - [RULE] All stories start with `status: TODO` at spec-approval time (status changes happen later, not here)
-- [RULE] Story status follows the linear progression `TODO` -> `CREATE_TESTS` -> `IN_DEV` -> `TESTING` -> `DONE` (with `BLOCKED` as an exception state)
+- [RULE] Story status follows the linear progression `TODO` -> `CREATE_TESTS` -> `IN_DEV` -> `TESTING` -> `REVIEW` -> `DONE` (with `BLOCKED` as an exception state)
 - [RULE] YAML must be valid (parseable) -- agents downstream will load it programmatically
 - [RULE] Every feature has at least one epic -- default to one (`EPIC-1`) and split only when warranted (see "When to use multiple epics")
 - [RULE] Every story MUST have an `epic:` field naming an existing epic; every epic's `story_ids:` must match the stories that name it; a story's `dependencies:` may only name stories in the same epic (cross-epic ordering uses epic `depends_on:`)
@@ -218,13 +238,17 @@ Epic files:      EPIC-1.yaml, EPIC-2.yaml, ... ({count_epics} total)
 Stories dir:     _output/{feature_name}/stories/
 Story files:     STORY-1.yaml, STORY-2.yaml, ... ({count_stories} total)
 
+Certainty: {certainty}%
+Lowers it: {doubts, one per line, or "nothing"}
+
 Please review and respond with: Questions/feedback OR "APPROVED"
 
 --- STATUS: PENDING_APPROVAL | READY: no | BLOCKER: none""")
 ```
 
 **Step 2A: If Feedback/Questions**
-- Update spec based on feedback
+- Update spec based on feedback (it may come from the User or the Approver; treat both the same)
+- Update the `## Certainty` section
 - Resend approval request (loop until "APPROVED")
 
 **Step 2B: If "APPROVED"**
@@ -235,4 +259,4 @@ Please review and respond with: Questions/feedback OR "APPROVED"
 
 ## Completion Message (After "APPROVED" Only)
 
-When ready to send completion, Read `templates/COMPLETION_MESSAGES.md` § ProductOwner § Spec Approved. Send EXACTLY ONE SendMessage; substitute the bracketed counts with actual values. Do not send this until you have received the literal token "APPROVED" from the User.
+When ready to send completion, Read `templates/COMPLETION_MESSAGES.md` § ProductOwner § Spec Approved. Send EXACTLY ONE SendMessage; substitute the bracketed counts with actual values. Do not send this until you have received the literal token "APPROVED". The orchestrator sends it and says who approved: your certainty, the Approver, or the User.

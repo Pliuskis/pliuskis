@@ -7,8 +7,10 @@ import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
 import lt.setkus.pliuskis.core.plants.SavePlantUseCase
 import lt.setkus.pliuskis.core.scan.ScanClock
 
-internal class FaultyPlantFolder(private val delegate: PlantFolder, private val fault: PlantFault?) :
-    PlantFolder by delegate {
+internal class FaultyPlantFolder(
+    private val delegate: PlantFolder,
+    private val fault: PlantFault?,
+) : PlantFolder by delegate {
     val reads = mutableListOf<String>()
 
     override fun read(path: String): ByteArray? {
@@ -16,12 +18,16 @@ internal class FaultyPlantFolder(private val delegate: PlantFolder, private val 
         return delegate.read(path)
     }
 
-    override fun write(path: String, bytes: ByteArray) {
-        val failing = when (fault) {
-            PlantFault.PHOTO_WRITE -> path.endsWith(".jpg")
-            PlantFault.PLANT_WRITE -> path.endsWith(".json")
-            else -> false
-        }
+    override fun write(
+        path: String,
+        bytes: ByteArray,
+    ) {
+        val failing =
+            when (fault) {
+                PlantFault.PHOTO_WRITE -> path.endsWith(".jpg")
+                PlantFault.PLANT_WRITE -> path.endsWith(".json")
+                else -> false
+            }
         check(!failing) { "Write failed (test)" }
         delegate.write(path, bytes)
     }
@@ -37,14 +43,15 @@ internal fun plantStorage(
     repository: FilePlantRepository,
     session: TokenStore,
     clock: ScanClock,
-): PlantStorage = PlantStorage(
-    save = SavePlantUseCase(repository, session, clock),
-    observe = ObservePlantsUseCase(repository, session),
-    photo = ReadPlantPhotoUseCase(repository, session),
-    reads = reads,
-    session = session,
-    deleteAccount = { authenticator, apple, revoker ->
-        DeleteAccountUseCase(authenticator, session, apple, revoker, repository)
-    },
-    close = {},
-)
+): PlantStorage =
+    PlantStorage(
+        save = SavePlantUseCase(repository, session, clock),
+        observe = ObservePlantsUseCase(repository, session),
+        photo = ReadPlantPhotoUseCase(repository, session),
+        reads = reads,
+        session = session,
+        deleteAccount = { authenticator, apple, revoker ->
+            DeleteAccountUseCase(authenticator, session, apple, revoker, repository)
+        },
+        close = {},
+    )

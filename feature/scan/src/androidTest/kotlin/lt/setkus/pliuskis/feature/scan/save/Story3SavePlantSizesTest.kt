@@ -25,9 +25,10 @@ import org.junit.runner.RunWith
 
 private fun keyboardTop(): Int? {
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    automation.serviceInfo = automation.serviceInfo.apply {
-        flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
-    }
+    automation.serviceInfo =
+        automation.serviceInfo.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
     return automation.windows
         .firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
         ?.let { window -> Rect().also(window::getBoundsInScreen).takeIf { !it.isEmpty }?.top }
@@ -35,7 +36,6 @@ private fun keyboardTop(): Int? {
 
 @RunWith(AndroidJUnit4::class)
 class Story3SavePlantSizesTest {
-
     @get:Rule(order = 0)
     val keyboardSetting = Story3SavePlantKeyboardRule()
 
@@ -50,7 +50,10 @@ class Story3SavePlantSizesTest {
     @After
     fun tearDown() = harness.clear()
 
-    private fun assertWhollyAboveTheKeyboard(name: String, matcher: androidx.compose.ui.test.SemanticsMatcher) {
+    private fun assertWhollyAboveTheKeyboard(
+        name: String,
+        matcher: androidx.compose.ui.test.SemanticsMatcher,
+    ) {
         composeTestRule.onNode(matcher).performScrollTo()
         composeTestRule.waitForIdle()
         val node = composeTestRule.onNode(matcher).fetchSemanticsNode()
@@ -65,7 +68,11 @@ class Story3SavePlantSizesTest {
         harness.launch()
         harness.openCareCard()
         harness.openSheet()
-        val sheet = composeTestRule.onNodeWithTag(SHEET_TAG).fetchSemanticsNode().layoutInfo.density
+        val sheet =
+            composeTestRule
+                .onNodeWithTag(SHEET_TAG)
+                .fetchSemanticsNode()
+                .layoutInfo.density
         val screenWidth = composeTestRule.activity.resources.displayMetrics.widthPixels
         assertEquals(LARGE_TEXT_FONT_SCALE, sheet.fontScale, 0f)
         assertEquals(LARGE_TEXT_WIDTH_DP.toFloat(), screenWidth / sheet.density, 1f)
@@ -81,8 +88,10 @@ class Story3SavePlantSizesTest {
         ROOMS.forEach { assertWhollyAboveTheKeyboard(it, hasText(it) and isRoom) }
         assertWhollyAboveTheKeyboard("Save", hasTestTag(CONFIRM_TAG))
 
-        val texts = composeTestRule.onAllNodes(AnyText and inSheet, useUnmergedTree = true)
-            .fetchSemanticsNodes()
+        val texts =
+            composeTestRule
+                .onAllNodes(AnyText and inSheet, useUnmergedTree = true)
+                .fetchSemanticsNodes()
         assertTrue(texts.size >= ROOMS.size + 5)
         texts.forEach { node ->
             val layout = node.textLayout()

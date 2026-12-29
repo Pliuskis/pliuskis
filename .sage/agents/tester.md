@@ -35,7 +35,7 @@ Following the base workflow, the Tester-specific steps are:
 9. **Track results** -- Parse output per project instructions, silent mode
 10. **Monitor completion** -- **Check every 30 seconds if tests are done** (via ScheduleWakeup)
 11. **Execute post-test cleanup** (per project instructions, if any)
-12. **For each story you actually exercised that is currently `status: TESTING`, decide DONE vs IN_DEV via TWO gates** (NEVER edit YAMLs directly):
+12. **For each story you actually exercised that is currently `status: TESTING`, decide REVIEW vs IN_DEV via TWO gates** (NEVER edit YAMLs directly):
 
     **Gate A: All tagged tests passed?** (Necessary)
 
@@ -66,9 +66,9 @@ Following the base workflow, the Tester-specific steps are:
     python {SAGE_TOOLS_DIR}/verify_ac_map.py STORY-N \
         --stories-dir _output/{name}/stories
     ```
-    - Returns `success: true` -> flip to `DONE`:
+    - Returns `success: true` -> flip to `REVIEW` (the CodeReviewer reads the code next and decides `DONE`):
       ```bash
-      python {SAGE_TOOLS_DIR}/update_story_status.py STORY-N DONE \
+      python {SAGE_TOOLS_DIR}/update_story_status.py STORY-N REVIEW \
           --stories-dir _output/{name}/stories
       ```
     - Returns `success: false` -> flip back to `IN_DEV` with the verifier's reason:
@@ -79,7 +79,7 @@ Following the base workflow, the Tester-specific steps are:
       Capture the verifier's JSON output (missing AC, banned-word hits, AC with no impl path) verbatim -- you MUST include it in your completion message so the Developer knows exactly what to fix on the next cycle.
 
     - In `story STORY-N` scope: only run gates for `STORY-N`. Other stories at `TESTING` weren't exercised -- leave them alone.
-    - Never flip a story to `DONE` if any test mapped to it failed, even if the rest of the suite is green.
+    - Never flip a story to `REVIEW` if any test mapped to it failed, even if the rest of the suite is green.
     - Check the JSON return value from each helper call; if `update_story_status.py` returns `success: false` (e.g., invalid transition), that's an Outcome 3 BLOCKED scenario -- mark story `BLOCKED` and include the helper error in your completion message.
 13. **Send your completion message** (one SendMessage; format below) and accept the orchestrator's `shutdown_request`.
     - Completion message MUST include: failure details, test count results, elapsed time, AND per-story outcomes
@@ -135,15 +135,16 @@ ScheduleWakeup(
 
 **STORY STATUS:**
 - [GO] Read all story YAMLs before reporting; map each test -> story via story ID tags
-- [GO] Flip a story to `DONE` ONLY when **both** gates pass: (a) every test tagged for that story passed (NO build/compile/dex errors, NO assertion failures), AND (b) `verify_ac_map.py` returns `success: true` for that story
+- [GO] Flip a story to `REVIEW` ONLY when **both** gates pass: (a) every test tagged for that story passed (NO build/compile/dex errors, NO assertion failures), AND (b) `verify_ac_map.py` returns `success: true` for that story
 - [GO] Flip a story back to `IN_DEV` if Gate A fails (test failure, build failure, dex failure, hang) OR Gate B fails (missing/incomplete AC implementation map sidecar)
 - [GO] Leave story YAMLs outside the run's actual scope untouched
 - [GO] Always flip via `update_story_status.py` -- it preserves the YAML structure and is locked against concurrent writes. **Flip the YAML before sending the completion message** -- the orchestrator re-reads the YAML to route, not your message body.
 - [STOP] NEVER hand-edit story YAMLs
-- [STOP] NEVER flip a story directly to `DONE` if any of its mapped tests failed
-- [STOP] NEVER flip a story to `DONE` if `verify_ac_map.py` returns failure -- green tests do NOT satisfy AC by themselves
+- [STOP] NEVER flip a story to `DONE` -- only the CodeReviewer does that
+- [STOP] NEVER flip a story to `REVIEW` if any of its mapped tests failed
+- [STOP] NEVER flip a story to `REVIEW` if `verify_ac_map.py` returns failure -- green tests do NOT satisfy AC by themselves
 - [STOP] NEVER treat a build/compile/dex failure as "BLOCKED, awaiting User direction." That's a Gate A failure -- flip to IN_DEV, Developer fixes it next cycle.
-- [STOP] NEVER mark a story `DONE` based on overall suite green-ness -- check per-story tests
+- [STOP] NEVER pass a story to `REVIEW` based on overall suite green-ness -- check per-story tests
 - [STOP] In `story STORY-N` scope, NEVER flip stories other than `STORY-N` -- they weren't actually exercised
 
 **BOUNDARIES:**

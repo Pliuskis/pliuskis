@@ -30,44 +30,51 @@ private fun encoded(text: String): String =
 
 internal fun idTokenWithClaims(claims: String): String = "${encoded("""{"alg":"none"}""")}.${encoded(claims)}.sig"
 
-internal fun tokensFor(sub: String, extraClaims: String = ""): AuthTokens =
-    tokensOf(idTokenWithClaims("""{"sub":"$sub"$extraClaims}"""))
+internal fun tokensFor(
+    sub: String,
+    extraClaims: String = "",
+): AuthTokens = tokensOf(idTokenWithClaims("""{"sub":"$sub"$extraClaims}"""))
 
 internal fun appleTokensFor(sub: String): AuthTokens =
     tokensFor(sub, ""","identities":[{"providerName":"SignInWithApple"}]""")
 
-internal val MONSTERA_PLANT = NewPlant(
-    speciesId = "monstera-deliciosa",
-    commonName = "Monstera",
-    latinName = "Monstera deliciosa",
-    basicCareOnly = false,
-)
+internal val MONSTERA_PLANT =
+    NewPlant(
+        speciesId = "monstera-deliciosa",
+        commonName = "Monstera",
+        latinName = "Monstera deliciosa",
+        basicCareOnly = false,
+    )
 
-internal suspend fun PlantStorage.photoOf(plant: Plant): ByteArray? =
-    photo(plant.id).first().fold({ throw it }, { it })
+internal suspend fun PlantStorage.photoOf(plant: Plant): ByteArray? = photo(plant.id).first().fold({ throw it }, { it })
 
-internal suspend fun PlantStorage.comparable(plant: Plant): List<Any?> = listOf(
-    plant.id,
-    plant.speciesId,
-    plant.commonName,
-    plant.latinName,
-    plant.basicCareOnly,
-    plant.nickname,
-    plant.room,
-    photoOf(plant)?.toList(),
-    plant.createdAtMillis,
-    plant.updatedAtMillis,
-)
+internal suspend fun PlantStorage.comparable(plant: Plant): List<Any?> =
+    listOf(
+        plant.id,
+        plant.speciesId,
+        plant.commonName,
+        plant.latinName,
+        plant.basicCareOnly,
+        plant.nickname,
+        plant.room,
+        photoOf(plant)?.toList(),
+        plant.createdAtMillis,
+        plant.updatedAtMillis,
+    )
 
 internal suspend fun PlantStorage.saved(plant: NewPlant): Plant = save(plant).first().getOrNull().shouldNotBeNull()
 
 internal suspend fun PlantStorage.plants(): List<Plant> = observe(Unit).first().getOrNull().shouldNotBeNull()
 
-internal class PlantClock(var now: Long = SAVE_TIME) : ScanClock {
+internal class PlantClock(
+    var now: Long = SAVE_TIME,
+) : ScanClock {
     override fun nowMillis(): Long = now
 }
 
-internal class PlantRig(val folder: String) {
+internal class PlantRig(
+    val folder: String,
+) {
     val tokens = InMemoryTokenStore(tokensFor(ACCOUNT_A))
     val clock = PlantClock()
     private val opened = mutableListOf<PlantStorage>()
@@ -89,15 +96,16 @@ internal class PlantRig(val folder: String) {
 private fun ByteArray.containsBytes(part: ByteArray): Boolean =
     (0..size - part.size).any { start -> part.indices.all { this[start + it] == part[it] } }
 
-internal fun plantTest(block: suspend PlantRig.() -> Unit) = runTest {
-    val rig = PlantRig(newPlantFolder())
-    try {
-        rig.block()
-    } finally {
-        rig.close()
-        deletePlantFolder(rig.folder)
+internal fun plantTest(block: suspend PlantRig.() -> Unit) =
+    runTest {
+        val rig = PlantRig(newPlantFolder())
+        try {
+            rig.block()
+        } finally {
+            rig.close()
+            deletePlantFolder(rig.folder)
+        }
     }
-}
 
 internal open class PlantAuthenticator(
     private val onDelete: suspend () -> Unit = {},
@@ -112,10 +120,14 @@ internal open class PlantAuthenticator(
     override suspend fun deleteUser(accessToken: String) = onDelete()
 }
 
-internal class PlantApple(private val onCode: suspend () -> String = { "code" }) :
-    AppleAuthorization,
+internal class PlantApple(
+    private val onCode: suspend () -> String = { "code" },
+) : AppleAuthorization,
     AppleTokenRevoker {
     override suspend fun authorizationCode(): String = onCode()
 
-    override suspend fun revoke(authorizationCode: String, accessToken: String) = Unit
+    override suspend fun revoke(
+        authorizationCode: String,
+        accessToken: String,
+    ) = Unit
 }

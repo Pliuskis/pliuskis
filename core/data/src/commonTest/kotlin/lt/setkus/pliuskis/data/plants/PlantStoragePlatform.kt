@@ -30,7 +30,11 @@ internal expect fun openPlantStorage(
     fault: PlantFault?,
 ): PlantStorage
 
-internal expect suspend fun leaveInterruptedSavePhoto(folder: String, accountId: String, photo: ByteArray)
+internal expect suspend fun leaveInterruptedSavePhoto(
+    folder: String,
+    accountId: String,
+    photo: ByteArray,
+)
 
 internal expect fun writeVersion1Fixture(folder: String)
 

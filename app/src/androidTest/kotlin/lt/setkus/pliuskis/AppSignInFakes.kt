@@ -8,11 +8,12 @@ import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
 
 /** Test values only; no real token. */
-internal val APP_TEST_TOKENS = AuthTokens(
-    idToken = "app-test-id-token",
-    accessToken = "app-test-access-token",
-    refreshToken = "app-test-refresh-token",
-)
+internal val APP_TEST_TOKENS =
+    AuthTokens(
+        idToken = "app-test-id-token",
+        accessToken = "app-test-access-token",
+        refreshToken = "app-test-refresh-token",
+    )
 
 /**
  * A Cognito that answers at once: every sign-in and refresh succeeds with [APP_TEST_TOKENS]. It records the calls, so
@@ -38,7 +39,9 @@ internal class AppFakeAuthenticator : Authenticator {
 }
 
 /** The token store in memory, so a test chooses whether a session is stored at launch. */
-internal class AppInMemoryTokenStore(initial: AuthTokens?) : TokenStore {
+internal class AppInMemoryTokenStore(
+    initial: AuthTokens?,
+) : TokenStore {
     private val tokens = MutableStateFlow(initial)
 
     val stored: AuthTokens?

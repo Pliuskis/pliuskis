@@ -14,25 +14,33 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 internal class DebugPlants : PlantRepository {
     private val plants = MutableStateFlow<List<Plant>>(emptyList())
 
-    override suspend fun add(accountId: String, plant: NewPlant, savedAtMillis: Long): Plant {
-        val saved = Plant(
-            id = "debug-${plants.value.size + 1}",
-            speciesId = plant.speciesId,
-            commonName = plant.commonName,
-            latinName = plant.latinName,
-            basicCareOnly = plant.basicCareOnly,
-            nickname = plant.nickname,
-            room = plant.room,
-            createdAtMillis = savedAtMillis,
-            updatedAtMillis = savedAtMillis,
-        )
+    override suspend fun add(
+        accountId: String,
+        plant: NewPlant,
+        savedAtMillis: Long,
+    ): Plant {
+        val saved =
+            Plant(
+                id = "debug-${plants.value.size + 1}",
+                speciesId = plant.speciesId,
+                commonName = plant.commonName,
+                latinName = plant.latinName,
+                basicCareOnly = plant.basicCareOnly,
+                nickname = plant.nickname,
+                room = plant.room,
+                createdAtMillis = savedAtMillis,
+                updatedAtMillis = savedAtMillis,
+            )
         plants.update { listOf(saved) + it }
         return saved
     }
 
     override fun observe(accountId: String): Flow<List<Plant>> = plants
 
-    override suspend fun photo(accountId: String, plantId: String): ByteArray? = null
+    override suspend fun photo(
+        accountId: String,
+        plantId: String,
+    ): ByteArray? = null
 
     override suspend fun deleteAll(accountId: String) {
         plants.value = emptyList()
@@ -41,8 +49,11 @@ internal class DebugPlants : PlantRepository {
 
 @OptIn(ExperimentalEncodingApi::class)
 internal class DebugSession : TokenStore {
-    private val idToken = listOf("""{"alg":"none"}""", """{"sub":"debug-scan"}""")
-        .joinToString(".") { Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(it.encodeToByteArray()) }
+    private val idToken =
+        listOf("""{"alg":"none"}""", """{"sub":"debug-scan"}""")
+            .joinToString(
+                ".",
+            ) { Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(it.encodeToByteArray()) }
 
     private val tokens = MutableStateFlow<AuthTokens?>(AuthTokens("$idToken.debug", "debug", "debug"))
 

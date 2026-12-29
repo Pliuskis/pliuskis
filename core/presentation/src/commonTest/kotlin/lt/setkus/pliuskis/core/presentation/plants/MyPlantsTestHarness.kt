@@ -33,8 +33,9 @@ internal const val ACCOUNT_B = "account-b"
 @OptIn(ExperimentalEncodingApi::class)
 internal fun tokensOf(sub: String): AuthTokens {
     val encoder = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
-    val idToken = listOf("""{"alg":"none"}""", """{"sub":"$sub"}""")
-        .joinToString(".") { encoder.encode(it.encodeToByteArray()) } + ".sig"
+    val idToken =
+        listOf("""{"alg":"none"}""", """{"sub":"$sub"}""")
+            .joinToString(".") { encoder.encode(it.encodeToByteArray()) } + ".sig"
     return AuthTokens(idToken = idToken, accessToken = "test-access-token", refreshToken = "test-refresh-token")
 }
 
@@ -43,19 +44,22 @@ internal fun plant(
     commonName: String? = "Monstera",
     latinName: String = "Monstera deliciosa",
     nickname: String? = null,
-): Plant = Plant(
-    id = id,
-    speciesId = "species-$id",
-    commonName = commonName,
-    latinName = latinName,
-    basicCareOnly = false,
-    nickname = nickname,
-    room = null,
-    createdAtMillis = 1L,
-    updatedAtMillis = 1L,
-)
+): Plant =
+    Plant(
+        id = id,
+        speciesId = "species-$id",
+        commonName = commonName,
+        latinName = latinName,
+        basicCareOnly = false,
+        nickname = nickname,
+        room = null,
+        createdAtMillis = 1L,
+        updatedAtMillis = 1L,
+    )
 
-internal class SessionTokens(sub: String) : TokenStore {
+internal class SessionTokens(
+    sub: String,
+) : TokenStore {
     private val tokens = MutableStateFlow<AuthTokens?>(tokensOf(sub))
 
     override fun observe(): Flow<AuthTokens?> = tokens
@@ -75,7 +79,10 @@ internal class ScriptedPlants : PlantRepository {
     val photos = mutableMapOf<String, ByteArray>()
     var failingReads = false
 
-    fun put(account: String, vararg plants: Plant) {
+    fun put(
+        account: String,
+        vararg plants: Plant,
+    ) {
         of(account).value = plants.toList()
     }
 
@@ -87,26 +94,35 @@ internal class ScriptedPlants : PlantRepository {
         checkNotNull(gates[account]).complete(Unit)
     }
 
-    override fun observe(accountId: String): Flow<List<Plant>> = flow {
-        gates[accountId]?.await()
-        check(!failingReads) { "disk-read-exploded" }
-        of(accountId).collect { emit(it) }
-    }
+    override fun observe(accountId: String): Flow<List<Plant>> =
+        flow {
+            gates[accountId]?.await()
+            check(!failingReads) { "disk-read-exploded" }
+            of(accountId).collect { emit(it) }
+        }
 
-    override suspend fun photo(accountId: String, plantId: String): ByteArray? {
+    override suspend fun photo(
+        accountId: String,
+        plantId: String,
+    ): ByteArray? {
         check(!failingReads) { "disk-read-exploded" }
         return photos["$accountId/$plantId"]
     }
 
-    override suspend fun add(accountId: String, plant: NewPlant, savedAtMillis: Long): Plant =
-        error("My plants saves nothing")
+    override suspend fun add(
+        accountId: String,
+        plant: NewPlant,
+        savedAtMillis: Long,
+    ): Plant = error("My plants saves nothing")
 
     override suspend fun deleteAll(accountId: String) = error("My plants deletes nothing")
 
     private fun of(account: String) = accounts.getOrPut(account) { MutableStateFlow(emptyList()) }
 }
 
-internal class MyPlantsHarness(private val scope: TestScope) {
+internal class MyPlantsHarness(
+    private val scope: TestScope,
+) {
     val plants = ScriptedPlants()
     val session = SessionTokens(ACCOUNT_A)
     val states = mutableListOf<MyPlantsState>()
@@ -114,17 +130,18 @@ internal class MyPlantsHarness(private val scope: TestScope) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun open(): MyPlantsViewModel {
-        val viewModel = ViewModelProvider.create(
-            store,
-            viewModelFactory {
-                addInitializer(MyPlantsViewModel::class) {
-                    MyPlantsViewModel(
-                        ObservePlantsUseCase(plants, session),
-                        ReadPlantPhotoUseCase(plants, session),
-                    )
-                }
-            },
-        )[MyPlantsViewModel::class]
+        val viewModel =
+            ViewModelProvider.create(
+                store,
+                viewModelFactory {
+                    addInitializer(MyPlantsViewModel::class) {
+                        MyPlantsViewModel(
+                            ObservePlantsUseCase(plants, session),
+                            ReadPlantPhotoUseCase(plants, session),
+                        )
+                    }
+                },
+            )[MyPlantsViewModel::class]
         scope.backgroundScope.launch(UnconfinedTestDispatcher(scope.testScheduler)) { viewModel.state.toList(states) }
         settle()
         return viewModel
@@ -147,13 +164,14 @@ internal class MyPlantsHarness(private val scope: TestScope) {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun runMyPlantsTest(block: suspend (MyPlantsHarness) -> Unit) = runTest {
-    Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-    val harness = MyPlantsHarness(this)
-    try {
-        block(harness)
-    } finally {
-        harness.close()
-        Dispatchers.resetMain()
+internal fun runMyPlantsTest(block: suspend (MyPlantsHarness) -> Unit) =
+    runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val harness = MyPlantsHarness(this)
+        try {
+            block(harness)
+        } finally {
+            harness.close()
+            Dispatchers.resetMain()
+        }
     }
-}

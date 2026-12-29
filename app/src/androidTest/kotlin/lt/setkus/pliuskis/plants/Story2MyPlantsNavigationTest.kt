@@ -32,7 +32,6 @@ private const val EXPLAINER_TITLE = "Allow the camera to scan your plant"
 
 @RunWith(AndroidJUnit4::class)
 class Story2MyPlantsNavigationTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -50,8 +49,11 @@ class Story2MyPlantsNavigationTest {
     private fun items() = composeTestRule.onAllNodes(hasTestTag(ITEM_TAG))
 
     private fun itemTop(name: String): Pair<Float, Float> {
-        val position = composeTestRule.onNode(hasTestTag(ITEM_TAG) and hasText(name))
-            .fetchSemanticsNode().positionInRoot
+        val position =
+            composeTestRule
+                .onNode(hasTestTag(ITEM_TAG) and hasText(name))
+                .fetchSemanticsNode()
+                .positionInRoot
         return position.y to position.x
     }
 
@@ -61,25 +63,36 @@ class Story2MyPlantsNavigationTest {
         harness.savePlant("Newer", photo = jpegPhoto())
         harness.launch()
         harness.waitForText(MY_PLANTS)
-        val scanBottom = composeTestRule.onNodeWithText(SCAN).fetchSemanticsNode().boundsInRoot.bottom
-        val buttonTop = composeTestRule.onNodeWithText(MY_PLANTS).fetchSemanticsNode().positionInRoot.y
+        val scanBottom =
+            composeTestRule
+                .onNodeWithText(SCAN)
+                .fetchSemanticsNode()
+                .boundsInRoot.bottom
+        val buttonTop =
+            composeTestRule
+                .onNodeWithText(MY_PLANTS)
+                .fetchSemanticsNode()
+                .positionInRoot.y
         assertTrue("My plants ($buttonTop) is not below Scan a plant ($scanBottom)", buttonTop >= scanBottom)
 
         openMyPlants()
         harness.waitForText("2 plants")
 
-        composeTestRule.onNode(hasText(MY_PLANTS) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        composeTestRule
+            .onNode(hasText(MY_PLANTS) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             .assertIsDisplayed()
         items().assertCountEquals(2)
         val newer = itemTop("Newer")
         val older = itemTop("Older")
         assertTrue(
             "newest first: $newer, $older",
-            newer.first < older.first || (newer.first == older.first && newer.second < older.second)
+            newer.first < older.first || (newer.first == older.first && newer.second < older.second),
         )
         composeTestRule.waitUntil(TIMEOUT_MILLIS) {
-            composeTestRule.onAllNodes(hasTestTag(PHOTO_TAG), useUnmergedTree = true)
-                .fetchSemanticsNodes().size == 1
+            composeTestRule
+                .onAllNodes(hasTestTag(PHOTO_TAG), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .size == 1
         }
         assertEquals(listOf(WELCOME_ROUTE, MY_PLANTS_ROUTE), harness.routes())
     }

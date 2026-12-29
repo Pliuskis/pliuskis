@@ -22,7 +22,9 @@ import org.koin.dsl.module
 
 internal const val READY_WAIT_MILLIS = 10_000L
 
-internal class AppReadyScanHarness(private val rule: ComposeTestRule) {
+internal class AppReadyScanHarness(
+    private val rule: ComposeTestRule,
+) {
     val repository = AppFakeScanRepository()
     val keptScans = AppInMemoryKeptScans()
 
@@ -40,7 +42,7 @@ internal class AppReadyScanHarness(private val rule: ComposeTestRule) {
                     single<CameraCapture> { camera }
                 },
                 appScanFakesModule(repository, AppFakeScanConnectivity(online = true), keptScans),
-            )
+            ),
         )
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.uiAutomation.grantRuntimePermission(
@@ -49,20 +51,22 @@ internal class AppReadyScanHarness(private val rule: ComposeTestRule) {
         )
     }
 
-    fun keepReady(result: ScanResult): KeptScan = runBlocking {
-        val scan = keptScans.add(listOf(appSolidJpeg(android.graphics.Color.RED)), 0L)
-        keptScans.markReady(scan.id, KeptScanOutcome.Answer(result))
-        scan
-    }
+    fun keepReady(result: ScanResult): KeptScan =
+        runBlocking {
+            val scan = keptScans.add(listOf(appSolidJpeg(android.graphics.Color.RED)), 0L)
+            keptScans.markReady(scan.id, KeptScanOutcome.Answer(result))
+            scan
+        }
 
     fun storedScans(): List<KeptScan> = runBlocking { keptScans.all() }
 
     fun launch(intent: android.content.Intent? = null) {
         scenario?.close()
-        val target = intent ?: android.content.Intent(
-            InstrumentationRegistry.getInstrumentation().targetContext,
-            MainActivity::class.java,
-        )
+        val target =
+            intent ?: android.content.Intent(
+                InstrumentationRegistry.getInstrumentation().targetContext,
+                MainActivity::class.java,
+            )
         scenario = ActivityScenario.launch(target)
     }
 

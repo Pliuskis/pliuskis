@@ -10,5 +10,8 @@ interface AuthorizationBrowser {
      * Opens [url] and returns the URL the managed login redirected to, which starts with [redirectUri]. Throws
      * [lt.setkus.pliuskis.core.auth.SignInCancelledException] when the user closes the browser or the Apple sheet.
      */
-    suspend fun authorize(url: String, redirectUri: String): String
+    suspend fun authorize(
+        url: String,
+        redirectUri: String,
+    ): String
 }

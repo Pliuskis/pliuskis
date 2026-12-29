@@ -9,6 +9,9 @@ packages:
   CocoaMQTT:
     url: https://github.com/emqx/CocoaMQTT
     exactVersion: 2.4.2
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 11.15.0
 configs:
   Debug: debug
   Release: release
@@ -38,6 +41,10 @@ targets:
         product: CocoaMQTT
       - package: CocoaMQTT
         product: CocoaMQTTWebSocket
+      - package: Firebase
+        product: FirebaseAnalyticsWithoutAdIdSupport
+      - package: Firebase
+        product: FirebaseCore
     entitlements:
       path: iosApp/iosApp.entitlements
       properties:
@@ -61,6 +68,14 @@ targets:
         AmazonIotEndpoint: $(AMAZON_IOT_ENDPOINT)
         AppleRevokeApiUrl: $(APPLE_REVOKE_API_URL)
         ScanApiUrl: $(SCAN_API_URL)
+        FirebaseApiKey: $(FIREBASE_API_KEY)
+        FirebaseAppId: $(FIREBASE_APP_ID)
+        FirebaseProjectId: $(FIREBASE_PROJECT_ID)
+        FIREBASE_ANALYTICS_COLLECTION_ENABLED: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_ANALYTICS_STORAGE: false
         NSLocalNetworkUsageDescription: Pliuskis connects to the MQTT broker on your local network to find your plant devices, show their status and water them.
         NSCameraUsageDescription: Pliuškis uses the camera only while you scan a plant, to find out what it is.
         ITSAppUsesNonExemptEncryption: false

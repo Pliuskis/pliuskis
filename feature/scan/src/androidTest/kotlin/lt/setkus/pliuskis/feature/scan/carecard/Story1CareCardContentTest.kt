@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Story1CareCardContentTest {
-
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -34,12 +33,19 @@ class Story1CareCardContentTest {
     private val generalGuidance = "General guidance"
     private val noDescription = "We don't have a description of this plant yet."
     private val noEase = "We can't say yet how easy this plant is."
-    private val generalNoticeBody = "We don't have sourced advice for this plant yet. " +
-        "These tips are for houseplants in general, so check your plant more often at first."
-    private val genusNoticeBody = "We don't have advice for this exact plant yet. " +
-        "This is advice for its genus, so check your plant more often at first."
+    private val generalNoticeBody =
+        "We don't have sourced advice for this plant yet. " +
+            "These tips are for houseplants in general, so check your plant more often at first."
+    private val genusNoticeBody =
+        "We don't have advice for this exact plant yet. " +
+            "This is advice for its genus, so check your plant more often at first."
 
-    private fun safetyLines(cats: SafetyLevel, dogs: SafetyLevel, children: SafetyLevel, scope: SafetyScope) {
+    private fun safetyLines(
+        cats: SafetyLevel,
+        dogs: SafetyLevel,
+        children: SafetyLevel,
+        scope: SafetyScope,
+    ) {
         composeTestRule.showCareCard(Story1CareCardFixtures.monstera.withSafety(cats, dogs, children, scope))
     }
 
@@ -53,25 +59,26 @@ class Story1CareCardContentTest {
 
         assertEquals(
             listOf("What it is", "A climbing plant with split leaves."),
-            composeTestRule.tile("What it is").texts()
+            composeTestRule.tile("What it is").texts(),
         )
         assertEquals(
             listOf("Where to put it", "Bright light, no midday sun."),
-            composeTestRule.tile("Where to put it").texts()
+            composeTestRule.tile("Where to put it").texts(),
         )
         assertEquals(
             listOf("How easy it is", "Easy", "Forgives a missed watering."),
-            composeTestRule.tile("How easy it is").texts()
+            composeTestRule.tile("How easy it is").texts(),
         )
-        val tops = listOf(
-            composeTestRule.heading("Monstera").bounds().top,
-            composeTestRule.firstText("Monstera deliciosa").bounds().top,
-            composeTestRule.tile("Pets and children").bounds().top,
-            composeTestRule.tile("What it is").bounds().top,
-            composeTestRule.tile("Water").bounds().top,
-            composeTestRule.tile("Where to put it").bounds().top,
-            composeTestRule.tile("How easy it is").bounds().top,
-        )
+        val tops =
+            listOf(
+                composeTestRule.heading("Monstera").bounds().top,
+                composeTestRule.firstText("Monstera deliciosa").bounds().top,
+                composeTestRule.tile("Pets and children").bounds().top,
+                composeTestRule.tile("What it is").bounds().top,
+                composeTestRule.tile("Water").bounds().top,
+                composeTestRule.tile("Where to put it").bounds().top,
+                composeTestRule.tile("How easy it is").bounds().top,
+            )
         assertEquals(tops.sorted(), tops)
         assertEquals(tops.size, tops.toSet().size)
     }
@@ -139,7 +146,7 @@ class Story1CareCardContentTest {
         assertSafetyTile(
             "Toxic to cats and dogs",
             reach,
-            "Unknown for children, treat as toxic. $genusSentence"
+            "Unknown for children, treat as toxic. $genusSentence",
         )
     }
 
@@ -150,7 +157,7 @@ class Story1CareCardContentTest {
         assertSafetyTile(
             "Safe for cats and dogs",
             "Not known for children, keep it out of their reach.",
-            genusSentence
+            genusSentence,
         )
     }
 
@@ -166,7 +173,7 @@ class Story1CareCardContentTest {
         assertSafetyTile(
             "Unknown, treat as toxic",
             "Not known for dogs and children. $reach",
-            "Safe for cats. $genusSentence"
+            "Safe for cats. $genusSentence",
         )
     }
 
@@ -195,13 +202,16 @@ class Story1CareCardContentTest {
                 "To check, feel the soil 3 cm down.",
                 "About every 7 to 10 days in summer, every 14 to 21 days in winter.",
             ),
-            composeTestRule.tile("Water").texts()
+            composeTestRule.tile("Water").texts(),
         )
     }
 
-    private fun showWater(depth: Int?, days: WaterDays?) {
+    private fun showWater(
+        depth: Int?,
+        days: WaterDays?,
+    ) {
         composeTestRule.showCareCard(
-            Story1CareCardFixtures.monstera.withWater(WaterAdvice("Water when dry.", depth, days))
+            Story1CareCardFixtures.monstera.withWater(WaterAdvice("Water when dry.", depth, days)),
         )
     }
 
@@ -213,9 +223,9 @@ class Story1CareCardContentTest {
             listOf(
                 "Water",
                 "Water when dry.",
-                "About every 7 to 10 days in summer, every 14 to 21 days in winter."
+                "About every 7 to 10 days in summer, every 14 to 21 days in winter.",
             ),
-            composeTestRule.tile("Water").texts()
+            composeTestRule.tile("Water").texts(),
         )
     }
 
@@ -225,7 +235,7 @@ class Story1CareCardContentTest {
 
         assertEquals(
             listOf("Water", "Water when dry.", "To check, feel the soil 3 cm down."),
-            composeTestRule.tile("Water").texts()
+            composeTestRule.tile("Water").texts(),
         )
     }
 
@@ -242,7 +252,7 @@ class Story1CareCardContentTest {
 
         assertEquals(
             listOf("Water", "Water when dry.", "About every 7 to 10 days, all year."),
-            composeTestRule.tile("Water").texts()
+            composeTestRule.tile("Water").texts(),
         )
     }
 
@@ -252,7 +262,7 @@ class Story1CareCardContentTest {
 
         assertEquals(
             listOf("Water", "Water when dry.", "About every 7 days in summer, every 14 days in winter."),
-            composeTestRule.tile("Water").texts()
+            composeTestRule.tile("Water").texts(),
         )
     }
 
@@ -282,12 +292,15 @@ class Story1CareCardContentTest {
         assertNoAboutEveryLine(WaterDays(DayRange(7, 10), DayRange(21, 14)))
     }
 
-    private fun assertEase(level: EaseLevel, word: String) {
+    private fun assertEase(
+        level: EaseLevel,
+        word: String,
+    ) {
         composeTestRule.showCareCard(Story1CareCardFixtures.monstera.withEase(level))
 
         assertEquals(
             listOf("How easy it is", word, "Forgives a missed watering."),
-            composeTestRule.tile("How easy it is").texts()
+            composeTestRule.tile("How easy it is").texts(),
         )
     }
 
@@ -351,7 +364,7 @@ class Story1CareCardContentTest {
 
         assertEquals(
             listOf("Advice for Goeppertia plants", genusNoticeBody),
-            composeTestRule.tile(genusNoticeBody).texts()
+            composeTestRule.tile(genusNoticeBody).texts(),
         )
         val safetyTop = composeTestRule.tile("Pets and children").bounds().top
         val noticeTop = composeTestRule.tile(genusNoticeBody).bounds().top
@@ -366,7 +379,7 @@ class Story1CareCardContentTest {
 
         assertEquals(
             listOf("Advice for this plant's genus", genusNoticeBody),
-            composeTestRule.tile(genusNoticeBody).texts()
+            composeTestRule.tile(genusNoticeBody).texts(),
         )
     }
 

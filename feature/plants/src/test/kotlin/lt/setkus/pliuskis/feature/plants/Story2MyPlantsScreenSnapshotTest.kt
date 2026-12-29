@@ -40,7 +40,10 @@ private fun stripedPhoto(): ByteArray {
 private fun decoded(bytes: ByteArray): Bitmap? = runBlocking { decodePlantPhoto(bytes, 450, 300) }
 
 @Composable
-private fun Themed(darkTheme: Boolean = false, content: @Composable () -> Unit) {
+private fun Themed(
+    darkTheme: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     PliuskisTheme(darkTheme = darkTheme) { PliuskisBackground { content() } }
 }
 
@@ -57,7 +60,6 @@ private fun Screen(state: MyPlantsState) {
 }
 
 class Story2MyPlantsScreenSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
 
@@ -97,7 +99,6 @@ class Story2MyPlantsScreenSnapshotTest {
 }
 
 class Story2MyPlantsLargeFontSnapshotTest {
-
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = 2f))
 

@@ -20,7 +20,11 @@ internal actual fun openPlantStorage(
     return plantStorage(files.reads, FilePlantRepository(files, Dispatchers.IO), session, clock)
 }
 
-internal actual suspend fun leaveInterruptedSavePhoto(folder: String, accountId: String, photo: ByteArray) {
+internal actual suspend fun leaveInterruptedSavePhoto(
+    folder: String,
+    accountId: String,
+    photo: ByteArray,
+) {
     FoundationPlantFolder("$folder/plants").write(plantPhotoPath(accountId, "interrupted-save"), photo)
 }
 

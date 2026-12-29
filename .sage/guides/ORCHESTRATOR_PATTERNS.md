@@ -102,10 +102,12 @@ WHILE cycle_count <= max_cycles:
       Re-read story YAML: check new status
 
   [3] Decide:
-      IF status == DONE:
-        SUCCESS, break
-      ELSE IF status == IN_DEV AND cycle_count < max_cycles:
-        Extract failure details from Tester's completion message
+      IF status == REVIEW:
+        Spawn / route CodeReviewer, wait, re-read story YAML
+        IF status == DONE: SUCCESS, break
+        ELSE: its comments are the failure details below
+      IF status == IN_DEV AND cycle_count < max_cycles:
+        Extract failure details from the Tester's or CodeReviewer's completion message
         cycle_count += 1
         LOOP
       ELSE IF cycle_count == max_cycles AND status == IN_DEV:

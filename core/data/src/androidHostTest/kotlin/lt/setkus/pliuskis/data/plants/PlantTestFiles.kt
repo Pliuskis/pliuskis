@@ -12,7 +12,11 @@ internal actual fun deletePlantFolder(folder: String) {
 }
 
 internal actual fun plantFiles(folder: String): List<String> =
-    File(folder).walkTopDown().filter { it.isFile }.map { it.absolutePath }.toList()
+    File(folder)
+        .walkTopDown()
+        .filter { it.isFile }
+        .map { it.absolutePath }
+        .toList()
 
 internal actual fun readPlantFile(path: String): ByteArray? = runCatching { File(path).readBytes() }.getOrNull()
 

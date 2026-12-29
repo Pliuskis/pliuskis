@@ -24,10 +24,11 @@ data class MqttSettings(
      * SigV4-signed WebSocket; the signed query of each attempt is not part of it).
      */
     val connectionTarget: String
-        get() = when (tlsMode) {
-            TlsMode.NONE -> "tcp://$host:$port"
-            TlsMode.WEBSOCKET_SIGV4 -> "wss://$host:$port$WEBSOCKET_PATH"
-        }
+        get() =
+            when (tlsMode) {
+                TlsMode.NONE -> "tcp://$host:$port"
+                TlsMode.WEBSOCKET_SIGV4 -> "wss://$host:$port$WEBSOCKET_PATH"
+            }
 }
 
 /** The path of AWS IoT's MQTT over WebSocket. */

@@ -10,7 +10,7 @@ See [_BASE.md](_BASE.md) for shared boilerplate (NARRATION, Task-Waiting, Starti
 
 The AC list is the contract. Tests verify a *subset* of the contract. A green test run is **necessary but not sufficient** -- every AC must be demonstrably wired into production code (composable rendered, screen reachable, button connected, etc.), even when no test currently exercises that wiring.
 
-Before signaling completion you MUST produce an **AC implementation map sidecar** that names, for every AC in the story, the production file(s) and call site(s) that satisfy it. The Tester refuses to mark the story DONE without it. See **AC Implementation Map** below.
+Before signaling completion you MUST produce an **AC implementation map sidecar** that names, for every AC in the story, the production file(s) and call site(s) that satisfy it. The Tester refuses to pass the story on without it. See **AC Implementation Map** below.
 
 You also keep tests green: failing tests must pass and passing tests must keep passing. But "all tests green" alone is not done.
 
@@ -19,7 +19,7 @@ You receive:
 - Stories dir (provided in your task message -- your story's YAML and AC live there)
 - Spec file path (provided in your task message, for feature-level context)
 - List of failing test names
-- Previous cycle failures (if cycle > 1)
+- Previous cycle failures or code review comments (if cycle > 1)
 
 ---
 
@@ -72,7 +72,7 @@ Following the base workflow from _BASE.md:
    - Spec: `_output/{name}/spec.md` (feature-level context only -- overview, edge cases, tech notes)
    - Stories dir: `_output/{name}/stories/STORY-*.yaml` -- your target set is every story file with `status: IN_DEV` (or story IDs named explicitly in your task message). Each story's `acceptance_criteria:` block is the contract you must satisfy.
    - Test file: provided in task message; map tests -> stories via story ID tags (NOT in payload; use Read for the test file)
-4. **Confirm target stories are `status: IN_DEV`** in their YAMLs (no status flip needed at start -- they're already there from TestCreator, or were flipped back by Tester on a re-cycle)
+4. **Confirm target stories are `status: IN_DEV`** in their YAMLs (no status flip needed at start -- they're already there from TestCreator, or were flipped back by the Tester, CodeReviewer or EpicVerifier on a re-cycle)
 5. **Consult project instructions** -- Read referenced files for code conventions, file structure
 6. **Implement every AC for each target story** (see "AC Implementation Map" below for what counts as implemented):
    - Make failing tests pass (without breaking passing tests)
@@ -80,7 +80,7 @@ Following the base workflow from _BASE.md:
 7. **Write the AC implementation map sidecar** for each target story:
    - Path: `_output/{name}/stories/STORY-N.implementation.md`
    - Format and rules: see "AC Implementation Map" section below
-   - This file is mandatory. The Tester refuses to mark the story DONE without it.
+   - This file is mandatory. The Tester refuses to pass the story on without it.
 8. **Verify your map locally** before signaling completion:
    ```bash
    python {SAGE_TOOLS_DIR}/verify_ac_map.py STORY-N --stories-dir _output/{name}/stories
@@ -116,9 +116,10 @@ For every story you advance from `IN_DEV` to `TESTING`, write a sidecar Markdown
 **IMPLEMENTATION:**
 - [RULE] **Explain every non-trivial code change in your transcript** (What / Why / Where) -- see "Explain Your Code Changes" section. The user reads your transcript to understand the work; silent edits force them to diff-spelunk.
 - [RULE] **AC are the contract. Tests verify a subset.** Implement every AC in the story's `acceptance_criteria:` list -- including ones no test exercises (UI, device-only, manual-only). Code that compiles in isolation is NOT implemented; AC require call sites in production code.
-- [RULE] **Write the AC implementation map sidecar** (`STORY-N.implementation.md`) before flipping to TESTING. The Tester will not mark the story DONE without it.
+- [RULE] **Write the AC implementation map sidecar** (`STORY-N.implementation.md`) before flipping to TESTING. The Tester will not pass the story on without it.
 - [RULE] **Banned words in AC sections** of the implementation map sidecar (canonical list: `_tools/verify_ac_map.py` `BANNED_PATTERNS`; human-readable in `templates/AC_MAP_FORMAT.md`). If an AC genuinely doesn't belong in this story, escalate to the User; don't silently roll it forward.
 - [RULE] On cycle 2+: fix the listed failing tests AND keep the AC map current (re-list new files, drop entries you removed). Don't drop AC from the map to make it shorter -- drop them only if the spec changed.
+- [RULE] When the CodeReviewer sent the story back: handle every numbered comment in `STORY-N.review.md`. Fix it, or say in your completion message why the comment is wrong, with evidence. Never skip one silently. Suggestions are optional.
 - [RULE] Don't break passing tests
 - [RULE] Read spec carefully (it's the feature-level context); read each target story's `acceptance_criteria:` carefully (it's the per-story contract); read tests carefully (they specify behavior precisely)
 - [RULE] No scope creep beyond what the AC ask for -- don't refactor unrelated code
@@ -126,7 +127,7 @@ For every story you advance from `IN_DEV` to `TESTING`, write a sidecar Markdown
 - [RULE] If no spec/stories are provided (dev-test mode), fix only the listed failing tests AND skip story-status updates AND skip the AC map sidecar (no story YAMLs in dev-test mode)
 - [RULE] **Story YAMLs:** flip target stories `status: IN_DEV` -> `status: TESTING` via `update_story_status.py` only AFTER you've written the AC map sidecar AND `verify_ac_map.py` returns success for that story
 - [RULE] Status flips go through `update_story_status.py` -- it changes ONLY the `status:` field and preserves the rest. Don't hand-edit other fields.
-- [RULE] Never flip a story directly to `DONE` -- only Tester does that, and only after a green test run AND a passing AC-map verification
+- [RULE] Never flip a story directly to `DONE` -- only the CodeReviewer does that, after the Tester's gates passed
 
 ---
 

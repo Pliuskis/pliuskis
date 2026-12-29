@@ -63,17 +63,13 @@ from pathlib import Path
 VALID_STATUSES = {"TODO", "IN_PROGRESS", "DONE", "VERIFIED", "BLOCKED"}
 
 ALLOWED_TRANSITIONS = {
-    "TODO":        {"IN_PROGRESS", "BLOCKED"},
-    "IN_PROGRESS": {"DONE", "BLOCKED", "TODO"},
+    "TODO":        {"IN_PROGRESS", "VERIFIED", "BLOCKED"},
+    "IN_PROGRESS": {"DONE", "VERIFIED", "BLOCKED", "TODO"},
     "DONE":        {"VERIFIED", "IN_PROGRESS", "BLOCKED"},
-    "VERIFIED":    set(),
+    "VERIFIED":    {"IN_PROGRESS"},
     "BLOCKED":     {"TODO", "IN_PROGRESS", "DONE"},
 }
 
-
-# ---------------------------------------------------------------------------
-# YAML backend (shared shape with update_story_status.py)
-# ---------------------------------------------------------------------------
 
 def _load_yaml_backend():
     try:
@@ -105,10 +101,6 @@ def _load_yaml_backend():
         return _load, _dump
 
 
-# ---------------------------------------------------------------------------
-# Cross-platform per-file lock (mirrors update_story_status.py)
-# ---------------------------------------------------------------------------
-
 class FileLock:
     def __init__(self, target_path, timeout_seconds=10):
         self.lock_path = Path(str(target_path) + ".lock")
@@ -120,11 +112,11 @@ class FileLock:
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
-            import msvcrt  # noqa: F401
+            import msvcrt
             self._mode = "msvcrt"
         except ImportError:
             try:
-                import fcntl  # noqa: F401
+                import fcntl
                 self._mode = "fcntl"
             except ImportError:
                 self._mode = "sentinel"

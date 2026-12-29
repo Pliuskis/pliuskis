@@ -5,7 +5,10 @@ internal interface PlantFolder {
 
     fun read(path: String): ByteArray?
 
-    fun write(path: String, bytes: ByteArray)
+    fun write(
+        path: String,
+        bytes: ByteArray,
+    )
 
     fun delete(path: String)
 }

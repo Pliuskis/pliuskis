@@ -26,20 +26,25 @@ private class EmptyClientIdStore : ClientIdStore {
     }
 }
 
-private fun releaseBuild() = BrokerBuildConfig(
-    debug = false,
-    debugBrokerHost = "10.0.2.2",
-    iotEndpoint = ENDPOINT,
-    identityPoolId = IDENTITY_POOL_ID,
-    region = "eu-north-1",
-)
+private fun releaseBuild() =
+    BrokerBuildConfig(
+        debug = false,
+        debugBrokerHost = "10.0.2.2",
+        iotEndpoint = ENDPOINT,
+        identityPoolId = IDENTITY_POOL_ID,
+        region = "eu-north-1",
+    )
 
 private fun debugBuild() = releaseBuild().copy(debug = true)
 
-private fun <T> withBrokerGraph(build: BrokerBuildConfig, block: (KoinApplication) -> T): T {
-    val app = koinApplication {
-        modules(brokerModule(build), module { single<ClientIdStore> { EmptyClientIdStore() } })
-    }
+private fun <T> withBrokerGraph(
+    build: BrokerBuildConfig,
+    block: (KoinApplication) -> T,
+): T {
+    val app =
+        koinApplication {
+            modules(brokerModule(build), module { single<ClientIdStore> { EmptyClientIdStore() } })
+        }
     return try {
         block(app)
     } finally {
@@ -53,60 +58,44 @@ private fun <T> withBrokerGraph(build: BrokerBuildConfig, block: (KoinApplicatio
  * Cognito identity, without the client certificate; the debug build keeps the LAN broker. That the data layer then
  * connects that way (and makes no Cognito call in debug) is core:data's Story2AndroidAwsIotClientTest.
  */
-class Story2BrokerModuleTest : FunSpec({
+class Story2BrokerModuleTest :
+    FunSpec({
 
-    // AC35
-    // GIVEN the release build with IoT endpoint a1b2c3d4e5f6g7-ats.iot.eu-north-1.amazonaws.com and region eu-north-1
-    // WHEN the broker settings are built
-    // THEN the connection target is wss://<endpoint>:443/mqtt with SigV4 signing
-    test("testStory2_releaseSettingsTargetTheEndpointOverASigV4SignedWebSocket") {
-        withBrokerGraph(releaseBuild()) { app ->
-            val settings = app.koin.get<MqttSettings>()
+        test("testStory2_releaseSettingsTargetTheEndpointOverASigV4SignedWebSocket") {
+            withBrokerGraph(releaseBuild()) { app ->
+                val settings = app.koin.get<MqttSettings>()
 
-            settings.connectionTarget shouldBe "wss://a1b2c3d4e5f6g7-ats.iot.eu-north-1.amazonaws.com:443/mqtt"
-            settings.tlsMode shouldBe TlsMode.WEBSOCKET_SIGV4
+                settings.connectionTarget shouldBe "wss://a1b2c3d4e5f6g7-ats.iot.eu-north-1.amazonaws.com:443/mqtt"
+                settings.tlsMode shouldBe TlsMode.WEBSOCKET_SIGV4
+            }
         }
-    }
 
-    // AC35
-    // GIVEN the release build
-    // WHEN the broker module is loaded
-    // THEN it gives the AWS IoT connection of the prod stack (identity pool, region, endpoint, the token appended
-    //      after signing); the app has no client certificate type left to declare (STORY-3)
-    test("testStory2_releaseGraphHasTheCognitoConnectionAndNoClientCertificate") {
-        withBrokerGraph(releaseBuild()) { app ->
-            val awsIot = app.koin.get<AwsIotSettings>()
+        test("testStory2_releaseGraphHasTheCognitoConnectionAndNoClientCertificate") {
+            withBrokerGraph(releaseBuild()) { app ->
+                val awsIot = app.koin.get<AwsIotSettings>()
 
-            awsIot.identityPoolId shouldBe IDENTITY_POOL_ID
-            awsIot.region shouldBe "eu-north-1"
-            awsIot.endpoint shouldBe ENDPOINT
-            awsIot.tokenPlacement shouldBe SecurityTokenPlacement.APPENDED
+                awsIot.identityPoolId shouldBe IDENTITY_POOL_ID
+                awsIot.region shouldBe "eu-north-1"
+                awsIot.endpoint shouldBe ENDPOINT
+                awsIot.tokenPlacement shouldBe SecurityTokenPlacement.APPENDED
+            }
         }
-    }
 
-    // AC51 (the app's part)
-    // GIVEN the debug build with DEBUG_BROKER_HOST 10.0.2.2
-    // WHEN the broker settings are built
-    // THEN they are host 10.0.2.2, port 1883, plaintext TCP and a 23-character client ID from 0-9a-zA-Z, as today
-    test("testStory2_debugSettingsKeepTheLanBroker") {
-        withBrokerGraph(debugBuild()) { app ->
-            val settings = app.koin.get<MqttSettings>()
+        test("testStory2_debugSettingsKeepTheLanBroker") {
+            withBrokerGraph(debugBuild()) { app ->
+                val settings = app.koin.get<MqttSettings>()
 
-            settings.host shouldBe "10.0.2.2"
-            settings.port shouldBe 1883
-            settings.tlsMode shouldBe TlsMode.NONE
-            settings.connectionTarget shouldBe "tcp://10.0.2.2:1883"
-            settings.clientId shouldMatch Regex("^[0-9a-zA-Z]{23}$")
+                settings.host shouldBe "10.0.2.2"
+                settings.port shouldBe 1883
+                settings.tlsMode shouldBe TlsMode.NONE
+                settings.connectionTarget shouldBe "tcp://10.0.2.2:1883"
+                settings.clientId shouldMatch Regex("^[0-9a-zA-Z]{23}$")
+            }
         }
-    }
 
-    // AC51 (the app's part)
-    // GIVEN the debug build
-    // WHEN the broker module is loaded
-    // THEN it gives no AWS IoT connection over Cognito, so the data layer gets no credentials and signs nothing
-    test("testStory2_debugGraphHasNoCognitoConnection") {
-        withBrokerGraph(debugBuild()) { app ->
-            app.koin.getOrNull<AwsIotSettings>() shouldBe null
+        test("testStory2_debugGraphHasNoCognitoConnection") {
+            withBrokerGraph(debugBuild()) { app ->
+                app.koin.getOrNull<AwsIotSettings>() shouldBe null
+            }
         }
-    }
-})
+    })

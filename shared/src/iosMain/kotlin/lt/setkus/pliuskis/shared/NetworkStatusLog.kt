@@ -16,7 +16,9 @@ import platform.Foundation.NSLog
  * graph runs, so the connectivity monitor can be followed in the running app with
  * `xcrun simctl spawn booted log stream --predicate 'process == "iosApp"'`.
  */
-internal class NetworkStatusLog(connectivity: NetworkConnectivity) : AutoCloseable {
+internal class NetworkStatusLog(
+    connectivity: NetworkConnectivity,
+) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     init {
@@ -30,6 +32,7 @@ internal class NetworkStatusLog(connectivity: NetworkConnectivity) : AutoCloseab
 }
 
 /** Starts [NetworkStatusLog] with the graph and stops it when the graph stops. */
-internal val networkStatusLogModule = module {
-    single(createdAtStart = true) { NetworkStatusLog(get()) } onClose { it?.close() }
-}
+internal val networkStatusLogModule =
+    module {
+        single(createdAtStart = true) { NetworkStatusLog(get()) } onClose { it?.close() }
+    }

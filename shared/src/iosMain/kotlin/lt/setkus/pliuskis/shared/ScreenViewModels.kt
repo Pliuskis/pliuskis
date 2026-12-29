@@ -16,7 +16,10 @@ class ScreenViewModels : ViewModelStoreOwner {
     fun find(key: String): ViewModel? = viewModelStore[key]
 
     /** Stores [viewModel] under [key]. A different ViewModel stored under the same key is cleared. */
-    fun put(key: String, viewModel: ViewModel) {
+    fun put(
+        key: String,
+        viewModel: ViewModel,
+    ) {
         viewModelStore.put(key, viewModel)
     }
 

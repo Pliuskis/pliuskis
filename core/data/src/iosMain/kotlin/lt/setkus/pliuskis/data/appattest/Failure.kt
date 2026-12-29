@@ -6,7 +6,10 @@ import kotlinx.io.IOException
 
 internal enum class Failure { INVALID_KEY, NO_PROOF }
 
-internal suspend fun <T> guarded(serverUnavailableIsNetwork: Boolean, call: suspend () -> T): Either<Failure, T> =
+internal suspend fun <T> guarded(
+    serverUnavailableIsNetwork: Boolean,
+    call: suspend () -> T,
+): Either<Failure, T> =
     try {
         Either.Right(call())
     } catch (cancelled: CancellationException) {

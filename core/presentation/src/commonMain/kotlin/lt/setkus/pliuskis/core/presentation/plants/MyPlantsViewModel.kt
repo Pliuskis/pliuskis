@@ -25,13 +25,13 @@ class MyPlantsViewModel internal constructor(
     private val attempt = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val state: StateFlow<MyPlantsState> = attempt
-        .flatMapLatest {
-            observePlants(Unit)
-                .map { result -> result.toState() }
-                .onStart { emit(MyPlantsState.Loading) }
-        }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, MyPlantsState.Loading)
+    val state: StateFlow<MyPlantsState> =
+        attempt
+            .flatMapLatest {
+                observePlants(Unit)
+                    .map { result -> result.toState() }
+                    .onStart { emit(MyPlantsState.Loading) }
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, MyPlantsState.Loading)
 
     fun retry() {
         if (state.value == MyPlantsState.Error) attempt.update { it + 1 }
@@ -49,17 +49,19 @@ fun newMyPlantsViewModel(
     readPlantPhoto: BaseUseCase<String, ByteArray?>,
 ): MyPlantsViewModel = MyPlantsViewModel(observePlants, readPlantPhoto)
 
-private fun Either<Throwable, List<Plant>>.toState(): MyPlantsState = fold(
-    ifLeft = { MyPlantsState.Error },
-    ifRight = { plants -> MyPlantsState.Content(plants.map { it.toListItem() }) },
-)
+private fun Either<Throwable, List<Plant>>.toState(): MyPlantsState =
+    fold(
+        ifLeft = { MyPlantsState.Error },
+        ifRight = { plants -> MyPlantsState.Content(plants.map { it.toListItem() }) },
+    )
 
 private fun Plant.toListItem(): PlantListItem {
     val name = nickname ?: commonName ?: latinName
-    val secondLine = when {
-        nickname != null -> commonName ?: latinName
-        commonName != null -> latinName
-        else -> null
-    }
+    val secondLine =
+        when {
+            nickname != null -> commonName ?: latinName
+            commonName != null -> latinName
+            else -> null
+        }
     return PlantListItem(id = id, name = name, secondLine = secondLine)
 }

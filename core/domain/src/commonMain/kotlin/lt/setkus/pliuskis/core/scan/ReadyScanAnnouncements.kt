@@ -8,10 +8,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 private const val READY_BUFFER = 16
 
 class ReadyScanAnnouncements : ScanReadyAnnouncer {
-    private val announced = MutableSharedFlow<String>(
-        replay = READY_BUFFER,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+    private val announced =
+        MutableSharedFlow<String>(
+            replay = READY_BUFFER,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     val ready: SharedFlow<String> = announced.asSharedFlow()
 

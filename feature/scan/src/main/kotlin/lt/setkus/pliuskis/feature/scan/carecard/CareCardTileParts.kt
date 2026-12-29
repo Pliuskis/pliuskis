@@ -45,7 +45,7 @@ internal fun BodyText(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface
+        color = MaterialTheme.colorScheme.onSurface,
     )
 }
 
@@ -54,40 +54,48 @@ internal fun GeneralGuidanceTag() {
     Text(
         text = stringResource(R.string.care_card_general_guidance),
         style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
 @Composable
-internal fun TileLabel(text: String, icon: ImageVector?, color: Color) {
+internal fun TileLabel(
+    text: String,
+    icon: ImageVector?,
+    color: Color,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(LabelIconSize)
+                modifier = Modifier.size(LabelIconSize),
             )
             Spacer(modifier = Modifier.width(Spacing.xs))
         }
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
-            color = color
+            color = color,
         )
     }
 }
 
 @Composable
-internal fun CareTile(container: Color, content: @Composable ColumnScope.() -> Unit) {
+internal fun CareTile(
+    container: Color,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(container)
-            .semantics(mergeDescendants = true) {}
-            .padding(Spacing.md),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(container)
+                .semantics(mergeDescendants = true) {}
+                .padding(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-        content = content
+        content = content,
     )
 }
