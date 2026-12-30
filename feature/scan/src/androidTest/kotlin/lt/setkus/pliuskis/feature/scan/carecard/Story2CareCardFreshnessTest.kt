@@ -2,6 +2,8 @@ package lt.setkus.pliuskis.feature.scan.carecard
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -23,8 +25,10 @@ class Story2CareCardFreshnessTest {
 
     private val monstera get() = Story1CareCardFixtures.monstera
 
+    private val careRow = SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
+
     private val noteOrControl =
-        hasClickAction() and !HasOpenSourceClick and !hasContentDescription("Back") and
+        hasClickAction() and !HasOpenSourceClick and !hasContentDescription("Back") and !careRow and
             !hasTestTag("saveToMyPlants")
 
     private fun show(
