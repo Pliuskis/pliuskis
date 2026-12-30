@@ -75,32 +75,32 @@ class Story1CareCardSnapshotTest {
 
     @Test
     fun testStory1_monsteraToxicWarningLook() {
-        paparazzi.snapshotCareCard(Story1CareCardFixtures.monstera)
+        paparazzi.snapshotCareCard(Story1CareCardFixtures.monstera, parts = 2)
     }
 
     @Test
     fun testStory1_miniUnknownWarningLook() {
-        paparazzi.snapshotCareCard(Story1CareCardFixtures.mini)
+        paparazzi.snapshotCareCard(Story1CareCardFixtures.mini, parts = 2)
     }
 
     @Test
     fun testStory1_calatheaSafeForPetsNeutralLook() {
-        paparazzi.snapshotCareCard(Story1CareCardFixtures.calathea)
+        paparazzi.snapshotCareCard(Story1CareCardFixtures.calathea, parts = 2)
     }
 
     @Test
     fun testStory1_spiderSafePositiveLook() {
-        paparazzi.snapshotCareCard(Story1CareCardFixtures.spider)
+        paparazzi.snapshotCareCard(Story1CareCardFixtures.spider, parts = 2)
     }
 
     @Test
     fun testStory1_hydrangeaGeneralGuidance() {
-        paparazzi.snapshotCareCard(Story1CareCardFixtures.hydrangea)
+        paparazzi.snapshotCareCard(Story1CareCardFixtures.hydrangea, parts = 2)
     }
 
     @Test
     fun testStory1_monsteraDark() {
-        paparazzi.snapshotCareCard(Story1CareCardFixtures.monstera, darkTheme = true)
+        paparazzi.snapshotCareCard(Story1CareCardFixtures.monstera, darkTheme = true, parts = 2)
     }
 }
 
@@ -110,11 +110,11 @@ class Story1CareCardLargeFontSnapshotTest {
 
     @Test
     fun testStory1_monsteraFontScale200() {
-        paparazzi.snapshotCareCard(Story1CareCardFixtures.monstera, parts = 2)
+        paparazzi.snapshotCareCard(Story1CareCardFixtures.monstera, parts = 4)
     }
 
     @Test
     fun testStory1_hydrangeaFontScale200() {
-        paparazzi.snapshotCareCard(Story1CareCardFixtures.hydrangea, parts = 2)
+        paparazzi.snapshotCareCard(Story1CareCardFixtures.hydrangea, parts = 4)
     }
 }

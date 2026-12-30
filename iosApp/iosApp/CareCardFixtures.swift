@@ -90,6 +90,10 @@ enum CareCardFixtures {
                     "https://example.invalid/long"
                 ),
             ])
+        case "allSourced":
+            monstera(detail: sourcedDetail, deep: sourcedDeep)
+        case "allGeneral":
+            monstera()
         default:
             monstera()
         }
@@ -98,7 +102,9 @@ enum CareCardFixtures {
     private static func monstera(
         advice: DomainCareAdvice = .species,
         draftedByAi: Bool = true,
-        sources: [DomainCareSource] = sources
+        sources: [DomainCareSource] = sources,
+        detail: DomainCareDetail = noDetail,
+        deep: DomainCareDeep = noDeep
     ) -> (target: CareCardTarget, card: DomainCareCard) {
         (
             target("Monstera", "Monstera deliciosa"),
@@ -107,10 +113,35 @@ enum CareCardFixtures {
                 advice: advice,
                 safety: monsteraSafety,
                 draftedByAi: draftedByAi,
-                sources: sources
+                sources: sources,
+                detail: detail,
+                deep: deep
             )
         )
     }
+
+    private static let noDetail = DomainCareDetail(humidity: nil, temperature: nil, feeding: nil, repotting: nil, soil: nil)
+
+    private static let noDeep = DomainCareDeep(seasons: nil, symptoms: nil, propagation: nil, size: nil)
+
+    private static let sourcedDetail = DomainCareDetail(
+        humidity: "Likes humid air. Mist the leaves weekly.",
+        temperature: "Keep it between 18 and 27 degrees. Avoid cold draughts.",
+        feeding: "Feed once a month in spring and summer. Use half strength.",
+        repotting: "Repot every two years. Choose a pot one size bigger.",
+        soil: "Use a loose, airy mix. Add bark for drainage."
+    )
+
+    private static let sourcedDeep = DomainCareDeep(
+        seasons: "Growth slows in winter. Water less then.",
+        symptoms: [
+            DomainPlantSymptom(symptom: "Yellow leaves", fix: "Water less."),
+            DomainPlantSymptom(symptom: "Brown tips", fix: "Raise the humidity."),
+            DomainPlantSymptom(symptom: "Drooping", fix: "Check the roots."),
+        ],
+        propagation: "Take a stem cutting with one node. Root it in water.",
+        size: "Prune in spring. Trim just above a leaf."
+    )
 
     private static func source(_ title: String, _ publisher: String, _ url: String) -> DomainCareSource {
         DomainCareSource(title: title, publisher: publisher, url: url)
@@ -185,7 +216,9 @@ enum CareCardFixtures {
         placement: String? = "Bright light, no midday sun.",
         ease: DomainEaseAdvice? = ease,
         draftedByAi: Bool = true,
-        sources: [DomainCareSource] = sources
+        sources: [DomainCareSource] = sources,
+        detail: DomainCareDetail = noDetail,
+        deep: DomainCareDeep = noDeep
     ) -> DomainCareCard {
         DomainCareCard(
             speciesId: latinName.lowercased().replacingOccurrences(of: " ", with: "-"),
@@ -197,8 +230,8 @@ enum CareCardFixtures {
             commonNames: [],
             safety: safety,
             glance: DomainCareGlance(whatItIs: whatItIs, water: water, placement: placement, ease: ease),
-            detail: DomainCareDetail(humidity: nil, temperature: nil, feeding: nil, repotting: nil, soil: nil),
-            deep: DomainCareDeep(seasons: nil, symptoms: nil, propagation: nil, size: nil),
+            detail: detail,
+            deep: deep,
             sources: sources
         )
     }
@@ -262,6 +295,7 @@ struct UITestCareCardScenarioView: View {
 
     @State private var retries = 0
     @State private var opened: [String] = []
+    @State private var path = [1]
 
     var body: some View {
         let fixture = CareCardFixtures.named(UserDefaults.standard.string(forKey: "careCardFixture") ?? "")
@@ -285,6 +319,11 @@ struct UITestCareCardScenarioView: View {
                     .accessibilityIdentifier("uiTestScenario.careCardArea")
                     .padding(.top, 1)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else if UserDefaults.standard.bool(forKey: "careCardBar") {
+                NavigationStack(path: $path) {
+                    Color.clear
+                        .navigationDestination(for: Int.self) { _ in screen }
+                }
             } else {
                 screen
             }

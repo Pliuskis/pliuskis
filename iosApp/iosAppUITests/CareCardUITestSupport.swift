@@ -271,6 +271,45 @@ enum CareCardUI {
     }
 }
 
+struct CareCardPageText: CustomStringConvertible {
+    let lines: [[String]]
+    let description: String
+
+    func contains(_ text: String) -> Bool {
+        let target = Array(text)
+        var found = target.isEmpty
+        var reached: Set<Int> = []
+        for readings in lines where !found {
+            var next: Set<Int> = []
+            for reading in readings.map(Array.init) {
+                for start in reading.indices {
+                    let step = Self.match(Array(reading[start...]), target, from: 0)
+                    found = found || step.whole
+                    next.formUnion(step.next)
+                }
+                for position in reached {
+                    let step = Self.match(reading, target, from: position)
+                    found = found || step.whole
+                    next.formUnion(step.next)
+                }
+            }
+            reached = next
+        }
+        return found
+    }
+
+    private static func match(
+        _ reading: [Character],
+        _ target: [Character],
+        from position: Int
+    ) -> (whole: Bool, next: Set<Int>) {
+        let rest = target[position...]
+        let whole = rest.count <= reading.count && reading.starts(with: rest)
+        let next: Set<Int> = !whole && rest.starts(with: reading) ? [position + reading.count] : []
+        return (whole, next)
+    }
+}
+
 extension XCTestCase {
     @MainActor
     func attachCareCardScreenshot(_ app: XCUIApplication, name: String) {
@@ -281,14 +320,14 @@ extension XCTestCase {
     }
 
     @MainActor
-    func readWholePage(_ app: XCUIApplication, name: String) throws -> String {
+    func readWholePage(_ app: XCUIApplication, name: String) throws -> CareCardPageText {
         let area = CareCardUI.element(app, CareCardUI.areaIdentifier).frame
         XCTAssertEqual(area.width, 375, accuracy: 1)
         let anchor = CareCardUI.element(app, "careCard.name")
         let start = anchor.frame.minY
-        var lines: [(y: CGFloat, text: String)] = []
+        var lines: [(y: CGFloat, text: String, readings: [String])] = []
         var previous = CGFloat.greatestFiniteMagnitude
-        for step in 0..<80 {
+        for step in 0..<240 {
             let offset = start - anchor.frame.minY
             if abs(offset - previous) < 1 {
                 break
@@ -303,17 +342,26 @@ extension XCTestCase {
             }
             for found in try recognizedLines(screenshot, in: area, screen: app.frame.size) {
                 let y = found.midY + offset
+                let reading = normalizedPageText(found.text)
                 if let index = lines.firstIndex(where: { abs($0.y - y) < found.height / 2 }) {
+                    if !lines[index].readings.contains(reading) {
+                        lines[index].readings.append(reading)
+                    }
                     if found.text.count > lines[index].text.count {
-                        lines[index] = (y, found.text)
+                        lines[index].y = y
+                        lines[index].text = found.text
                     }
                 } else {
-                    lines.append((y, found.text))
+                    lines.append((y, found.text, [reading]))
                 }
             }
             CareCardUI.scroll(app, by: area.height / 4)
         }
-        return normalizedPageText(lines.sorted { $0.y < $1.y }.map(\.text).joined(separator: " "))
+        let sorted = lines.sorted { $0.y < $1.y }
+        return CareCardPageText(
+            lines: sorted.map(\.readings),
+            description: normalizedPageText(sorted.map(\.text).joined(separator: " "))
+        )
     }
 
     private func recognizedLines(

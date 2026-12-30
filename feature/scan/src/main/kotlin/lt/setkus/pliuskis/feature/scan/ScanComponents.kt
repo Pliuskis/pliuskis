@@ -1,9 +1,11 @@
 package lt.setkus.pliuskis.feature.scan
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +49,8 @@ internal fun ScanLayout(
     modifier: Modifier = Modifier,
     backDescription: String = stringResource(R.string.scan_back_to_camera),
     backModifier: Modifier = Modifier,
+    barTitle: String? = null,
+    scrollState: ScrollState = rememberScrollState(),
     actions: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -55,6 +59,7 @@ internal fun ScanLayout(
         backDescription = backDescription,
         modifier = modifier,
         backModifier = backModifier,
+        barTitle = barTitle,
         actions = actions,
     ) {
         Column(
@@ -62,7 +67,7 @@ internal fun ScanLayout(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(top = Spacing.sm, bottom = Spacing.md),
             content = content,
         )
@@ -123,6 +128,7 @@ private fun ScanFrame(
     backDescription: String,
     modifier: Modifier,
     backModifier: Modifier = Modifier,
+    barTitle: String? = null,
     actions: @Composable ColumnScope.() -> Unit,
     body: @Composable ColumnScope.() -> Unit,
 ) {
@@ -141,8 +147,21 @@ private fun ScanFrame(
                     .padding(horizontal = Spacing.screenMargin),
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(top = Spacing.xs).then(backModifier)) {
-                    Icon(imageVector = PliuskisIcons.Back, contentDescription = backDescription)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    IconButton(onClick = onBack, modifier = backModifier) {
+                        Icon(imageVector = PliuskisIcons.Back, contentDescription = backDescription)
+                    }
+                    if (barTitle != null) {
+                        Text(
+                            text = barTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
             body()
