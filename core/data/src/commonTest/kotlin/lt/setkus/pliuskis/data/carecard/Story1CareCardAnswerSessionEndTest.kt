@@ -17,6 +17,7 @@ import lt.setkus.pliuskis.core.auth.SessionRejectedException
 import lt.setkus.pliuskis.core.auth.SignOutUseCase
 import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.carecard.CareSection
+import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.data.aws.InMemoryTokenStore
 import lt.setkus.pliuskis.data.aws.tokensOf
 import lt.setkus.pliuskis.data.scan.SCAN_ID_TOKEN
@@ -99,6 +100,7 @@ class Story1CareCardAnswerSessionEndTest :
                         setup.session,
                         NotAnAppleUser(),
                         NotAnAppleUser(),
+                        AccountPlantsRemover {},
                     )(Unit).first()
 
                     setup.checkNothingOfThemRemainsOrIsSent()
