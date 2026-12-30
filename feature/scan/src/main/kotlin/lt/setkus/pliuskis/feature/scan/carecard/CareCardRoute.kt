@@ -19,6 +19,7 @@ internal fun CareCardRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     correction: ReportStatus = ReportStatus.IDLE,
+    onSave: () -> Unit = {},
 ) {
     val viewModel = careCardViewModel(target, session)
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -35,6 +36,7 @@ internal fun CareCardRoute(
         onNo = viewModel::answerNo,
         onSendReason = viewModel::sendReason,
         onSkipReason = viewModel::skipReason,
+        onSave = onSave,
     )
 }
 

@@ -13,8 +13,10 @@ import lt.setkus.pliuskis.core.scan.KeptScanSender
 import lt.setkus.pliuskis.core.scan.KeptScanState
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ReadyScanAnnouncements
+import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanReadyAnnouncer
+import lt.setkus.pliuskis.core.scan.deleteExpired
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 import org.koin.dsl.onClose
@@ -30,6 +32,7 @@ internal val sharedKeptScanModule =
                 connectivity = get(),
                 announcer = get(),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                clock = get(),
             )
         } onClose { it?.stop() }
     }
@@ -49,21 +52,27 @@ class KeptScanSendRound(
 
 class ReadyScans internal constructor(
     private val store: KeptScanStore,
+    private val clock: ScanClock,
     private val newViewModel: () -> ScanViewModel,
 ) {
     @Throws(CancellationException::class)
-    suspend fun open(scanId: String?): ScanViewModel? =
-        store
+    suspend fun open(scanId: String?): ScanViewModel? {
+        store.deleteExpired(clock.nowMillis())
+        return store
             .all()
             .firstOrNull { it.state is KeptScanState.Ready && (scanId == null || it.id == scanId) }
             ?.let { ready -> newViewModel().also { it.openReady(ready.id) } }
+    }
 }
 
 fun createReadyScanViewModel(scanId: String): ScanViewModel = createScanViewModel().also { it.openReady(scanId) }
 
 fun createOldestReadyScanViewModel(): ScanViewModel = createScanViewModel().also { it.openOldestReady() }
 
-fun readyScans(): ReadyScans = ReadyScans(KoinPlatform.getKoin().get(), ::createScanViewModel)
+fun readyScans(): ReadyScans {
+    val koin = KoinPlatform.getKoin()
+    return ReadyScans(koin.get(), koin.get(), ::createScanViewModel)
+}
 
 fun startKeptScanSending() {
     KoinPlatform.getKoin().get<KeptScanSender>().start()

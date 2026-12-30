@@ -8,26 +8,24 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 
 private val json = Json { ignoreUnknownKeys = true }
 
-/**
- * The provider the user signed in with, read from the ID token's `identities` claim, which Cognito writes for a
- * federated user (`providerName` `SignInWithApple` or `Google`). Null when the ID token is not a JWT or names no known
- * provider. Only the claim is read: the token came from Cognito over HTTPS and is not verified again here.
- */
 internal fun AuthTokens.signInProvider(): AuthProvider? =
-    Either.catch { identityProviderNames(idToken).firstNotNullOfOrNull(::authProviderOf) }.getOrNull()
+    Either.catch { claimsOf(idToken).identities.firstNotNullOfOrNull { authProviderOf(it.providerName) } }.getOrNull()
+
+internal fun AuthTokens.accountId(): String? =
+    Either.catch { claimsOf(idToken).sub }.getOrNull()?.takeIf { it.isNotBlank() }
 
 @OptIn(ExperimentalEncodingApi::class)
-private fun identityProviderNames(idToken: String): List<String> {
+private fun claimsOf(idToken: String): IdTokenClaims {
     val payload = idToken.split('.')[1]
     val claims =
         Base64.UrlSafe
             .withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
             .decode(payload)
             .decodeToString()
-    return json.decodeFromString<IdTokenClaims>(claims).identities.mapNotNull { identity -> identity.providerName }
+    return json.decodeFromString<IdTokenClaims>(claims)
 }
 
-private fun authProviderOf(providerName: String): AuthProvider? =
+private fun authProviderOf(providerName: String?): AuthProvider? =
     when (providerName) {
         "SignInWithApple" -> AuthProvider.APPLE
         "Google" -> AuthProvider.GOOGLE
@@ -37,6 +35,7 @@ private fun authProviderOf(providerName: String): AuthProvider? =
 @Serializable
 private class IdTokenClaims(
     val identities: List<Identity> = emptyList(),
+    val sub: String? = null,
 )
 
 @Serializable

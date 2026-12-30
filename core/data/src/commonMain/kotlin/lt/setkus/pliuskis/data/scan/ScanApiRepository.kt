@@ -22,6 +22,7 @@ import lt.setkus.pliuskis.core.scan.AppNotGenuineException
 import lt.setkus.pliuskis.core.scan.BadScanRequestException
 import lt.setkus.pliuskis.core.scan.IdentificationUnavailableException
 import lt.setkus.pliuskis.core.scan.PhotoTooLargeException
+import lt.setkus.pliuskis.core.scan.PhotoTrainingChoice
 import lt.setkus.pliuskis.core.scan.ScanNetworkException
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
@@ -46,6 +47,8 @@ private const val HEADER_PLATFORM = "X-Integrity-Platform"
 private const val HEADER_CHALLENGE = "X-Integrity-Challenge"
 private const val HEADER_KEY_ID = "X-Integrity-Key-Id"
 private const val HEADER_TOKEN = "X-Integrity-Token"
+private const val HEADER_PHOTO_TRAINING = "X-Photo-Training"
+private const val PHOTO_TRAINING_ALLOWED = "allowed"
 private const val NOT_GENUINE_ERROR = "app_not_genuine"
 private const val HTTP_FORBIDDEN = 403
 private const val EXECUTE_API_SERVICE = "execute-api"
@@ -54,6 +57,7 @@ private const val HTTP_PAYLOAD_TOO_LARGE = 413
 private const val HTTP_UNSUPPORTED_MEDIA_TYPE = 415
 private const val HTTP_SERVICE_UNAVAILABLE = 503
 
+@Suppress("LongParameterList")
 internal class ScanApiRepository(
     private val settings: ScanApiSettings,
     private val http: HttpClient,
@@ -61,6 +65,7 @@ internal class ScanApiRepository(
     private val now: () -> Long = ::epochSecondsNow,
     authenticator: Authenticator? = null,
     private val integrity: IntegrityProof? = null,
+    private val photoTraining: PhotoTrainingChoice? = null,
 ) : ScanRepository {
     private val credentials =
         ScanCredentials(
@@ -117,12 +122,19 @@ internal class ScanApiRepository(
         val proof = integrity
         val send: suspend () -> HttpResponse = {
             val integrityHeaders = if (proof == null) emptyMap() else integrityHeaders(proof, body)
-            signedPost(SCAN_PATH, body, integrityHeaders) {
+            signedPost(SCAN_PATH, body, integrityHeaders + photoTrainingHeaders()) {
                 onUpload { sent, length -> if (length == null || sent >= length) photosSent() }
             }
         }
         return if (proof == null) send() else proof.sequenced(send)
     }
+
+    private fun photoTrainingHeaders(): Map<String, String> =
+        if (photoTraining?.allowed?.value == true) {
+            mapOf(HEADER_PHOTO_TRAINING to PHOTO_TRAINING_ALLOWED)
+        } else {
+            emptyMap()
+        }
 
     private suspend fun integrityHeaders(
         proof: IntegrityProof,

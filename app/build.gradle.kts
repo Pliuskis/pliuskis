@@ -139,6 +139,7 @@ dependencies {
     implementation(projects.feature.welcome)
     implementation(projects.feature.camera)
     implementation(projects.feature.scan)
+    implementation(projects.feature.plants)
 
     implementation(projects.core.domain)
     implementation(projects.core.data)

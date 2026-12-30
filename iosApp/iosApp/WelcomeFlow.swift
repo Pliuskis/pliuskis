@@ -31,6 +31,7 @@ enum WelcomeRoute: Hashable {
     case camera
     case scan
     case scanStep(ScanRoute)
+    case settings
 }
 
 enum CameraAccessRule {
@@ -141,6 +142,7 @@ struct WelcomeFlow: View {
         } else {
             WelcomeScreen(
                 account: account,
+                onSettings: { path.append(.settings) },
                 onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] }
             )
         }
@@ -173,6 +175,10 @@ struct WelcomeFlow: View {
                 onKept: onScanKept,
                 open: { path.append(.scanStep($0)) }
             )
+        case .settings:
+            if let privacy = account?.privacy {
+                SettingsScreen(model: privacy)
+            }
         case .scanStep(let step):
             ScanRouteScreen(
                 route: step,

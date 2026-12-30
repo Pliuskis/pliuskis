@@ -143,11 +143,11 @@ class ScanViewModel internal constructor(
     }
 
     fun openReady(scanId: String) {
-        viewModelScope.launch { keptScans.takeReady { it.id == scanId }?.let { show(it) } }
+        viewModelScope.launch { keptScans.takeReady(clock) { it.id == scanId }?.let { show(it) } }
     }
 
     fun openOldestReady() {
-        viewModelScope.launch { keptScans.takeReady { true }?.let { show(it) } }
+        viewModelScope.launch { keptScans.takeReady(clock) { true }?.let { show(it) } }
     }
 
     fun confirm(): CareCardTarget? =

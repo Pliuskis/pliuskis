@@ -137,4 +137,17 @@
     <string name="care_feedback_send">Send</string>
     <string name="care_feedback_skip">Skip</string>
     <string name="care_feedback_thanks">Thanks for telling us.</string>
+    <string name="care_card_ai_line">Pliuškis uses AI to name plants from your photos and to help draft care advice.</string>
+    <string name="save_plant_title">Save to My plants</string>
+    <string name="save_plant_with_photo">Uses the photo from your scan</string>
+    <string name="save_plant_no_photo">No photo for this plant</string>
+    <string name="save_plant_nickname">Nickname (optional)</string>
+    <string name="save_plant_nickname_help">Leave it empty to call it %1$s.</string>
+    <string name="save_plant_room">Room (optional)</string>
+    <string name="save_plant_add_room">Add room</string>
+    <string name="save_plant_room_name">Room name</string>
+    <string name="save_plant_add">Add</string>
+    <string name="save_plant_save">Save</string>
+    <string name="save_plant_saving">Saving…</string>
+    <string name="save_plant_failed">Couldn\'t save your plant. Check that your phone has free space and try again.</string>
 </resources>

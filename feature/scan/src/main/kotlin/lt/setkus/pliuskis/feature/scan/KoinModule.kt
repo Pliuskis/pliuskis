@@ -1,8 +1,11 @@
 package lt.setkus.pliuskis.feature.scan
 
 import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
+import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
+import lt.setkus.pliuskis.core.plants.SavePlantUseCase
 import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
 import lt.setkus.pliuskis.core.presentation.carecard.newCareCardViewModel
+import lt.setkus.pliuskis.core.presentation.plants.newSavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.plantsearch.newPlantSearchViewModel
 import lt.setkus.pliuskis.core.presentation.scan.newScanViewModel
 import org.koin.core.module.dsl.viewModel
@@ -22,6 +25,15 @@ val scanModule =
             )
         }
         viewModel { newPlantSearchViewModel(search = get<SearchPlantsByNameUseCase>()) }
+        viewModel { params ->
+            newSavePlantViewModel(
+                target = params.get(),
+                photo = params.getOrNull<ByteArray>(),
+                savePlant = get<SavePlantUseCase>(),
+                observePlants = get<ObservePlantsUseCase>(),
+                draft = params.get(),
+            )
+        }
         viewModel { params ->
             newCareCardViewModel(
                 target = params.get(),

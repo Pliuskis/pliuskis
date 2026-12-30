@@ -208,6 +208,12 @@ private struct CareCardContent: View {
         if let sources = CareCardText.sources(card) {
             CareSourcesSection(model: sources)
         }
+        Text(CareCardText.aiLine)
+            .font(.subheadline)
+            .foregroundStyle(Flora.onSurfaceVariant)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("careCard.aiLine")
     }
 
     private func tileFeedback(_ section: DomainCareSection) -> CareTileFeedback? {

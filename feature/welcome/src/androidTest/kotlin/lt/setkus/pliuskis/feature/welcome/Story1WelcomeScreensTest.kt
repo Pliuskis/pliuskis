@@ -23,8 +23,6 @@ private const val SIGN_IN = "Sign in"
 private const val EXPLAINER_TITLE = "Allow the camera to scan your plant"
 private const val EXPLAINER_MESSAGE = "Next, your phone will ask for camera access. This is how we use it:"
 private const val ROW_ONLY_WHILE_SCANNING = "Only while you scan"
-private const val ROW_ONLY_TO_NAME = "Photos are used only to name your plant"
-private const val ROW_NOT_KEPT = "We don't keep your photos unless you say so"
 private const val ALLOW_CAMERA = "Allow camera"
 private const val CHOOSE_FROM_GALLERY = "Choose from gallery"
 private const val DENIED_TITLE = "Camera access is off"
@@ -107,8 +105,6 @@ class Story1WelcomeScreensTest {
             EXPLAINER_TITLE,
             EXPLAINER_MESSAGE,
             ROW_ONLY_WHILE_SCANNING,
-            ROW_ONLY_TO_NAME,
-            ROW_NOT_KEPT,
             ALLOW_CAMERA,
             CHOOSE_FROM_GALLERY,
         )

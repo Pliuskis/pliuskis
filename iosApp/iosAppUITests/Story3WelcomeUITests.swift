@@ -8,8 +8,6 @@ final class Story3WelcomeUITests: XCTestCase {
         "Allow the camera to scan your plant",
         "Next, your phone will ask for camera access. This is how we use it:",
         "Only while you scan",
-        "Photos are used only to name your plant",
-        "We don't keep your photos unless you say so",
     ]
     private static let deniedTexts = [
         "Camera access is off",
@@ -30,6 +28,7 @@ final class Story3WelcomeUITests: XCTestCase {
         for text in Self.explainerTexts {
             XCTAssertTrue(app.staticTexts[text].exists, "Missing text: \(text)")
         }
+        XCTAssertFalse(app.staticTexts["We don't keep your photos unless you say so"].exists)
         XCTAssertEqual(element(app, "cameraExplainer.allow").label, "Allow camera")
         XCTAssertEqual(element(app, "cameraExplainer.gallery").label, "Choose from gallery")
 

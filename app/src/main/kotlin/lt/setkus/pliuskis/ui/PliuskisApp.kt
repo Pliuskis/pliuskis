@@ -40,6 +40,7 @@ import lt.setkus.pliuskis.core.designsystem.component.PliuskisLoading
 import lt.setkus.pliuskis.core.presentation.session.SessionState
 import lt.setkus.pliuskis.core.presentation.session.SessionViewModel
 import lt.setkus.pliuskis.core.scan.KeptScanStore
+import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.signin.AccountDeletionDialog
 import lt.setkus.pliuskis.feature.signin.AccountMenu
@@ -129,6 +130,7 @@ private fun AppAccountMenu(
         onSignOut = sessionViewModel::signOut,
         onDeleteAccount = sessionViewModel::requestAccountDeletion,
         onMyDevices = if (withMyDevices) appState::openMyDevices else null,
+        onSettings = appState::openSettings,
         consent = consent,
     )
 }
@@ -167,6 +169,7 @@ private fun ReadyScanOpener(
     appState: PliuskisAppState,
     opening: ReadyScanOpening?,
     keptScans: KeptScanStore = koinInject(),
+    clock: ScanClock = koinInject(),
 ) {
-    LaunchedEffect(opening) { opening?.let { appState.openReadyScan(it, keptScans) } }
+    LaunchedEffect(opening) { opening?.let { appState.openReadyScan(it, keptScans, clock) } }
 }
