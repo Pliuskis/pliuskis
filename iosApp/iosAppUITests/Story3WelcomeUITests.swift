@@ -8,7 +8,7 @@ final class Story3WelcomeUITests: XCTestCase {
         "Allow the camera to scan your plant",
         "Next, your phone will ask for camera access. This is how we use it:",
         "Only while you scan",
-        "Photos are used only to name your plant",
+        "Photos are used to name your plant, and to show it if you save it",
         "We don't keep your photos unless you say so",
     ]
     private static let deniedTexts = [

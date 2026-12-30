@@ -3,6 +3,7 @@ import SwiftUI
 struct WelcomeScreen: View {
     let account: AccountActions?
     let onScanPlant: () -> Void
+    var onMyPlants: (() -> Void)?
 
     var body: some View {
         ScrollView {
@@ -34,8 +35,14 @@ struct WelcomeScreen: View {
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
-                PrimaryActionButton(title: "Scan a plant", systemImage: "camera", action: onScanPlant)
-                    .accessibilityIdentifier("welcome.scan")
+                VStack(spacing: Flora.Spacing.sm) {
+                    PrimaryActionButton(title: "Scan a plant", systemImage: "camera", action: onScanPlant)
+                        .accessibilityIdentifier("welcome.scan")
+                    if let onMyPlants {
+                        BorderedActionButton(title: "My plants", action: onMyPlants)
+                            .accessibilityIdentifier("welcome.myPlants")
+                    }
+                }
             }
             .padding(.horizontal, Flora.Spacing.md)
             .padding(.vertical, Flora.Spacing.lg)
@@ -80,7 +87,7 @@ struct CameraExplainerScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 UseRow(systemImage: "camera", text: "Only while you scan")
                 Divider()
-                UseRow(systemImage: "leaf", text: "Photos are used only to name your plant")
+                UseRow(systemImage: "leaf", text: "Photos are used to name your plant, and to show it if you save it")
                 Divider()
                 UseRow(systemImage: "lock", text: "We don't keep your photos unless you say so")
             }
@@ -111,16 +118,8 @@ struct CameraDeniedScreen: View {
         } actions: {
             PrimaryActionButton(title: "Choose from gallery", systemImage: "photo", action: onChooseFromGallery)
                 .accessibilityIdentifier("cameraDenied.gallery")
-            Button(action: onOpenSettings) {
-                Text("Open settings")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(Flora.leaf)
-            .accessibilityIdentifier("cameraDenied.settings")
+            BorderedActionButton(title: "Open settings", action: onOpenSettings)
+                .accessibilityIdentifier("cameraDenied.settings")
         }
     }
 }
@@ -220,7 +219,7 @@ private struct UseRow: View {
     }
 }
 
-private struct PrimaryActionButton: View {
+struct PrimaryActionButton: View {
     let title: LocalizedStringKey
     var systemImage: String?
     let action: () -> Void
@@ -239,6 +238,23 @@ private struct PrimaryActionButton: View {
         }
         .controlSize(.large)
         .floraProminentButton(tint: Flora.leaf)
+    }
+}
+
+private struct BorderedActionButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(Flora.leaf)
     }
 }
 

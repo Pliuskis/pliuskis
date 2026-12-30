@@ -1,7 +1,7 @@
 # My plants
-**Last verified**: 2026-12-28
+**Last verified**: 2026-12-29
 **Scope**: the plants a signed-in owner saves, stored on the phone by the shared modules of both apps, and the
-Android screens that save and list them. The iOS app has no screen for them.
+screens of both apps that save and list them.
 
 ## Summary
 A saved plant keeps its species, nickname, room, photo and the created and updated times. It is stored on the phone,
@@ -41,6 +41,19 @@ needs no connection and belongs to the account that was signed in when it was sa
   "<name> saved to My plants".
 - `ScanDebugActivity` saves into its own in-memory `DebugPlants` and `DebugSession`.
 
+## Save sheet (iOS)
+- `CareCardScreen` pins "Save to My plants" with `safeAreaInset`, in every card state; the report message of a corrected
+  plant lies above it. `CareCardRouteScreen` opens `SavePlantSheet`, a large sheet over the shared `SavePlantViewModel`;
+  each opening is a new ViewModel, so closing the sheet forgets what was typed.
+- The photo is the `userPhoto` of the current scan's result (`ScanState.firstPhoto`).
+- `interactiveDismissDisabled` keeps the sheet open while a save runs. VoiceOver announces a failed save.
+- `onPlantSaved(name)` is called from the sheet's `onDismiss`: the navigation path must not change while the sheet closes.
+  `WelcomeFlow` then replaces its path with My plants. For a ready scan `LiveSession` closes the cover and passes a
+  `SavedPlant` to the home's `WelcomeFlow`, which opens My plants.
+- UI test scenarios and the Debug `-scanLive` entry save into `ScriptedPlants` (`shared` iosMain, in memory), never into
+  the account's plants. The launch arguments `-savePlantScript` (`slow`, `failing`) and `-myPlantsScript` (`some`,
+  `slow`, `failing`) pick what it does.
+
 ## My plants screen (Android)
 - The signed-in home shows "My plants" below "Scan a plant" when the account has a plant, or when the plants can't be
   read.
@@ -52,6 +65,13 @@ needs no connection and belongs to the account that was signed in when it was sa
 - A card's photo is read and decoded only while the card is composed (`ViewModel.photo`, `decodePlantPhoto`), off the
   main thread, to about the frame's size. No photo, or one that can't be decoded, shows the plant icon.
 
+## My plants screen (iOS)
+- `MyPlantsScreen` is the route `WelcomeRoute.myPlants` of `WelcomeFlow`, over the same `MyPlantsViewModel` as the home
+  button (`MyPlantsHome.showsButton`), and follows the same rules as on Android. Signing out removes the whole flow.
+- Cards sit in an adaptive `LazyVGrid`. `PlantPhoto` decodes a photo off the main thread to a thumbnail when its card
+  appears.
+- "<name> saved to My plants" shows for about 5 seconds over the bottom of the screen and is announced to VoiceOver.
+
 ## Key files
 - `core/domain` `core/plants/`: `Plant`, `NewPlant`, `PlantRepository`, `SavePlantUseCase`, `ObservePlantsUseCase`,
   `ReadPlantPhotoUseCase` (bound in `coreModule`)
@@ -62,6 +82,8 @@ needs no connection and belongs to the account that was signed in when it was sa
 - `feature/scan` `scan/save/`: `SavePlantRoute`, `SavePlantSheetContent`
 - `feature/plants`: `MyPlantsScreen`, `PlantCard`, `decodePlantPhoto`, `hasPlantsToShow`, `navigation/`
   (`MY_PLANTS_ROUTE`), `plantsModule`; the home button is `openMyPlants` of `welcomeScreens`
+- `iosApp/iosApp/`: `SavePlantSheet`, `MyPlantsScreen`, `PlantPhoto`; `shared` iosMain: `createSavePlantViewModel`,
+  `createMyPlantsViewModel`, `ScriptedPlants`; tests `Plius106*` in `iosAppTests` and `iosAppUITests`
 - `core/data` `commonTest/.../data/plants/`: the storage tests and `PlantVersion1Fixture`
 
 ## Gotchas & decisions

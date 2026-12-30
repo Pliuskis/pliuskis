@@ -1,5 +1,5 @@
 # Care card: ask for a card, keep it, show it offline
-**Last verified**: 2026-12-28 (save_my_plant STORY-3 / PLIUS-106, the pinned "Save to My plants" button; 2026-12-25: plius_114_watering_dates STORY-1 / PLIUS-114, the watering dates; PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-22: ios_care_card STORY-1 to STORY-3 / PLIUS-103, the iOS screen; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
+**Last verified**: 2026-12-29 (PLIUS-106, the pinned "Save to My plants" button on iOS; 2026-12-28: save_my_plant STORY-3 / PLIUS-106, the pinned "Save to My plants" button; 2026-12-25: plius_114_watering_dates STORY-1 / PLIUS-114, the watering dates; PLIUS-39, the Debug fixture cards file renamed to `DebugCareCardRepository.kt`; 2026-12-22: ios_care_card STORY-1 to STORY-3 / PLIUS-103, the iOS screen; 2026-12-19: android_care_card STORY-1 to STORY-3 / PLIUS-169, the Android screen; care_card_app_logic STORY-1 to STORY-4 / PLIUS-101, the shared logic)
 **Scope**: the shared Kotlin logic behind a plant's care card on Android and iOS (the request, the copies on the phone,
 the states and the safety summary), the Android care card screen and the iOS one. Where a card is opened from:
 [plant-identification.md](plant-identification.md).
@@ -81,6 +81,8 @@ chosen in the search. `CareCardRoute` gets the shared `CareCardViewModel` and pa
   `Story3DebugCareCardEntryTest` (Debug entry). The existing `Story7*` and `Story3*` scan tests wait for the real card.
 
 ## iOS screen (`iosApp/iosApp`)
+- "Save to My plants" is pinned under the card in every state and opens the save sheet (see
+  [my-plants.md](my-plants.md)).
 - `CareCardRouteScreen` is what every care card route of `ScanFlow` shows. It owns one `CareCardViewModel` per opening
   through `IosViewModelStoreOwner`: a redraw sends no new request, and going back clears the ViewModel. The ViewModel
   comes from `careCardFactory` in the environment, `createCareCardViewModel` by default.

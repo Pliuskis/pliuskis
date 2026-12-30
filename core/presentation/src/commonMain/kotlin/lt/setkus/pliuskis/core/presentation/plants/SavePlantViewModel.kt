@@ -20,8 +20,6 @@ private const val MAX_ROOM_LENGTH = 30
 
 private val SUGGESTED_ROOMS = listOf("Living room", "Bedroom", "Kitchen", "Bathroom", "Office")
 
-@OptIn(ExperimentalObjCRefinement::class)
-@HiddenFromObjC
 class SavePlantViewModel internal constructor(
     private val target: CareCardTarget,
     photo: ByteArray?,

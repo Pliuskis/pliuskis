@@ -10,7 +10,7 @@
     <string name="camera_explainer_title">Allow the camera to scan your plant</string>
     <string name="camera_explainer_message">Next, your phone will ask for camera access. This is how we use it:</string>
     <string name="camera_explainer_only_while_scanning">Only while you scan</string>
-    <string name="camera_explainer_only_to_name">Photos are used only to name your plant</string>
+    <string name="camera_explainer_photo_use">Photos are used to name your plant, and to show it if you save it</string>
     <string name="camera_explainer_not_kept">We don\'t keep your photos unless you say so</string>
     <string name="camera_allow">Allow camera</string>
     <string name="choose_from_gallery">Choose from gallery</string>

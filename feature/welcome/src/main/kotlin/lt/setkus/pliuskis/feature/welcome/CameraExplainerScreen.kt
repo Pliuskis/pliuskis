@@ -71,7 +71,7 @@ private fun HowWeUseIt() {
     ) {
         UseRow(icon = PliuskisIcons.Camera, text = stringResource(R.string.camera_explainer_only_while_scanning))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        UseRow(icon = PliuskisIcons.Plant, text = stringResource(R.string.camera_explainer_only_to_name))
+        UseRow(icon = PliuskisIcons.Plant, text = stringResource(R.string.camera_explainer_photo_use))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         UseRow(icon = PliuskisIcons.Lock, text = stringResource(R.string.camera_explainer_not_kept))
     }

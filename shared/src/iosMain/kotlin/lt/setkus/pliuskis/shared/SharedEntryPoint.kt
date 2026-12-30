@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.first
 import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.connect.ConnectUseCase
 import lt.setkus.pliuskis.core.di.coreModule
+import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
+import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
+import lt.setkus.pliuskis.core.plants.SavePlantUseCase
 import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
 import lt.setkus.pliuskis.core.presentation.carecard.newCareCardViewModel
@@ -14,6 +17,10 @@ import lt.setkus.pliuskis.core.presentation.control.DeviceStatusMapper
 import lt.setkus.pliuskis.core.presentation.control.newControlViewModel
 import lt.setkus.pliuskis.core.presentation.devices.DevicesViewModel
 import lt.setkus.pliuskis.core.presentation.devices.fromDomainModel
+import lt.setkus.pliuskis.core.presentation.plants.MyPlantsViewModel
+import lt.setkus.pliuskis.core.presentation.plants.SavePlantViewModel
+import lt.setkus.pliuskis.core.presentation.plants.newMyPlantsViewModel
+import lt.setkus.pliuskis.core.presentation.plants.newSavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.plantsearch.PlantSearchViewModel
 import lt.setkus.pliuskis.core.presentation.plantsearch.newPlantSearchViewModel
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
@@ -87,6 +94,20 @@ internal val sharedViewModelModule =
                 connectivity = get(),
             )
         }
+        factory { params ->
+            newSavePlantViewModel(
+                target = params.get(),
+                photo = params.getOrNull<ByteArray>(),
+                savePlant = get<SavePlantUseCase>(),
+                observePlants = get<ObservePlantsUseCase>(),
+            )
+        }
+        factory {
+            newMyPlantsViewModel(
+                observePlants = get<ObservePlantsUseCase>(),
+                readPlantPhoto = get<ReadPlantPhotoUseCase>(),
+            )
+        }
     }
 
 fun initShared(
@@ -154,3 +175,10 @@ fun createCareCardViewModel(target: CareCardTarget): CareCardViewModel =
     KoinPlatform.getKoin().get {
         parametersOf(target)
     }
+
+fun createSavePlantViewModel(
+    target: CareCardTarget,
+    photo: ByteArray?,
+): SavePlantViewModel = KoinPlatform.getKoin().get { parametersOf(target, photo) }
+
+fun createMyPlantsViewModel(): MyPlantsViewModel = KoinPlatform.getKoin().get()

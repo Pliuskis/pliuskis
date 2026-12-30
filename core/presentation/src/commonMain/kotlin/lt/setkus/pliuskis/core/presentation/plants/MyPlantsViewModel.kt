@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import lt.setkus.pliuskis.core.BaseUseCase
 import lt.setkus.pliuskis.core.plants.Plant
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.experimental.ExperimentalObjCRefinement
 import kotlin.native.HiddenFromObjC
 
@@ -37,8 +38,7 @@ class MyPlantsViewModel internal constructor(
         if (state.value == MyPlantsState.Error) attempt.update { it + 1 }
     }
 
-    @OptIn(ExperimentalObjCRefinement::class)
-    @HiddenFromObjC
+    @Throws(CancellationException::class)
     suspend fun photo(plantId: String): ByteArray? = readPlantPhoto(plantId).first().getOrNull()
 }
 

@@ -50,6 +50,7 @@ enum UITestScenario: String {
     case readyScanNotification
     case readyScanColdStart
     case careCard
+    case myPlants
 
     static func fromLaunchArguments(_ defaults: UserDefaults = .standard) -> UITestScenario? {
         defaults.string(forKey: "uiTestScenario").flatMap(UITestScenario.init(rawValue:))
@@ -81,7 +82,7 @@ enum UITestScenario: String {
              .cameraThreePhotos, .cameraFlashOn, .cameraTips, .cameraUnavailableOnePhoto, .cameraGalleryCancelled,
              .scanConfident, .scanLowConfidence, .scanNoPlant, .scanGardenPlant, .scanQueuedOffline,
              .scanKeptUnavailable, .scanError, .scanUnavailableOnDevice, .scanFlowOnline, .scanFlowOffline,
-             .readyScanNotification, .readyScanColdStart, .careCard:
+             .readyScanNotification, .readyScanColdStart, .careCard, .myPlants:
             DevicesListScreenStateLoading.shared
         }
     }
@@ -363,11 +364,19 @@ struct UITestScenarioView: View {
     let scenario: UITestScenario
 
     @StateObject private var careCards = UITestCareCards()
+    @State private var plants = UITestSavedPlants.create()
 
     var body: some View {
         content
             .environmentObject(careCards)
             .environment(\.careCardFactory, { careCards.createViewModel($0) })
+            .environment(\.savePlantFactory, { [plants] in plants.createSavePlantViewModel(target: $0, photo: $1) })
+            .environment(\.myPlantsFactory, { [plants] in plants.createMyPlantsViewModel() })
+            .safeAreaInset(edge: .bottom) {
+                if UITestSavedPlants.showsControls {
+                    UITestPlantControls(plants: plants)
+                }
+            }
     }
 
     @ViewBuilder
@@ -380,6 +389,8 @@ struct UITestScenarioView: View {
             UITestWelcomeScenarioView(cameraAccess: cameraAccess)
         } else if let online = scenario.scanFlowOnline {
             UITestScanFlowScenarioView(online: online)
+        } else if scenario == .myPlants {
+            WelcomeFlow(cameraAccess: FakeCameraAccess(status: .authorized, grants: true))
         } else if let coldStart = scenario.readyScanColdStart {
             UITestReadyScanScenarioView(coldStart: coldStart)
         } else if scenario.isScanResult {
@@ -405,6 +416,7 @@ private struct UITestSessionScenarioView: View {
     @State private var signInState: SignInState = SignInStateSignedOut.shared
     @State private var attempts = 0
     @State private var consent: AnalyticsConsentModel?
+    @State private var deletion: AccountDeletionState = AccountDeletionStateIdle.shared
 
     init(scenario: UITestScenario, outcome: UITestSignInOutcome) {
         self.scenario = scenario
@@ -440,10 +452,19 @@ private struct UITestSessionScenarioView: View {
         if signedIn {
             WelcomeFlow(
                 cameraAccess: scenario.landingCameraAccess,
-                account: AccountActions(onSignOut: signOut, onDeleteAccount: {}, consent: consent),
+                account: AccountActions(
+                    onSignOut: signOut,
+                    onDeleteAccount: { deletion = AccountDeletionStateConfirming.shared },
+                    consent: consent
+                ),
                 startsScanning: startsScanning
             )
             .analyticsConsentAlert(consent)
+            .accountDeletionAlerts(
+                state: deletion,
+                onConfirm: {},
+                onCancel: { deletion = AccountDeletionStateIdle.shared }
+            )
         } else {
             LandingScreen(state: signInState, onGoogle: signIn, onApple: signIn, links: LandingLinks { _ in })
         }
@@ -707,6 +728,7 @@ private struct UITestReadyScanScenarioView: View {
     @State private var gallery = UITestFakeGallery(cancels: false)
     @State private var seededScanId: String?
     @State private var started = false
+    @State private var savedPlant: SavedPlant?
 
     init(coldStart: Bool) {
         self.coldStart = coldStart
@@ -753,7 +775,12 @@ private struct UITestReadyScanScenarioView: View {
             makeCamera: { fakeCamera },
             gallery: gallery.gallery,
             readyRoot: readyRoot,
-            onLeave: onLeave
+            onLeave: onLeave,
+            onPlantSaved: readyRoot == nil ? nil : { name in
+                onLeave()
+                savedPlant = SavedPlant(name: name)
+            },
+            savedPlant: readyRoot == nil ? savedPlant : nil
         )
     }
 
@@ -778,6 +805,58 @@ private struct UITestReadyScanScenarioView: View {
         if defaults.string(forKey: "uiTestSeedReadyScan") == "noPlant" {
             _ = try? await scripted.seedNoPlant(photo: ScanFixtures.photo)
         }
+    }
+}
+
+enum UITestSavedPlants {
+    private static let saves = UserDefaults.standard.string(forKey: "savePlantScript")
+    private static let lists = UserDefaults.standard.string(forKey: "myPlantsScript")
+
+    static let showsControls = saves != nil || lists != nil
+
+    static func create() -> ScriptedPlants {
+        let plants = ScriptedPlants()
+        plants.answerSaves(answer: answer(saves))
+        plants.answerLists(answer: answer(lists))
+        if lists == "some" {
+            let photo = CameraEntryPointKt.toByteArray(data: UITestPhoto.jpeg)
+            plants.add(target: target("pothos", "Pothos", "Epipremnum aureum"), nickname: nil, room: nil, photo: nil)
+            plants.add(target: target("rare", nil, "Hoya kerrii"), nickname: nil, room: "Studio", photo: photo)
+            plants.add(
+                target: target("monstera", "Monstera", "Monstera deliciosa"),
+                nickname: "Monty",
+                room: "Kitchen",
+                photo: photo
+            )
+        }
+        return plants
+    }
+
+    private static func answer(_ script: String?) -> ScriptedAnswer {
+        switch script {
+        case "slow": .waits
+        case "failing": .fails
+        default: .works
+        }
+    }
+
+    private static func target(_ speciesId: String, _ commonName: String?, _ latinName: String) -> CareCardTarget {
+        CareCardTarget(speciesId: speciesId, commonName: commonName, latinName: latinName, basicCareOnly: false)
+    }
+}
+
+private struct UITestPlantControls: View {
+    let plants: ScriptedPlants
+
+    var body: some View {
+        HStack {
+            Spacer()
+            Button("Lists work") { plants.answerLists(answer: .works) }
+                .accessibilityIdentifier("uiTestScenario.answerLists")
+        }
+        .font(.caption)
+        .padding(.horizontal)
+        .background(.bar)
     }
 }
 

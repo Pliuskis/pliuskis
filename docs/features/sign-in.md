@@ -1,5 +1,5 @@
 # Sign-in and session
-**Last verified**: 2026-12-23 (save_my_plant STORY-3: the Android delete dialog names the saved plants;
+**Last verified**: 2026-12-29 (PLIUS-106: the delete dialogs of both apps name the saved plants;
 2026-12-22 save_my_plant STORY-1 / PLIUS-105: account deletion deletes the saved plants;
 2026-12-05: kmp_cognito_login STORY-1 / PLIUS-34, app part; STORY-5 / PLIUS-42, the Apple
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
@@ -73,7 +73,7 @@ sign in too but use the LAN broker.
    refresh token at `/oauth2/revoke` once, then removes the stored session, even when the revoke failed. The state
    becomes `SignedOut`. Whenever the stored session is removed, the kept care cards are deleted too (see
    [care-card.md](care-card.md)).
-7. **Delete account.** "Delete account" shows a confirmation (`AccountDeletionState.Confirming`); on Android it says
+7. **Delete account.** "Delete account" shows a confirmation (`AccountDeletionState.Confirming`) that says
    that the saved plants are deleted too. Cancel calls
    nothing. Delete calls `DeleteAccountUseCase`: Cognito `DeleteUser` on `cognito-idp.<region>.amazonaws.com` with
    the stored access token, then the account's saved plants and the stored session are removed (see

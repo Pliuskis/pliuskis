@@ -1,5 +1,5 @@
 # First launch: landing, the signed-in home and camera permission
-**Last verified**: 2026-12-23 (save_my_plant STORY-2: "My plants" button on the Android home; 2026-12-06 first_launch_scan / PLIUS-93; guided_plant_camera / PLIUS-94; sign_in_before_scanning
+**Last verified**: 2026-12-29 (PLIUS-106: "My plants" on the iOS home, the explainer line about photos; 2026-12-23: save_my_plant STORY-2: "My plants" button on the Android home; 2026-12-06 first_launch_scan / PLIUS-93; guided_plant_camera / PLIUS-94; sign_in_before_scanning
 STORY-1 / PLIUS-187: sign-in before scanning, the welcome screen becomes the signed-in home)
 **Scope**: the landing screen of a signed-out app, the signed-in home (welcome), the camera explainer, the camera
 denied screen, the system photo picker and "Open settings", on Android and iOS, up to the guided camera
@@ -21,7 +21,7 @@ the session (`SessionViewModel`), which picks the landing screen for `SignedOut`
 ### How it works
 1. **Start.** `SignedOut` shows the landing screen; `SignedIn` (a relaunch with a stored session) shows the signed-in
    home: the welcome screen with "Scan a plant" and the account menu ("My devices", "Sign out", "Delete account").
-   On Android it also shows "My plants" when there is something to list (see [my-plants.md](my-plants.md)).
+   It also shows "My plants" when there is something to list (see [my-plants.md](my-plants.md)).
    Android: `startDestinationFor` in `PliuskisAppState.kt` returns `LANDING_ROUTE` or `WELCOME_ROUTE`, and
    `showScreenFor` resets the back stack on every session change, so signing out from any screen leaves only the
    landing screen. iOS: `LiveSession` shows `LiveLanding` or `WelcomeFlow` (a `NavigationStack`).
