@@ -25,6 +25,19 @@ struct PliuskisApp: App {
         }
         #endif
         KeptScanApp.startSending()
+        CareCardAnswerLaunch(
+            starter: SharedCareCardAnswerStarter(),
+            uiTestScenarioActive: Self.uiTestScenarioActive()
+        ).startAtLaunch()
+    }
+
+    private static func uiTestScenarioActive() -> Bool {
+        #if DEBUG
+        let active = UITestScenario.fromLaunchArguments() != nil
+        #else
+        let active = false
+        #endif
+        return active
     }
 
     private static func startSharedOverAwsIot(settings: MqttSettings) {

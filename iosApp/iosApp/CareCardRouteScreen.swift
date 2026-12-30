@@ -13,16 +13,29 @@ struct CareCardRouteScreen: View {
     @Environment(\.careCardFactory) private var factory
     @StateObject private var owner = IosViewModelStoreOwner()
     @State private var state: CareCardState?
+    @State private var feedback: [DomainCareSection: CareFeedbackStep]?
 
     var body: some View {
         CareCardScreen(
             target: target,
             state: state ?? viewModel.state.value,
+            feedback: feedback ?? viewModel.feedback.value,
+            feedbackActions: CareFeedbackActions(
+                yes: { viewModel.answerYes(section: $0) },
+                no: { viewModel.answerNo(section: $0) },
+                send: { viewModel.sendReason(section: $0, reasonCode: $1, text: $2) },
+                skip: { viewModel.skipReason(section: $0) }
+            ),
             onRetry: { viewModel.retry() }
         )
         .task {
             for await latest in viewModel.state {
                 state = latest
+            }
+        }
+        .task {
+            for await latest in viewModel.feedback {
+                feedback = latest
             }
         }
     }
