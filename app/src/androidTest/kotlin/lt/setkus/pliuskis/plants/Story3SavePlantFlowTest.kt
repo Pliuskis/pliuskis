@@ -345,7 +345,7 @@ class Story3SavePlantFlowTest {
         prepare()
         val scan =
             runBlocking {
-                keptScans.add(listOf(appSolidJpeg(android.graphics.Color.RED)), 0L).also {
+                keptScans.add(listOf(appSolidJpeg(android.graphics.Color.RED)), System.currentTimeMillis()).also {
                     keptScans.markReady(it.id, KeptScanOutcome.Answer(AppScanAnswers.identified))
                 }
             }

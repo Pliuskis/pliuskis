@@ -5,8 +5,11 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardError
@@ -17,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val AI_LINE = "Pliuškis uses AI to name plants from your photos and to help draft care advice."
+private const val SAVE_BAR_TAG = "saveToMyPlants"
 
 @RunWith(AndroidJUnit4::class)
 class Story3CareCardAiLineTest {
@@ -32,7 +36,11 @@ class Story3CareCardAiLineTest {
         aiLine.assertCountEquals(1)
         aiLine[0].performScrollTo()
         val aiTop = aiLine[0].bounds().top
-        val allTexts = composeTestRule.unmergedTexts().fetchSemanticsNodes()
+        composeTestRule.onNodeWithTag(SAVE_BAR_TAG).assertExists()
+        val allTexts =
+            composeTestRule
+                .onAllNodes(AnyText and !hasAnyAncestor(hasTestTag(SAVE_BAR_TAG)), useUnmergedTree = true)
+                .fetchSemanticsNodes()
         val others = allTexts.filterNot { it.nodeTexts().contains(AI_LINE) }
         val belowOrLevel = others.filter { it.unclippedBounds().bottom > aiTop + 1f }
         assertEquals(emptyList<String>(), belowOrLevel.map { it.nodeTexts().joinToString() })
