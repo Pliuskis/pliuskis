@@ -12,6 +12,7 @@ struct LiveDeviceList: View {
     @StateObject private var owner = IosViewModelStoreOwner()
     @State private var state: DevicesListScreenState?
     @State private var isOffline = false
+    @State private var showingSettings = false
 
     var body: some View {
         let devices: DevicesViewModel = owner.viewModel(key: Self.devicesViewModelKey) {
@@ -35,10 +36,11 @@ struct LiveDeviceList: View {
             }
             if let account {
                 ToolbarItem(placement: .topBarTrailing) {
-                    AccountMenu(actions: account)
+                    AccountMenu(actions: account, onSettings: { showingSettings = true })
                 }
             }
         }
+        .modifier(SettingsDestination(isPresented: $showingSettings, privacy: account?.privacy))
         .refreshOnForeground { devices.refresh() }
         .task {
             for await latest in devices.devices {

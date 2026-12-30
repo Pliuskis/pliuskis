@@ -12,7 +12,9 @@ import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.scan.KeptScanStore
+import lt.setkus.pliuskis.core.scan.PhotoTrainingChoice
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
@@ -47,6 +49,10 @@ import lt.setkus.pliuskis.data.mqttclient.HiveMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.TlsMode
 import lt.setkus.pliuskis.data.mqttclient.createMqttClient
+import lt.setkus.pliuskis.data.plants.filePlantRepository
+import lt.setkus.pliuskis.data.plants.plantDirectory
+import lt.setkus.pliuskis.data.privacy.PhotoTrainingResettingTokenStore
+import lt.setkus.pliuskis.data.privacy.SharedPreferencesPhotoTrainingChoice
 import lt.setkus.pliuskis.data.scan.AndroidScanConnectivity
 import lt.setkus.pliuskis.data.scan.FileKeptScanStore
 import lt.setkus.pliuskis.data.scan.ScanApiRepository
@@ -100,10 +106,15 @@ val androidDataModule =
         careCardBindings(http = { scanHttpClient(Android, CARE_CARD_TIMEOUT_MILLIS) }) {
             fileCareCardCopies(careCardDirectory(androidContext().noBackupFilesDir))
         }
+        single<PhotoTrainingChoice> { SharedPreferencesPhotoTrainingChoice(androidContext()) }
         single<TokenStore> {
-            CopyClearingTokenStore(
-                delegate = StoredSessionTokenStore(KeystoreSessionStorage(androidContext()), Dispatchers.IO),
-                copies = get(),
+            PhotoTrainingResettingTokenStore(
+                delegate =
+                    CopyClearingTokenStore(
+                        delegate = StoredSessionTokenStore(KeystoreSessionStorage(androidContext()), Dispatchers.IO),
+                        copies = get(),
+                    ),
+                choice = get(),
             )
         }
         single<AuthorizationBrowser> { CustomTabsAuthorizationBrowser(androidContext()) }
@@ -129,6 +140,7 @@ val androidDataModule =
                 tokenStore = get(),
                 authenticator = get(),
                 integrity = get<PlayIntegrityProof>(),
+                photoTraining = get(),
             )
         }
         single<WrongPlantReportSender> {
@@ -139,6 +151,7 @@ val androidDataModule =
                 authenticator = get(),
             )
         }
+        single<PlantRepository> { filePlantRepository(plantDirectory(androidContext().noBackupFilesDir)) }
         single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(androidContext().noBackupFilesDir)) }
         single<ScanConnectivity> { AndroidScanConnectivity(androidContext(), get()) }
         single<ScanClock> { SystemScanClock }

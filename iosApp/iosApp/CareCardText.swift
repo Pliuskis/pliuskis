@@ -77,6 +77,7 @@ enum CareCardText {
     static let failedMessage = "Please try again."
     static let tryAgain = "Try again"
     static let sourcesHeading = "Sources"
+    static let aiLine = "Pliuškis uses AI to name plants from your photos and to help draft care advice."
     static let safetySourceLine = "Pets and children safety comes from:"
     static let openSource = "Open source"
     static let deeperHeading = "One tap deeper"

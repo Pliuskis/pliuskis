@@ -12,7 +12,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
@@ -78,7 +77,7 @@ internal fun ComposeContentTestRule.assertEverythingReachableUnclipped(minTexts:
     val problems =
         (0 until count).mapNotNull { index ->
             val interaction = unmergedTexts()[index]
-            interaction.performScrollTo()
+            interaction.scrollToUnlessPinned()
             val node = interaction.fetchSemanticsNode()
             val layout = checkNotNull(node.textLayout()) { "text node $index has no text layout" }
             val text = layout.layoutInput.text.text
@@ -100,7 +99,7 @@ internal fun ComposeContentTestRule.assertButtonsReachableAndTallEnough(minButto
         (0 until count).mapNotNull { index ->
             val interaction = onAllNodes(hasClickAction())[index]
             val isBack = IsBackButton.matches(interaction.fetchSemanticsNode())
-            if (!isBack) interaction.performScrollTo()
+            if (!isBack) interaction.scrollToUnlessPinned()
             val node = interaction.fetchSemanticsNode()
             val minPx = MIN_TOUCH_TARGET_DP * node.layoutInfo.density.density
             val label =

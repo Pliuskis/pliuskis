@@ -11,12 +11,15 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.scan.KEPT_SCAN_LIFETIME_MILLIS
 import lt.setkus.pliuskis.core.scan.KeptScan
 import lt.setkus.pliuskis.core.scan.KeptScanOutcome
+import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanResult
 import lt.setkus.pliuskis.feature.camera.CameraCapture
 import lt.setkus.pliuskis.main.MainActivity
 import org.junit.Assert.assertTrue
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 
@@ -51,9 +54,18 @@ internal class AppReadyScanHarness(
         )
     }
 
-    fun keepReady(result: ScanResult): KeptScan =
+    fun keepReady(result: ScanResult): KeptScan = keepReadyAged(result, ageMillis = 0L)
+
+    fun keepExpiredReady(result: ScanResult): KeptScan =
+        keepReadyAged(result, ageMillis = KEPT_SCAN_LIFETIME_MILLIS + 1)
+
+    private fun keepReadyAged(
+        result: ScanResult,
+        ageMillis: Long,
+    ): KeptScan =
         runBlocking {
-            val scan = keptScans.add(listOf(appSolidJpeg(android.graphics.Color.RED)), 0L)
+            val keptAt = GlobalContext.get().get<ScanClock>().nowMillis() - ageMillis
+            val scan = keptScans.add(listOf(appSolidJpeg(android.graphics.Color.RED)), keptAt)
             keptScans.markReady(scan.id, KeptScanOutcome.Answer(result))
             scan
         }

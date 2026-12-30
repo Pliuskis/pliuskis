@@ -79,6 +79,10 @@ internal class KeptHarness(
 
     private var created = 0
 
+    var nowMillis = KEPT_AT_MILLIS
+
+    val analytics = RecordingSink()
+
     fun newViewModel(): ScanViewModel {
         created += 1
         return ViewModelProvider.create(
@@ -90,7 +94,8 @@ internal class KeptHarness(
                         scanAttempts = scanAttempts,
                         keptScans = store,
                         connectivity = connectivity,
-                        clock = ScanClock { KEPT_AT_MILLIS },
+                        clock = ScanClock { nowMillis },
+                        analytics = analytics,
                         sendWrongPlantReport = SendWrongPlantReportUseCase(NoopReportSender),
                     )
                 }

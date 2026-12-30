@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -27,7 +28,8 @@ class Story2CareCardFreshnessTest {
     private val careRow = SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
 
     private val noteOrControl =
-        hasClickAction() and !HasOpenSourceClick and !hasContentDescription("Back") and !careRow
+        hasClickAction() and !HasOpenSourceClick and !hasContentDescription("Back") and !careRow and
+            !hasTestTag("saveToMyPlants")
 
     private fun show(
         card: Story1TestCard,

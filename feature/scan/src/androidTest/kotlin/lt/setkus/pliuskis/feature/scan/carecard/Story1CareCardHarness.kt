@@ -30,6 +30,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -148,6 +149,13 @@ internal fun SemanticsNodeInteraction.texts(): List<String> =
         .getOrNull(SemanticsProperties.Text)
         .orEmpty()
         .map { it.text }
+
+internal fun SemanticsNodeInteraction.scrollToUnlessPinned() {
+    val pinned =
+        generateSequence(fetchSemanticsNode()) { it.parent }
+            .any { it.config.getOrNull(SemanticsProperties.TestTag) == "saveToMyPlants" }
+    if (!pinned) performScrollTo()
+}
 
 internal fun SemanticsNode.unclippedBounds(): Rect = Rect(positionInRoot, size.toSize())
 

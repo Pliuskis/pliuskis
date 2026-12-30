@@ -11,11 +11,13 @@ import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.scan.KeptScanOutcome
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanCandidate
+import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
 import lt.setkus.pliuskis.core.scan.ScanResult
 import lt.setkus.pliuskis.core.wrongplant.SendWrongPlantReportUseCase
 import lt.setkus.pliuskis.data.scan.FileKeptScanStore
+import lt.setkus.pliuskis.data.scan.SystemScanClock
 import lt.setkus.pliuskis.data.scan.applicationSupportPath
 import lt.setkus.pliuskis.data.scan.keptScanDirectory
 
@@ -23,8 +25,9 @@ private const val SCRIPTED_READY_SCAN_ID = "scripted-ready"
 
 class ScriptedReadyScans private constructor(
     private val store: KeptScanStore,
+    private val clock: ScanClock = SystemScanClock,
 ) {
-    val readyScans: ReadyScans = ReadyScans(store, ::scriptedViewModel)
+    val readyScans: ReadyScans = ReadyScans(store, clock, ::scriptedViewModel)
 
     @Throws(CancellationException::class)
     suspend fun seedIdentified(
@@ -54,7 +57,7 @@ class ScriptedReadyScans private constructor(
         photo: ByteArray,
         outcome: KeptScanOutcome,
     ): String {
-        val kept = store.add(listOf(photo), store.all().size.toLong())
+        val kept = store.add(listOf(photo), clock.nowMillis())
         store.markReady(kept.id, outcome)
         return kept.id
     }
@@ -65,7 +68,7 @@ class ScriptedReadyScans private constructor(
             scanAttempts = scanAttempts(),
             keptScans = store,
             connectivity = OnlineScans,
-            clock = { 0L },
+            clock = clock,
             sendWrongPlantReport = SendWrongPlantReportUseCase(ScriptedReportSender()),
         )
 

@@ -13,7 +13,9 @@ import lt.setkus.pliuskis.core.auth.AppleAuthorization
 import lt.setkus.pliuskis.core.auth.AppleTokenRevoker
 import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.scan.KeptScanStore
+import lt.setkus.pliuskis.core.scan.PhotoTrainingChoice
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
@@ -50,6 +52,10 @@ import lt.setkus.pliuskis.data.carecard.fileCareCardCopies
 import lt.setkus.pliuskis.data.mqttclient.IosMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.MqttTransport
+import lt.setkus.pliuskis.data.plants.filePlantRepository
+import lt.setkus.pliuskis.data.plants.plantDirectory
+import lt.setkus.pliuskis.data.privacy.PhotoTrainingResettingTokenStore
+import lt.setkus.pliuskis.data.privacy.UserDefaultsPhotoTrainingChoice
 import lt.setkus.pliuskis.data.scan.FileKeptScanStore
 import lt.setkus.pliuskis.data.scan.NetworkScanConnectivity
 import lt.setkus.pliuskis.data.scan.ScanApiRepository
@@ -118,7 +124,13 @@ internal fun iosDataModuleWith(
         careCardBindings(
             { careCardClient(scanEngine) },
         ) { fileCareCardCopies(careCardDirectory(applicationSupportPath())) }
-        single<TokenStore> { CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get()) }
+        single<PhotoTrainingChoice> { UserDefaultsPhotoTrainingChoice() }
+        single<TokenStore> {
+            PhotoTrainingResettingTokenStore(
+                delegate = CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get()),
+                choice = get(),
+            )
+        }
         single<AuthorizationBrowser> { WebAuthenticationBrowser() }
         single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
         single<AppleAuthorization> { NativeAppleAuthorization() }
@@ -136,6 +148,7 @@ internal fun iosDataModuleWith(
                 tokenStore = get(),
                 authenticator = get(),
                 integrity = IosAppAttestProof(appAttestService, appAttestKeyStore),
+                photoTraining = get(),
             )
         }
         single<ScanRepository> { get<ScanApiRepository>() }
@@ -151,6 +164,7 @@ internal fun iosDataModuleWith(
                 authenticator = get(),
             )
         }
+        single<PlantRepository> { filePlantRepository(plantDirectory(applicationSupportPath())) }
         single<KeptScanStore> { FileKeptScanStore(keptScanDirectory(applicationSupportPath())) }
         single<ScanConnectivity> { NetworkScanConnectivity(get()) }
         single<ScanClock> { SystemScanClock }
