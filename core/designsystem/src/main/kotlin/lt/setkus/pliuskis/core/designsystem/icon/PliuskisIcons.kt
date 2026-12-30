@@ -8,6 +8,8 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,4 +38,6 @@ object PliuskisIcons {
     val Clock: ImageVector = OutlinedSchedule
     val Refresh: ImageVector = Icons.Rounded.Refresh
     val Flag: ImageVector = OutlinedFlag
+    val ArrowDown: ImageVector = Icons.Rounded.KeyboardArrowDown
+    val ArrowUp: ImageVector = Icons.Rounded.KeyboardArrowUp
 }

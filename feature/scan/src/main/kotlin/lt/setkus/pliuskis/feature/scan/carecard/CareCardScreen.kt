@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -19,10 +20,17 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +40,8 @@ import lt.setkus.pliuskis.core.designsystem.component.PliuskisLoading
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardError
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardState
+import lt.setkus.pliuskis.core.presentation.carecard.CareRowKind
+import lt.setkus.pliuskis.core.presentation.carecard.careRows
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ReportStatus
 import lt.setkus.pliuskis.feature.scan.PrimaryAction
@@ -39,6 +49,7 @@ import lt.setkus.pliuskis.feature.scan.R
 import lt.setkus.pliuskis.feature.scan.ScanLayout
 import lt.setkus.pliuskis.feature.scan.ScanMessage
 import lt.setkus.pliuskis.feature.scan.ScanTitle
+import kotlin.math.roundToInt
 
 @Composable
 @Suppress("LongParameterList")
@@ -50,6 +61,7 @@ internal fun CareCardScreen(
     modifier: Modifier = Modifier,
     correction: ReportStatus = ReportStatus.IDLE,
     checkedAtFormatter: CheckedAtFormatter = CheckedAtFormatter(),
+    initiallyOpenRows: Set<CareRowKind> = emptySet(),
 ) {
     val snackbarHost = remember { SnackbarHostState() }
     val sentMessage = stringResource(R.string.scan_report_sent)
@@ -63,16 +75,27 @@ internal fun CareCardScreen(
             }
         if (message != null) snackbarHost.showSnackbar(message, duration = SnackbarDuration.Short)
     }
+    val scrollState = rememberScrollState()
+    var headingBottom by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    val topPadding = with(LocalDensity.current) { Spacing.sm.roundToPx() }
+    val nameInBar by remember(state, topPadding) {
+        derivedStateOf {
+            state is CareCardState.Content && scrollState.value.toLong() > headingBottom.toLong() + topPadding
+        }
+    }
     Box(modifier = modifier) {
         ScanLayout(
             onBack = onBack,
             backDescription = stringResource(R.string.scan_back),
             backModifier = Modifier.size(Spacing.minTouchTarget),
+            barTitle = if (nameInBar) target.commonName ?: target.latinName else null,
+            scrollState = scrollState,
         ) {
-            CareCardNames(target)
+            CareCardNames(target) { headingBottom = it }
             Spacer(modifier = Modifier.height(Spacing.sm))
             when (state) {
-                is CareCardState.Content -> CareCardContent(target, state, checkedAtFormatter, onRetry)
+                is CareCardState.Content ->
+                    CareCardContent(target, state, checkedAtFormatter, onRetry, initiallyOpenRows)
                 CareCardState.Loading -> CareCardLoading(target)
                 is CareCardState.Error -> CareCardError(target, state.reason, onRetry)
             }
@@ -88,11 +111,17 @@ internal fun CareCardScreen(
 }
 
 @Composable
-private fun CareCardNames(target: CareCardTarget) {
+private fun CareCardNames(
+    target: CareCardTarget,
+    onHeadingBottom: (Int) -> Unit,
+) {
     Text(
         text = target.commonName ?: target.latinName,
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.semantics { heading() },
+        modifier =
+            Modifier
+                .onGloballyPositioned { onHeadingBottom(it.positionInParent().y.roundToInt() + it.size.height) }
+                .semantics { heading() },
     )
     if (target.commonName != null) {
         Text(
@@ -156,6 +185,7 @@ private fun CareCardContent(
     state: CareCardState.Content,
     checkedAtFormatter: CheckedAtFormatter,
     onRetry: () -> Unit,
+    initiallyOpenRows: Set<CareRowKind>,
 ) {
     val resources = LocalContext.current.resources
     val card = state.card
@@ -168,6 +198,7 @@ private fun CareCardContent(
         WaterTile(card.glance.water, resources)
         PlacementTile(card.glance.placement)
         EaseTile(card.glance.ease)
+        CareRowsSection(remember(card) { careRows(card) }, initiallyOpenRows)
         sourcesModel(card)?.let { SourcesSection(it) }
     }
 }
