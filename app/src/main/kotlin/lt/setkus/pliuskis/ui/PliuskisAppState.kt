@@ -15,11 +15,14 @@ import kotlinx.coroutines.flow.stateIn
 import lt.setkus.pliuskis.core.presentation.session.SessionState
 import lt.setkus.pliuskis.core.scan.KeptScanState
 import lt.setkus.pliuskis.core.scan.KeptScanStore
+import lt.setkus.pliuskis.core.scan.ScanClock
+import lt.setkus.pliuskis.core.scan.deleteExpired
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
 import lt.setkus.pliuskis.feature.devices.navigation.DEVICES_ROUTE_PATTERN
 import lt.setkus.pliuskis.feature.scan.navigation.ScanStart
 import lt.setkus.pliuskis.feature.scan.navigation.navigateToReadyScan
 import lt.setkus.pliuskis.feature.signin.navigation.LANDING_ROUTE
+import lt.setkus.pliuskis.feature.signin.navigation.navigateToSettings
 import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
 import lt.setkus.pliuskis.notification.ReadyScanOpening
 
@@ -70,11 +73,17 @@ class PliuskisAppState(
         navController.navigate(DEVICES_ROUTE_PATTERN)
     }
 
+    fun openSettings() {
+        navController.navigateToSettings()
+    }
+
     suspend fun openReadyScan(
         opening: ReadyScanOpening,
         keptScans: KeptScanStore,
+        clock: ScanClock,
     ) {
         val scanId = (opening as? ReadyScanOpening.Scan)?.scanId
+        keptScans.deleteExpired(clock.nowMillis())
         val ready = keptScans.all().any { it.state is KeptScanState.Ready && (scanId == null || it.id == scanId) }
         if (ready) navController.navigateToReadyScan(scanStart, scanId)
     }

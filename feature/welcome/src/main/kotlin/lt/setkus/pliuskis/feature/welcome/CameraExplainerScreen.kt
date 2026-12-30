@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import lt.setkus.pliuskis.core.designsystem.component.privacyLineWithLink
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 
@@ -71,9 +73,14 @@ private fun HowWeUseIt() {
     ) {
         UseRow(icon = PliuskisIcons.Camera, text = stringResource(R.string.camera_explainer_only_while_scanning))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        UseRow(icon = PliuskisIcons.Plant, text = stringResource(R.string.camera_explainer_only_to_name))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        UseRow(icon = PliuskisIcons.Lock, text = stringResource(R.string.camera_explainer_not_kept))
+        UseRow(
+            icon = PliuskisIcons.Lock,
+            text =
+                privacyLineWithLink(
+                    sentence = stringResource(R.string.privacy_line),
+                    linkText = stringResource(R.string.privacy_policy_link),
+                ),
+        )
     }
 }
 
@@ -81,6 +88,14 @@ private fun HowWeUseIt() {
 private fun UseRow(
     icon: ImageVector,
     text: String,
+) {
+    UseRow(icon = icon, text = AnnotatedString(text))
+}
+
+@Composable
+private fun UseRow(
+    icon: ImageVector,
+    text: AnnotatedString,
 ) {
     Row(
         modifier =

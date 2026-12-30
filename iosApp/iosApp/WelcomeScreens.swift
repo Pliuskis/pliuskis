@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WelcomeScreen: View {
     let account: AccountActions?
+    var onSettings: (() -> Void)?
     let onScanPlant: () -> Void
 
     var body: some View {
@@ -19,7 +20,7 @@ struct WelcomeScreen: View {
                     .foregroundStyle(Flora.leaf)
                     Spacer()
                     if let account {
-                        AccountMenu(actions: account)
+                        AccountMenu(actions: account, onSettings: onSettings)
                             .labelStyle(.iconOnly)
                             .font(.title2)
                             .tint(Flora.leaf)
@@ -36,6 +37,8 @@ struct WelcomeScreen: View {
                 }
                 PrimaryActionButton(title: "Scan a plant", systemImage: "camera", action: onScanPlant)
                     .accessibilityIdentifier("welcome.scan")
+                PrivacyLine(font: .footnote)
+                    .accessibilityIdentifier("welcome.privacy")
             }
             .padding(.horizontal, Flora.Spacing.md)
             .padding(.vertical, Flora.Spacing.lg)
@@ -64,6 +67,37 @@ struct WelcomeScreen: View {
     }
 }
 
+struct PrivacyLine: View {
+    let font: Font
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Text(line)
+            .font(font)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.openURL, OpenURLAction { url in
+                LandingLinks { openURL($0) }.handle(url)
+                return .handled
+            })
+    }
+
+    private var line: AttributedString {
+        let word = String(localized: "Privacy Policy")
+        var text = AttributedString(
+            String(localized: "We use your photo to name your plant and delete it after 30 days, unless you choose to share it.")
+                + " " + word
+        )
+        if let range = text.range(of: word, options: .backwards) {
+            text[range].link = URL(string: LandingLinks.privacyPolicyAddress)
+            text[range].underlineStyle = .single
+        }
+        return text
+    }
+}
+
 struct CameraExplainerScreen: View {
     let onAllowCamera: () -> Void
     let onChooseFromGallery: () -> Void
@@ -80,9 +114,16 @@ struct CameraExplainerScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 UseRow(systemImage: "camera", text: "Only while you scan")
                 Divider()
-                UseRow(systemImage: "leaf", text: "Photos are used only to name your plant")
-                Divider()
-                UseRow(systemImage: "lock", text: "We don't keep your photos unless you say so")
+                HStack(spacing: Flora.Spacing.md) {
+                    Image(systemName: "lock")
+                        .foregroundStyle(Flora.leaf)
+                        .frame(width: 24)
+                        .accessibilityHidden(true)
+                    PrivacyLine(font: .body)
+                        .accessibilityIdentifier("cameraExplainer.privacy")
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, Flora.Spacing.sm)
             }
             .padding(.horizontal, Flora.Spacing.md)
             .background(Flora.card, in: RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))

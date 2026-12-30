@@ -9,6 +9,7 @@ import lt.setkus.pliuskis.core.scan.KeptScanState
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanNetworkException
+import lt.setkus.pliuskis.core.scan.deleteExpired
 
 internal fun Throwable.keptVariant(): KeptVariant? =
     when (this) {
@@ -27,7 +28,12 @@ internal suspend fun KeptScanStore.keep(
         ifRight = { ScanState.Kept(variant, photos.size, photos.first()) },
     )
 
-internal suspend fun KeptScanStore.takeReady(pick: (KeptScan) -> Boolean): ScanState? {
+internal suspend fun KeptScanStore.takeReady(
+    clock: ScanClock,
+    pick: (KeptScan) -> Boolean,
+): ScanState? {
+    val now = clock.nowMillis()
+    deleteExpired(now)
     val ready = all().firstOrNull { it.state is KeptScanState.Ready && pick(it) }
     ready?.let { delete(it.id) }
     return ready?.let { scan -> (scan.state as? KeptScanState.Ready)?.outcome?.let { keptResult(scan.photos, it) } }

@@ -13,9 +13,11 @@ import lt.setkus.pliuskis.core.analytics.AnalyticsDataReset
 import lt.setkus.pliuskis.core.analytics.NoOpAnalyticsDataReset
 import lt.setkus.pliuskis.core.plants.AccountPlantsRemover
 import lt.setkus.pliuskis.core.plants.plantWrites
+import lt.setkus.pliuskis.core.scan.KeptScanStore
 
 private const val TAG = "DeleteAccount"
 
+@Suppress("LongParameterList")
 class DeleteAccountUseCase(
     private val authenticator: Authenticator,
     private val tokenStore: TokenStore,
@@ -23,6 +25,7 @@ class DeleteAccountUseCase(
     private val appleTokenRevoker: AppleTokenRevoker,
     private val accountPlants: AccountPlantsRemover,
     private val analyticsDataReset: AnalyticsDataReset = NoOpAnalyticsDataReset,
+    private val keptScans: KeptScanStore? = null,
 ) : BaseUseCase<Unit, Unit> {
     override fun invoke(param: Unit): Flow<Either<Throwable, Unit>> =
         flow {
@@ -46,6 +49,7 @@ class DeleteAccountUseCase(
         }
         tokenStore.clear()
         analyticsDataReset.reset()
+        Either.catch { keptScans?.let { store -> store.all().forEach { store.delete(it.id) } } }
     }
 
     private suspend fun revokeAppleTokens(accessToken: String) {

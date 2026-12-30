@@ -209,7 +209,14 @@ private class ReadyScans(
 ) : KeptScanStore {
     private val entries =
         result?.let {
-            mutableListOf(KeptScan("kept-1", photos, 0L, KeptScanState.Ready(KeptScanOutcome.Answer(it))))
+            mutableListOf(
+                KeptScan(
+                    "kept-1",
+                    photos,
+                    System.currentTimeMillis(),
+                    KeptScanState.Ready(KeptScanOutcome.Answer(it)),
+                ),
+            )
         } ?: mutableListOf()
 
     override suspend fun add(

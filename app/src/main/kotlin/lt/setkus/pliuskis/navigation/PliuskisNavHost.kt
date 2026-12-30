@@ -25,6 +25,7 @@ import lt.setkus.pliuskis.feature.scan.navigation.navigateToScan
 import lt.setkus.pliuskis.feature.scan.navigation.scanGraph
 import lt.setkus.pliuskis.feature.signin.navigation.LANDING_ROUTE
 import lt.setkus.pliuskis.feature.signin.navigation.landingScreen
+import lt.setkus.pliuskis.feature.signin.navigation.settingsScreen
 import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
 import lt.setkus.pliuskis.feature.welcome.navigation.navigateToCameraExplainer
 import lt.setkus.pliuskis.feature.welcome.navigation.welcomeScreens
@@ -49,6 +50,7 @@ fun PliuskisNavHost(
         modifier = modifier,
     ) {
         landingScreen()
+        settingsScreen(onBack = { navController.popBackStack() })
         welcomeScreens(
             navController = navController,
             onOpenCamera = { navController.openCamera(startingPhoto = null) },
