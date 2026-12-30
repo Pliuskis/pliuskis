@@ -6,6 +6,7 @@ struct AccountActions {
     let onDeleteAccount: () -> Void
     var onMyDevices: (() -> Void)?
     var consent: AnalyticsConsentModel?
+    var privacy: SettingsPrivacyModel?
 }
 
 struct LiveSession: View {
@@ -15,6 +16,10 @@ struct LiveSession: View {
     @StateObject private var readyScans = ReadyScanCoordinator(scans: KeptScanEntryPointKt.readyScans())
     @State private var state: SessionState?
     @State private var consent = AnalyticsConsentModel(consent: AnalyticsEntryPointKt.createAnalyticsConsent())
+    @State private var privacy = SettingsPrivacyModel(
+        photoTraining: PhotoTrainingEntryPointKt.createPhotoTrainingChoice(),
+        links: LandingLinks { UIApplication.shared.open($0) }
+    )
     @State private var deletion: AccountDeletionState?
     @State private var startsScanning = false
     @State private var showingDevices = false
@@ -80,7 +85,8 @@ struct LiveSession: View {
                     onSignOut: { session.signOut() },
                     onDeleteAccount: { session.requestAccountDeletion() },
                     onMyDevices: { showingDevices = true },
-                    consent: consent
+                    consent: consent,
+                    privacy: privacy
                 ),
                 startsScanning: startsScanning,
                 onScanKept: KeptScanApp.scanKept,
@@ -92,7 +98,8 @@ struct LiveSession: View {
                     account: AccountActions(
                         onSignOut: { session.signOut() },
                         onDeleteAccount: { session.requestAccountDeletion() },
-                        consent: consent
+                        consent: consent,
+                        privacy: privacy
                     ),
                     onClose: { showingDevices = false }
                 )
@@ -123,12 +130,17 @@ struct LiveDevices: View {
 
 struct AccountMenu: View {
     let actions: AccountActions
+    var onSettings: (() -> Void)?
 
     var body: some View {
         Menu {
             if let onMyDevices = actions.onMyDevices {
                 Button("My devices", systemImage: "sensor", action: onMyDevices)
                     .accessibilityIdentifier("account.myDevices")
+            }
+            if actions.privacy != nil, let onSettings {
+                Button("Settings", systemImage: "gearshape", action: onSettings)
+                    .accessibilityIdentifier("account.settings")
             }
             if let consent = actions.consent {
                 Toggle(

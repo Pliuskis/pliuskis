@@ -1,5 +1,5 @@
 # My plants
-**Last verified**: 2026-12-29
+**Last verified**: 2026-12-30
 **Scope**: the plants a signed-in owner saves, stored on the phone by the shared modules of both apps, and the
 screens of both apps that save and list them.
 
@@ -66,6 +66,7 @@ needs no connection and belongs to the account that was signed in when it was sa
   main thread, to about the frame's size. No photo, or one that can't be decoded, shows the plant icon.
 
 ## My plants screen (iOS)
+- The home button is below the privacy line, as on Android.
 - `MyPlantsScreen` is the route `WelcomeRoute.myPlants` of `WelcomeFlow`, over the same `MyPlantsViewModel` as the home
   button (`MyPlantsHome.showsButton`), and follows the same rules as on Android. Signing out removes the whole flow.
 - Cards sit in an adaptive `LazyVGrid`. `PlantPhoto` decodes a photo off the main thread to a thumbnail when its card

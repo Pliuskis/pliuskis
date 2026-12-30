@@ -1,5 +1,5 @@
 # Sign-in and session
-**Last verified**: 2026-12-29 (PLIUS-106: the delete dialogs of both apps name the saved plants;
+**Last verified**: 2026-12-30 (PLIUS-106: the iOS delete dialog names the saved plants); 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-7 / PLIUS-122, the link to privacy.md; STORY-6 / PLIUS-122, the iOS Settings item and screen; STORY-4 / PLIUS-122, the Android Settings item and screen; merge of master: account deletion deletes the saved plants and the kept scans); 2026-12-28 (know_what_happens_to_my_photos_and_data STORY-1 / PLIUS-122, account deletion deletes the kept scans); 2026-12-23 (save_my_plant STORY-3: the Android delete dialog names the saved plants;
 2026-12-22 save_my_plant STORY-1 / PLIUS-105: account deletion deletes the saved plants;
 2026-12-05: kmp_cognito_login STORY-1 / PLIUS-34, app part; STORY-5 / PLIUS-42, the Apple
 revoke of account deletion; STORY-6 / PLIUS-43, the public pages; STORY-2 / PLIUS-35, the MQTT connection over the
@@ -19,8 +19,15 @@ opens the camera before signing in (see [first-launch.md](first-launch.md)). The
 through the Cognito user pool's managed login, in the system browser (a Custom Tab on Android, an
 `ASWebAuthenticationSession` on iOS). Debug builds sign in to the dev stack, Release builds to the prod stack. The
 tokens stay in secure storage, so the next launch skips the landing screen. The signed-in home (the welcome screen
-with "Scan a plant") and the device list have an account menu with "Sign out" and "Delete account"; the home's menu
-also has "My devices".
+with "Scan a plant") and the device list have an account menu with "Settings", "Share usage data", "Sign out" and "Delete account"; the home's menu
+also has "My devices" (above "Settings"). On Android "Settings" opens `SettingsScreen` (`feature/signin`, route
+`SETTINGS_ROUTE`): the section "Privacy" with "Your photos", "AI in Pliuškis", the switch "Use my photos to improve plant
+identification" (the shared `PhotoTrainingChoice`, off on a new install and after sign-out) and the "Privacy Policy" link.
+On iOS "Settings" pushes `SettingsScreen` (`iosApp/iosApp/SettingsScreen.swift`) with the same four items; its toggle is
+bound by `SettingsPrivacyModel` (`SettingsPrivacyModel.swift`) to the shared `PhotoTrainingSetting`
+(`createPhotoTrainingChoice()` in `shared`), and the link opens the policy through `LandingLinks`. The UI test scenario
+`signedInConsentDenied` runs it over `createInMemoryPhotoTrainingChoice(initial:)` and shows the stored value as
+`uiTestScenario.photoTraining`.
 
 The flow is shared Kotlin. `core/domain` has the use cases over two ports: `Authenticator` (Cognito) and
 `TokenStore` (secure storage). `core/presentation` has `SignInViewModel` and `SessionViewModel`. `core/data` holds
@@ -77,9 +84,10 @@ sign in too but use the LAN broker.
    that the saved plants are deleted too. Cancel calls
    nothing. Delete calls `DeleteAccountUseCase`: Cognito `DeleteUser` on `cognito-idp.<region>.amazonaws.com` with
    the stored access token, then the account's saved plants and the stored session are removed (see
-   [My plants](my-plants.md)) and the app shows the landing screen. The plants are removed before the session, under the
-   same lock as a plant save, so no save can leave a plant behind. If `DeleteUser` fails, nothing is removed, the
-   user stays signed in and the state is `DeleteFailed` ("Try again" or "Cancel").
+   [My plants](my-plants.md)), every kept scan on the phone is deleted (waiting and ready, see
+   [scan-queue.md](scan-queue.md)) and the app shows the landing screen. The plants are removed before the session, under
+   the same lock as a plant save, so no save can leave a plant behind. If `DeleteUser` fails, nothing is removed, the
+   user stays signed in, the kept scans stay and the state is `DeleteFailed` ("Try again" or "Cancel").
 8. **Apple revoke (Apple users only).** App Store guideline 5.1.1(v) needs an Apple user's Apple tokens revoked too.
    `DeleteAccountUseCase` reads the provider from the stored ID token's `identities` claim (`signInProvider()`,
    `providerName` `SignInWithApple`). For an Apple user it first asks the `AppleAuthorization` port for a fresh Apple
@@ -130,7 +138,8 @@ ends in an error state.
 
 ### Privacy policy and account-deletion pages
 Both stores need a privacy policy URL, and Google Play also needs a web page where a user can ask for account
-deletion without the app. Both are on the owner's website, outside this repository, and the owner maintains them:
+deletion without the app. Both are on the owner's website, outside this repository, and the owner maintains them. What the pages and both stores'
+privacy answers must say about photos, AI, retention and analytics is listed in [privacy.md](privacy.md):
 
 - Privacy policy, with the section "Data Retention and Deleting Your Account":
   https://setkus.lt/pliuskis-privacy-policy/

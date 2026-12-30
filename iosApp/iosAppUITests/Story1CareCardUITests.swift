@@ -56,7 +56,12 @@ final class Story1CareCardUITests: XCTestCase {
         XCTAssertFalse(CareCardUI.element(app, "careCard.chip").exists)
         XCTAssertFalse(CareCardUI.element(app, "careCard.notice").exists)
         XCTAssertEqual(CareCardUI.count(app, labelContaining: "Basic care only"), 0)
-        XCTAssertEqual(CareCardUI.count(app, labelContaining: "General guidance"), 0)
+        let generalOutsideRows = NSPredicate(
+            format: "label CONTAINS %@ AND NOT (identifier BEGINSWITH %@)",
+            "General guidance",
+            "careCard.row."
+        )
+        XCTAssertEqual(app.descendants(matching: .any).matching(generalOutsideRows).count, 0)
     }
 
     @MainActor

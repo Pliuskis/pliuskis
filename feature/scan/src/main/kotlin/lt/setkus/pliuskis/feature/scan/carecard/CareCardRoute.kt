@@ -23,6 +23,7 @@ internal fun CareCardRoute(
 ) {
     val viewModel = careCardViewModel(target, session)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     CareCardScreen(
         target = target,
         state = state,
@@ -30,6 +31,11 @@ internal fun CareCardRoute(
         onRetry = viewModel::retry,
         modifier = modifier,
         correction = correction,
+        feedback = feedback,
+        onYes = viewModel::answerYes,
+        onNo = viewModel::answerNo,
+        onSendReason = viewModel::sendReason,
+        onSkipReason = viewModel::skipReason,
         onSave = onSave,
     )
 }

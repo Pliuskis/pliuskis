@@ -39,6 +39,8 @@ val scanModule =
                 target = params.get(),
                 openCareCard = get<OpenCareCardUseCase>(),
                 connectivity = get(),
+                answers = get(),
+                sender = get(),
             )
         }
     }

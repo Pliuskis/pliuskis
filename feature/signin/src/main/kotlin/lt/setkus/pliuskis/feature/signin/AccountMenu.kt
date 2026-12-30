@@ -29,12 +29,14 @@ import lt.setkus.pliuskis.core.analytics.AnalyticsConsent
 import lt.setkus.pliuskis.core.analytics.ConsentAnswer
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 
+@Suppress("LongParameterList")
 @Composable
 fun AccountMenu(
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier,
     onMyDevices: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null,
     consent: AnalyticsConsent? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -49,6 +51,15 @@ fun AccountMenu(
                     onClick = {
                         expanded = false
                         onMyDevices()
+                    },
+                )
+            }
+            if (onSettings != null) {
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(id = R.string.account_settings)) },
+                    onClick = {
+                        expanded = false
+                        onSettings()
                     },
                 )
             }

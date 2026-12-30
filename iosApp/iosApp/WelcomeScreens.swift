@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WelcomeScreen: View {
     let account: AccountActions?
+    var onSettings: (() -> Void)?
     let onScanPlant: () -> Void
     var onMyPlants: (() -> Void)?
 
@@ -20,7 +21,7 @@ struct WelcomeScreen: View {
                     .foregroundStyle(Flora.leaf)
                     Spacer()
                     if let account {
-                        AccountMenu(actions: account)
+                        AccountMenu(actions: account, onSettings: onSettings)
                             .labelStyle(.iconOnly)
                             .font(.title2)
                             .tint(Flora.leaf)
@@ -35,13 +36,13 @@ struct WelcomeScreen: View {
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
-                VStack(spacing: Flora.Spacing.sm) {
-                    PrimaryActionButton(title: "Scan a plant", systemImage: "camera", action: onScanPlant)
-                        .accessibilityIdentifier("welcome.scan")
-                    if let onMyPlants {
-                        BorderedActionButton(title: "My plants", action: onMyPlants)
-                            .accessibilityIdentifier("welcome.myPlants")
-                    }
+                PrimaryActionButton(title: "Scan a plant", systemImage: "camera", action: onScanPlant)
+                    .accessibilityIdentifier("welcome.scan")
+                PrivacyLine(font: .footnote)
+                    .accessibilityIdentifier("welcome.privacy")
+                if let onMyPlants {
+                    BorderedActionButton(title: "My plants", action: onMyPlants)
+                        .accessibilityIdentifier("welcome.myPlants")
                 }
             }
             .padding(.horizontal, Flora.Spacing.md)
@@ -58,7 +59,7 @@ struct WelcomeScreen: View {
     private var illustration: some View {
         RoundedRectangle(cornerRadius: Flora.Radius.healthCard, style: .continuous)
             .fill(Flora.track)
-            .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
+            .frame(maxWidth: .infinity, minHeight: 220, maxHeight: onMyPlants == nil ? 340 : 230)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 Image("PlantIcon")
@@ -68,6 +69,37 @@ struct WelcomeScreen: View {
             }
             .accessibilityElement()
             .accessibilityLabel("A phone held over a houseplant")
+    }
+}
+
+struct PrivacyLine: View {
+    let font: Font
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Text(line)
+            .font(font)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.openURL, OpenURLAction { url in
+                LandingLinks { openURL($0) }.handle(url)
+                return .handled
+            })
+    }
+
+    private var line: AttributedString {
+        let word = String(localized: "Privacy Policy")
+        var text = AttributedString(
+            String(localized: "We use your photo to name your plant and delete it after 30 days, unless you choose to share it.")
+                + " " + word
+        )
+        if let range = text.range(of: word, options: .backwards) {
+            text[range].link = URL(string: LandingLinks.privacyPolicyAddress)
+            text[range].underlineStyle = .single
+        }
+        return text
     }
 }
 
@@ -87,9 +119,16 @@ struct CameraExplainerScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 UseRow(systemImage: "camera", text: "Only while you scan")
                 Divider()
-                UseRow(systemImage: "leaf", text: "Photos are used to name your plant, and to show it if you save it")
-                Divider()
-                UseRow(systemImage: "lock", text: "We don't keep your photos unless you say so")
+                HStack(spacing: Flora.Spacing.md) {
+                    Image(systemName: "lock")
+                        .foregroundStyle(Flora.leaf)
+                        .frame(width: 24)
+                        .accessibilityHidden(true)
+                    PrivacyLine(font: .body)
+                        .accessibilityIdentifier("cameraExplainer.privacy")
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, Flora.Spacing.sm)
             }
             .padding(.horizontal, Flora.Spacing.md)
             .background(Flora.card, in: RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))

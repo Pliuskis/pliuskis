@@ -3,6 +3,7 @@
 package lt.setkus.pliuskis.shared
 
 import kotlinx.coroutines.flow.first
+import lt.setkus.pliuskis.core.carecard.CareCardAnswerSender
 import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.connect.ConnectUseCase
 import lt.setkus.pliuskis.core.di.coreModule
@@ -92,6 +93,8 @@ internal val sharedViewModelModule =
                 target = params.get(),
                 openCareCard = get<OpenCareCardUseCase>(),
                 connectivity = get(),
+                answers = get(),
+                sender = get(),
             )
         }
         factory { params ->
@@ -182,3 +185,7 @@ fun createSavePlantViewModel(
 ): SavePlantViewModel = KoinPlatform.getKoin().get { parametersOf(target, photo) }
 
 fun createMyPlantsViewModel(): MyPlantsViewModel = KoinPlatform.getKoin().get()
+
+fun startCareCardAnswerSending() {
+    KoinPlatform.getKoin().get<CareCardAnswerSender>().start()
+}

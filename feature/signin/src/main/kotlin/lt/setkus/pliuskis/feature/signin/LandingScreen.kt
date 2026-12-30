@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lt.setkus.pliuskis.core.auth.AuthProvider
+import lt.setkus.pliuskis.core.designsystem.component.PRIVACY_POLICY_URL
 import lt.setkus.pliuskis.core.designsystem.icon.PliuskisIcons
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 import lt.setkus.pliuskis.core.presentation.signin.SignInState
@@ -50,7 +51,6 @@ import lt.setkus.pliuskis.core.presentation.signin.SignInViewModel
 import org.koin.androidx.compose.koinViewModel
 
 private const val TERMS_URL = "https://setkus.lt/pliuskis-terms/"
-private const val PRIVACY_POLICY_URL = "https://setkus.lt/pliuskis-privacy-policy/"
 
 private val ContentMaxWidth = 480.dp
 private val IllustrationMinHeight = 200.dp

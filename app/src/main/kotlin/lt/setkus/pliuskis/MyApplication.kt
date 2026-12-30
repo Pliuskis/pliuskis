@@ -67,6 +67,7 @@ class MyApplication :
         koin.get<AnalyticsSink>()
         scheduleWaitingScans(koin.get())
         warmUpIntegrity(koin.get())
+        startCareCardAnswerSender(koin)
     }
 
     private fun warmUpIntegrity(proof: PlayIntegrityProof) {

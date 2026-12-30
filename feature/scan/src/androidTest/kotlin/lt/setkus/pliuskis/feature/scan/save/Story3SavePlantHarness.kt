@@ -25,10 +25,15 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import lt.setkus.pliuskis.core.auth.AuthTokens
 import lt.setkus.pliuskis.core.auth.TokenStore
+import lt.setkus.pliuskis.core.carecard.CareCardAnswerSender
+import lt.setkus.pliuskis.core.carecard.CareCardAnswerStore
 import lt.setkus.pliuskis.core.carecard.CareCardRepository
 import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
 import lt.setkus.pliuskis.core.di.coreModule
@@ -56,12 +61,15 @@ import lt.setkus.pliuskis.feature.scan.ScanFlow
 import lt.setkus.pliuskis.feature.scan.Story7FakeScanRepository
 import lt.setkus.pliuskis.feature.scan.Story7ScanAnswers
 import lt.setkus.pliuskis.feature.scan.carecard.Story3CareCardRepository
+import lt.setkus.pliuskis.feature.scan.carecard.Story3MemoryAnswerStore
+import lt.setkus.pliuskis.feature.scan.carecard.Story3SettledAnswerApi
 import lt.setkus.pliuskis.feature.scan.scanModule
 import lt.setkus.pliuskis.feature.scan.search.Story3TestCatalogue
 import org.junit.rules.ExternalResource
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 import java.io.ByteArrayOutputStream
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -190,6 +198,16 @@ class Story3SavePlantKoinRule : ExternalResource() {
                 single<PlantCatalogue> { Story3TestCatalogue }
                 single<TokenStore> { signedIn() }
                 single<ScanClock> { ScanClock { System.currentTimeMillis() } }
+                single<CareCardAnswerStore> { Story3MemoryAnswerStore() }
+                single {
+                    CareCardAnswerSender(
+                        store = get(),
+                        api = Story3SettledAnswerApi,
+                        connectivity = get(),
+                        clock = { System.currentTimeMillis() },
+                        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                    )
+                } onClose { it?.stop() }
             }
         startKoin { modules(coreModule, fakes, scanModule) }
     }
@@ -209,7 +227,14 @@ private class ReadyScans(
 ) : KeptScanStore {
     private val entries =
         result?.let {
-            mutableListOf(KeptScan("kept-1", photos, 0L, KeptScanState.Ready(KeptScanOutcome.Answer(it))))
+            mutableListOf(
+                KeptScan(
+                    "kept-1",
+                    photos,
+                    System.currentTimeMillis(),
+                    KeptScanState.Ready(KeptScanOutcome.Answer(it)),
+                ),
+            )
         } ?: mutableListOf()
 
     override suspend fun add(
@@ -233,7 +258,8 @@ private object NoReports : WrongPlantReportSender {
     override suspend fun send(report: WrongPlantReport) = Unit
 }
 
-internal val isRoom = SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
+internal val isRoom =
+    SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected) and hasAnyAncestor(hasTestTag(SHEET_TAG))
 
 internal class Story3SavePlantHarness(
     private val rule: AndroidComposeTestRule<*, *>,

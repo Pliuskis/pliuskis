@@ -417,6 +417,8 @@ private struct UITestSessionScenarioView: View {
     @State private var attempts = 0
     @State private var consent: AnalyticsConsentModel?
     @State private var deletion: AccountDeletionState = AccountDeletionStateIdle.shared
+    @State private var privacy: SettingsPrivacyModel?
+    @State private var showingDevices = false
 
     init(scenario: UITestScenario, outcome: UITestSignInOutcome) {
         self.scenario = scenario
@@ -425,6 +427,10 @@ private struct UITestSessionScenarioView: View {
         _consent = State(initialValue: scenario.initialConsent.map {
             AnalyticsConsentModel(consent: AnalyticsEntryPointKt.createInMemoryAnalyticsConsent(initial: $0))
         })
+        _privacy = State(initialValue: scenario == .signedInConsentDenied ? SettingsPrivacyModel(
+            photoTraining: PhotoTrainingEntryPointKt.createInMemoryPhotoTrainingChoice(initial: false),
+            links: LandingLinks { _ in }
+        ) : nil)
     }
 
     var body: some View {
@@ -436,6 +442,10 @@ private struct UITestSessionScenarioView: View {
                     if let consent {
                         Text(consent.label)
                             .accessibilityIdentifier("uiTestScenario.consent")
+                    }
+                    if let privacy {
+                        Text(privacy.isPhotoTrainingOn ? "true" : "false")
+                            .accessibilityIdentifier("uiTestScenario.photoTraining")
                     }
                     Spacer()
                     Button("Test sign-out", action: signOut)
@@ -449,14 +459,12 @@ private struct UITestSessionScenarioView: View {
 
     @ViewBuilder
     private var content: some View {
-        if signedIn {
+        if signedIn && showingDevices {
+            UITestAccountDevicesView(account: accountActions(showsDevices: false), onClose: { showingDevices = false })
+        } else if signedIn {
             WelcomeFlow(
                 cameraAccess: scenario.landingCameraAccess,
-                account: AccountActions(
-                    onSignOut: signOut,
-                    onDeleteAccount: { deletion = AccountDeletionStateConfirming.shared },
-                    consent: consent
-                ),
+                account: accountActions(showsDevices: true),
                 startsScanning: startsScanning
             )
             .analyticsConsentAlert(consent)
@@ -468,6 +476,16 @@ private struct UITestSessionScenarioView: View {
         } else {
             LandingScreen(state: signInState, onGoogle: signIn, onApple: signIn, links: LandingLinks { _ in })
         }
+    }
+
+    private func accountActions(showsDevices: Bool) -> AccountActions {
+        AccountActions(
+            onSignOut: signOut,
+            onDeleteAccount: { deletion = AccountDeletionStateConfirming.shared },
+            onMyDevices: showsDevices && privacy != nil ? { showingDevices = true } : nil,
+            consent: consent,
+            privacy: privacy
+        )
     }
 
     private func signIn() {
@@ -485,8 +503,40 @@ private struct UITestSessionScenarioView: View {
 
     private func signOut() {
         signedIn = false
+        showingDevices = false
+        privacy?.setPhotoTraining(false)
         startsScanning = false
         signInState = SignInStateSignedOut.shared
+    }
+}
+
+private struct UITestAccountDevicesView: View {
+    let account: AccountActions
+    let onClose: () -> Void
+
+    @State private var showingSettings = false
+
+    var body: some View {
+        DevicesNavigation { selection in
+            DeviceListScreen(
+                state: UITestScenario.devicesSuccess.state,
+                isOffline: false,
+                selection: selection,
+                onRetry: {}
+            )
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Done", action: onClose)
+                        .accessibilityIdentifier("devices.close")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    AccountMenu(actions: account, onSettings: { showingSettings = true })
+                }
+            }
+            .modifier(SettingsDestination(isPresented: $showingSettings, privacy: account.privacy))
+        } control: { route in
+            Text(route.deviceName)
+        }
     }
 }
 

@@ -80,8 +80,15 @@ internal fun AdviceNoticeBox(notice: AdviceNotice?) {
 }
 
 @Composable
-internal fun WhatItIsTile(whatItIs: String?) {
-    AnswerTile(label = stringResource(R.string.care_card_label_what_it_is), icon = PliuskisIcons.Plant) {
+internal fun WhatItIsTile(
+    whatItIs: String?,
+    feedback: SectionFeedback? = null,
+) {
+    AnswerTile(
+        label = stringResource(R.string.care_card_label_what_it_is),
+        icon = PliuskisIcons.Plant,
+        feedback = feedback,
+    ) {
         BodyText(whatItIs ?: stringResource(R.string.care_card_what_it_is_missing))
     }
 }
@@ -90,11 +97,13 @@ internal fun WhatItIsTile(whatItIs: String?) {
 internal fun WaterTile(
     water: WaterAdvice?,
     resources: Resources,
+    feedback: SectionFeedback? = null,
 ) {
     AnswerTile(
         label = stringResource(R.string.care_card_label_water),
         icon = PliuskisIcons.Water,
         labelColor = MaterialTheme.colorScheme.secondary,
+        feedback = feedback,
     ) {
         if (water == null) {
             BodyText(stringResource(R.string.care_card_water_missing))
@@ -110,16 +119,26 @@ internal fun WaterTile(
 }
 
 @Composable
-internal fun PlacementTile(placement: String?) {
-    AnswerTile(label = stringResource(R.string.care_card_label_placement), icon = PliuskisIcons.Sun) {
+internal fun PlacementTile(
+    placement: String?,
+    feedback: SectionFeedback? = null,
+) {
+    AnswerTile(
+        label = stringResource(R.string.care_card_label_placement),
+        icon = PliuskisIcons.Sun,
+        feedback = feedback,
+    ) {
         BodyText(placement ?: stringResource(R.string.care_card_placement_missing))
         if (placement == null) GeneralGuidanceTag()
     }
 }
 
 @Composable
-internal fun EaseTile(ease: EaseAdvice?) {
-    AnswerTile(label = stringResource(R.string.care_card_label_ease), icon = null) {
+internal fun EaseTile(
+    ease: EaseAdvice?,
+    feedback: SectionFeedback? = null,
+) {
+    AnswerTile(label = stringResource(R.string.care_card_label_ease), icon = null, feedback = feedback) {
         if (ease == null) {
             BodyText(stringResource(R.string.care_card_ease_missing))
         } else {

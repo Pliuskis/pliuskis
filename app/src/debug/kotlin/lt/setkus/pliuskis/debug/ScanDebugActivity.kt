@@ -18,6 +18,8 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import lt.setkus.pliuskis.core.carecard.CareCardAnswerSender
+import lt.setkus.pliuskis.core.carecard.CareCardAnswerStore
 import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisBackground
 import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
@@ -105,7 +107,17 @@ class ScanDebugActivity : ComponentActivity() {
             target = target,
             openCareCard = openCareCard(),
             connectivity = connectivity(),
+            answers = careCardAnswers,
+            sender = careCardAnswerSender,
         )
+
+    private val careCardAnswers: CareCardAnswerStore by lazy {
+        if (scenario == DebugScanScenario.LIVE) get() else DebugCareCardAnswerStore()
+    }
+
+    private val careCardAnswerSender: CareCardAnswerSender by lazy {
+        if (scenario == DebugScanScenario.LIVE) get() else debugCareCardAnswerSender(careCardAnswers, connectivity())
+    }
 
     private fun newDebugSavePlantViewModel(
         target: CareCardTarget,

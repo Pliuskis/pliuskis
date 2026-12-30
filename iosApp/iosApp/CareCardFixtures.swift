@@ -90,6 +90,10 @@ enum CareCardFixtures {
                     "https://example.invalid/long"
                 ),
             ])
+        case "allSourced":
+            monstera(detail: sourcedDetail, deep: sourcedDeep)
+        case "allGeneral":
+            monstera()
         default:
             monstera()
         }
@@ -98,7 +102,9 @@ enum CareCardFixtures {
     private static func monstera(
         advice: DomainCareAdvice = .species,
         draftedByAi: Bool = true,
-        sources: [DomainCareSource] = sources
+        sources: [DomainCareSource] = sources,
+        detail: DomainCareDetail = noDetail,
+        deep: DomainCareDeep = noDeep
     ) -> (target: CareCardTarget, card: DomainCareCard) {
         (
             target("Monstera", "Monstera deliciosa"),
@@ -107,10 +113,35 @@ enum CareCardFixtures {
                 advice: advice,
                 safety: monsteraSafety,
                 draftedByAi: draftedByAi,
-                sources: sources
+                sources: sources,
+                detail: detail,
+                deep: deep
             )
         )
     }
+
+    private static let noDetail = DomainCareDetail(humidity: nil, temperature: nil, feeding: nil, repotting: nil, soil: nil)
+
+    private static let noDeep = DomainCareDeep(seasons: nil, symptoms: nil, propagation: nil, size: nil)
+
+    private static let sourcedDetail = DomainCareDetail(
+        humidity: "Likes humid air. Mist the leaves weekly.",
+        temperature: "Keep it between 18 and 27 degrees. Avoid cold draughts.",
+        feeding: "Feed once a month in spring and summer. Use half strength.",
+        repotting: "Repot every two years. Choose a pot one size bigger.",
+        soil: "Use a loose, airy mix. Add bark for drainage."
+    )
+
+    private static let sourcedDeep = DomainCareDeep(
+        seasons: "Growth slows in winter. Water less then.",
+        symptoms: [
+            DomainPlantSymptom(symptom: "Yellow leaves", fix: "Water less."),
+            DomainPlantSymptom(symptom: "Brown tips", fix: "Raise the humidity."),
+            DomainPlantSymptom(symptom: "Drooping", fix: "Check the roots."),
+        ],
+        propagation: "Take a stem cutting with one node. Root it in water.",
+        size: "Prune in spring. Trim just above a leaf."
+    )
 
     private static func source(_ title: String, _ publisher: String, _ url: String) -> DomainCareSource {
         DomainCareSource(title: title, publisher: publisher, url: url)
@@ -185,7 +216,9 @@ enum CareCardFixtures {
         placement: String? = "Bright light, no midday sun.",
         ease: DomainEaseAdvice? = ease,
         draftedByAi: Bool = true,
-        sources: [DomainCareSource] = sources
+        sources: [DomainCareSource] = sources,
+        detail: DomainCareDetail = noDetail,
+        deep: DomainCareDeep = noDeep
     ) -> DomainCareCard {
         DomainCareCard(
             speciesId: latinName.lowercased().replacingOccurrences(of: " ", with: "-"),
@@ -197,8 +230,8 @@ enum CareCardFixtures {
             commonNames: [],
             safety: safety,
             glance: DomainCareGlance(whatItIs: whatItIs, water: water, placement: placement, ease: ease),
-            detail: DomainCareDetail(humidity: nil, temperature: nil, feeding: nil, repotting: nil, soil: nil),
-            deep: DomainCareDeep(seasons: nil, symptoms: nil, propagation: nil, size: nil),
+            detail: detail,
+            deep: deep,
             sources: sources
         )
     }
@@ -207,6 +240,8 @@ enum CareCardFixtures {
 @MainActor
 final class UITestCareCards: ObservableObject {
     @Published private(set) var requested: [String] = []
+    @Published private(set) var lastFeedback = ""
+    @Published private(set) var feedbackCount = 0
 
     let script = UserDefaults.standard.string(forKey: "careCardScript")
 
@@ -224,12 +259,29 @@ final class UITestCareCards: ObservableObject {
         scripted.goOnline()
     }
 
+    private func observeFeedback(of created: ScriptedCareCards) {
+        if UserDefaults.standard.string(forKey: "careCardFeedback") == "answered" {
+            created.markAnswered(card: CareCardFixtures.named("monstera").card, section: .water)
+        }
+        Task { [weak self] in
+            for await latest in created.lastFeedback {
+                self?.lastFeedback = latest
+            }
+        }
+        Task { [weak self] in
+            for await latest in created.feedbackCount {
+                self?.feedbackCount = latest.intValue
+            }
+        }
+    }
+
     private var scripted: ScriptedCareCards {
         if let cards { return cards }
         let created = ScriptedCareCards(online: script != "offline") { [weak self] speciesId in
             Task { @MainActor in self?.requested.append(speciesId) }
         }
         cards = created
+        observeFeedback(of: created)
         switch script {
         case "kept": created.keep(card: CareCardFixtures.named("monstera").card)
         case "failing": created.fail()
@@ -262,14 +314,38 @@ struct UITestCareCardScenarioView: View {
 
     @State private var retries = 0
     @State private var opened: [String] = []
+    @State private var path = [1]
+    @EnvironmentObject private var careCards: UITestCareCards
+
+    private var feedbackMode: String? {
+        UserDefaults.standard.string(forKey: "careCardFeedback")
+    }
+
+    private var isLive: Bool {
+        feedbackMode == "live" || feedbackMode == "answered"
+    }
+
+    @ViewBuilder
+    private func cardScreen(_ fixture: (target: CareCardTarget, card: DomainCareCard)) -> some View {
+        if isLive {
+            CareCardRouteScreen(target: fixture.target, onPlantSaved: { _ in })
+        } else {
+            CareCardScreen(
+                target: fixture.target,
+                state: state(fixture.card),
+                feedback: feedbackMode == "asking" ? askingAll : [:],
+                onRetry: { retries += 1 }
+            )
+        }
+    }
+
+    private var askingAll: [DomainCareSection: CareFeedbackStep] {
+        [.whatItIs: .asking, .water: .asking, .placement: .asking, .ease: .asking]
+    }
 
     var body: some View {
         let fixture = CareCardFixtures.named(UserDefaults.standard.string(forKey: "careCardFixture") ?? "")
-        let screen = CareCardScreen(
-            target: fixture.target,
-            state: state(fixture.card),
-            onRetry: { retries += 1 }
-        )
+        let screen = cardScreen(fixture)
         .environment(\.careCardNow, { Date(timeIntervalSince1970: TimeInterval(Self.checkedAtMillis) / 1000) })
         .environment(\.timeZone, .gmt)
         .environment(\.openURL, OpenURLAction { url in
@@ -285,6 +361,11 @@ struct UITestCareCardScenarioView: View {
                     .accessibilityIdentifier("uiTestScenario.careCardArea")
                     .padding(.top, 1)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else if UserDefaults.standard.bool(forKey: "careCardBar") {
+                NavigationStack(path: $path) {
+                    Color.clear
+                        .navigationDestination(for: Int.self) { _ in screen }
+                }
             } else {
                 screen
             }
@@ -296,6 +377,10 @@ struct UITestCareCardScenarioView: View {
                 }
                 if !opened.isEmpty {
                     probe("uiTestScenario.careCardOpened", opened.joined(separator: "\n"))
+                }
+                if isLive {
+                    probe("uiTestScenario.lastFeedback", careCards.lastFeedback)
+                    probe("uiTestScenario.feedbackCount", "\(careCards.feedbackCount)")
                 }
             }
             .allowsHitTesting(false)

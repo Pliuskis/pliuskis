@@ -15,6 +15,7 @@ import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.scan.KeptScanStore
+import lt.setkus.pliuskis.core.scan.PhotoTrainingChoice
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
 import lt.setkus.pliuskis.core.scan.ScanRepository
@@ -45,14 +46,19 @@ import lt.setkus.pliuskis.data.aws.AwsIotSettings
 import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
 import lt.setkus.pliuskis.data.carecard.CARE_CARD_TIMEOUT_MILLIS
 import lt.setkus.pliuskis.data.carecard.CopyClearingTokenStore
+import lt.setkus.pliuskis.data.carecard.careCardAnswerBindings
+import lt.setkus.pliuskis.data.carecard.careCardAnswerDirectory
 import lt.setkus.pliuskis.data.carecard.careCardBindings
 import lt.setkus.pliuskis.data.carecard.careCardDirectory
+import lt.setkus.pliuskis.data.carecard.fileCareCardAnswerStore
 import lt.setkus.pliuskis.data.carecard.fileCareCardCopies
 import lt.setkus.pliuskis.data.mqttclient.IosMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.MqttTransport
 import lt.setkus.pliuskis.data.plants.filePlantRepository
 import lt.setkus.pliuskis.data.plants.plantDirectory
+import lt.setkus.pliuskis.data.privacy.PhotoTrainingResettingTokenStore
+import lt.setkus.pliuskis.data.privacy.UserDefaultsPhotoTrainingChoice
 import lt.setkus.pliuskis.data.scan.FileKeptScanStore
 import lt.setkus.pliuskis.data.scan.NetworkScanConnectivity
 import lt.setkus.pliuskis.data.scan.ScanApiRepository
@@ -121,7 +127,16 @@ internal fun iosDataModuleWith(
         careCardBindings(
             { careCardClient(scanEngine) },
         ) { fileCareCardCopies(careCardDirectory(applicationSupportPath())) }
-        single<TokenStore> { CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get()) }
+        careCardAnswerBindings({ scanClient() }) {
+            fileCareCardAnswerStore(careCardAnswerDirectory(applicationSupportPath()))
+        }
+        single<PhotoTrainingChoice> { UserDefaultsPhotoTrainingChoice() }
+        single<TokenStore> {
+            PhotoTrainingResettingTokenStore(
+                delegate = CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get(), answers = get()),
+                choice = get(),
+            )
+        }
         single<AuthorizationBrowser> { WebAuthenticationBrowser() }
         single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
         single<AppleAuthorization> { NativeAppleAuthorization() }
@@ -139,6 +154,7 @@ internal fun iosDataModuleWith(
                 tokenStore = get(),
                 authenticator = get(),
                 integrity = IosAppAttestProof(appAttestService, appAttestKeyStore),
+                photoTraining = get(),
             )
         }
         single<ScanRepository> { get<ScanApiRepository>() }
