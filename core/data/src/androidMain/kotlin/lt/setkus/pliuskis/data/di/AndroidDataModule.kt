@@ -34,8 +34,11 @@ import lt.setkus.pliuskis.data.aws.AwsIotCredentialsCache
 import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
 import lt.setkus.pliuskis.data.carecard.CARE_CARD_TIMEOUT_MILLIS
 import lt.setkus.pliuskis.data.carecard.CopyClearingTokenStore
+import lt.setkus.pliuskis.data.carecard.careCardAnswerBindings
+import lt.setkus.pliuskis.data.carecard.careCardAnswerDirectory
 import lt.setkus.pliuskis.data.carecard.careCardBindings
 import lt.setkus.pliuskis.data.carecard.careCardDirectory
+import lt.setkus.pliuskis.data.carecard.fileCareCardAnswerStore
 import lt.setkus.pliuskis.data.carecard.fileCareCardCopies
 import lt.setkus.pliuskis.data.clientid.ClientIdStore
 import lt.setkus.pliuskis.data.clientid.SharedPreferencesClientIdStore
@@ -100,10 +103,14 @@ val androidDataModule =
         careCardBindings(http = { scanHttpClient(Android, CARE_CARD_TIMEOUT_MILLIS) }) {
             fileCareCardCopies(careCardDirectory(androidContext().noBackupFilesDir))
         }
+        careCardAnswerBindings(http = { scanHttpClient(Android) }) {
+            fileCareCardAnswerStore(careCardAnswerDirectory(androidContext().noBackupFilesDir))
+        }
         single<TokenStore> {
             CopyClearingTokenStore(
                 delegate = StoredSessionTokenStore(KeystoreSessionStorage(androidContext()), Dispatchers.IO),
                 copies = get(),
+                answers = get(),
             )
         }
         single<AuthorizationBrowser> { CustomTabsAuthorizationBrowser(androidContext()) }

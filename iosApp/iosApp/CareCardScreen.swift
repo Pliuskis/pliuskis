@@ -11,9 +11,41 @@ private struct CareFreshnessNote: Equatable {
     let text: String?
 }
 
+struct CareFeedbackActions {
+    var yes: (DomainCareSection) -> Void = { _ in }
+    var no: (DomainCareSection) -> Void = { _ in }
+    var send: (DomainCareSection, DomainCareReasonCode?, String) -> Void = { _, _, _ in }
+    var skip: (DomainCareSection) -> Void = { _ in }
+}
+
+private struct CareFeedbackSnapshot: Equatable {
+    let version: String?
+    let steps: [DomainCareSection: CareFeedbackStep]
+}
+
+private struct CareReasonSheetItem: Identifiable, Equatable {
+    static let sections: [DomainCareSection] = [.whatItIs, .water, .placement, .ease]
+
+    let section: DomainCareSection
+    var id: String { section.identifier }
+}
+
+private extension DomainCareSection {
+    var identifier: String {
+        switch self {
+        case .whatItIs: "whatItIs"
+        case .water: "water"
+        case .placement: "placement"
+        case .ease: "ease"
+        }
+    }
+}
+
 struct CareCardScreen: View {
     let target: CareCardTarget
     let state: CareCardState
+    var feedback: [DomainCareSection: CareFeedbackStep] = [:]
+    var feedbackActions = CareFeedbackActions()
     let onRetry: () -> Void
 
     @Environment(\.careCardAnnounce) private var announce
@@ -32,6 +64,8 @@ struct CareCardScreen: View {
                         card: content.card,
                         basicCareOnly: target.basicCareOnly,
                         note: note?.text,
+                        feedback: feedback,
+                        actions: feedbackActions,
                         onRetry: content.freshness == .notChecked ? onRetry : nil
                     )
                 case .loading:
@@ -49,11 +83,53 @@ struct CareCardScreen: View {
         }
         .background(Flora.canvas)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: reasonSheet) { item in
+            CareFeedbackSheet(
+                section: item.section,
+                onSend: { feedbackActions.send(item.section, $0, $1) }
+            )
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+        }
         .onChange(of: note) { old, new in
             if old?.freshness != new?.freshness, let text = new?.text {
                 announce(text)
             }
         }
+        .onChange(of: feedbackSnapshot) { old, new in
+            let thanked = new.steps.contains { section, step in
+                step == .thanked && old.version == new.version && old.steps[section].map { $0 != .thanked } == true
+            }
+            if thanked {
+                announce(CareCardText.feedbackThanks)
+            }
+        }
+    }
+
+    private var reasonSheet: Binding<CareReasonSheetItem?> {
+        Binding(
+            get: {
+                var item: CareReasonSheetItem?
+                if case .content = onEnum(of: state) {
+                    item = CareReasonSheetItem.sections.first { feedback[$0] == .reason }.map {
+                        CareReasonSheetItem(section: $0)
+                    }
+                }
+                return item
+            },
+            set: { item in
+                if item == nil {
+                    for section in CareReasonSheetItem.sections where feedback[section] == .reason {
+                        feedbackActions.skip(section)
+                    }
+                }
+            }
+        )
+    }
+
+    private var feedbackSnapshot: CareFeedbackSnapshot {
+        let version: String? = if case .content(let content) = onEnum(of: state) { content.card.version } else { nil }
+        return CareFeedbackSnapshot(version: version, steps: version == nil ? [:] : feedback)
     }
 
     @ViewBuilder
@@ -103,6 +179,8 @@ private struct CareCardContent: View {
     let card: DomainCareCard
     let basicCareOnly: Bool
     let note: String?
+    let feedback: [DomainCareSection: CareFeedbackStep]
+    let actions: CareFeedbackActions
     let onRetry: (() -> Void)?
 
     var body: some View {
@@ -129,6 +207,17 @@ private struct CareCardContent: View {
         easeTile
         if let sources = CareCardText.sources(card) {
             CareSourcesSection(model: sources)
+        }
+    }
+
+    private func tileFeedback(_ section: DomainCareSection) -> CareTileFeedback? {
+        feedback[section].map { step in
+            CareTileFeedback(
+                identifier: "careCard.feedback.\(section.identifier)",
+                step: step,
+                onYes: { actions.yes(section) },
+                onNo: { actions.no(section) }
+            )
         }
     }
 
@@ -167,7 +256,8 @@ private struct CareCardContent: View {
             identifier: "careCard.whatItIs",
             label: CareCardText.whatItIsLabel,
             symbolName: "leaf",
-            lines: [CareLine(card.glance.whatItIs ?? CareCardText.whatItIsMissing)]
+            lines: [CareLine(card.glance.whatItIs ?? CareCardText.whatItIsMissing)],
+            feedback: tileFeedback(.whatItIs)
         )
     }
 
@@ -178,7 +268,8 @@ private struct CareCardContent: View {
             symbolName: "drop",
             labelColor: Flora.rain,
             lines: CareCardText.waterLines(card.glance.water).map { CareLine($0) },
-            general: card.glance.water == nil
+            general: card.glance.water == nil,
+            feedback: tileFeedback(.water)
         )
     }
 
@@ -188,7 +279,8 @@ private struct CareCardContent: View {
             label: CareCardText.placementLabel,
             symbolName: "sun.max",
             lines: [CareLine(card.glance.placement ?? CareCardText.placementMissing)],
-            general: card.glance.placement == nil
+            general: card.glance.placement == nil,
+            feedback: tileFeedback(.placement)
         )
     }
 
@@ -198,7 +290,12 @@ private struct CareCardContent: View {
         } else {
             [CareLine(CareCardText.easeMissing)]
         }
-        return CareTile(identifier: "careCard.ease", label: CareCardText.easeLabel, lines: lines)
+        return CareTile(
+            identifier: "careCard.ease",
+            label: CareCardText.easeLabel,
+            lines: lines,
+            feedback: tileFeedback(.ease)
+        )
     }
 }
 
@@ -222,8 +319,35 @@ private struct CareTile: View {
     var labelColor: Color = Flora.onSurfaceVariant
     let lines: [CareLine]
     var general = false
+    var feedback: CareTileFeedback?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            adviceText
+                .padding(.horizontal, Flora.Spacing.md)
+                .padding(.top, Flora.Spacing.md)
+                .padding(.bottom, feedback == nil ? Flora.Spacing.md : Flora.Spacing.sm)
+                .overlay {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .accessibilityElement()
+                        .accessibilityLabel(accessibilityText)
+                        .accessibilityIdentifier(identifier)
+                }
+            if let feedback {
+                VStack(alignment: .leading, spacing: Flora.Spacing.sm) {
+                    Divider()
+                    CareFeedbackRow(feedback: feedback)
+                }
+                .padding(.horizontal, Flora.Spacing.md)
+                .padding(.bottom, Flora.Spacing.md)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(container, in: RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))
+    }
+
+    private var adviceText: some View {
         VStack(alignment: .leading, spacing: Flora.Spacing.xxs) {
             if let label {
                 HStack(alignment: .firstTextBaseline, spacing: Flora.Spacing.xs) {
@@ -250,17 +374,8 @@ private struct CareTile: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(Flora.Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(container, in: RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))
         .accessibilityHidden(true)
-        .overlay {
-            Color.clear
-                .contentShape(Rectangle())
-                .accessibilityElement()
-                .accessibilityLabel(accessibilityText)
-                .accessibilityIdentifier(identifier)
-        }
     }
 
     private var accessibilityText: String {

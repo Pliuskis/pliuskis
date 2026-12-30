@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import lt.setkus.pliuskis.core.carecard.CareAdvice
 import lt.setkus.pliuskis.core.carecard.CareCard
+import lt.setkus.pliuskis.core.carecard.CareCardAnswerSender
 import lt.setkus.pliuskis.core.carecard.CareCardNetworkException
 import lt.setkus.pliuskis.core.carecard.CareCardRepository
 import lt.setkus.pliuskis.core.carecard.CareCardUnavailableException
@@ -95,6 +96,9 @@ internal class CareCardHarness(
     private val scope: TestScope,
 ) {
     private val store = ViewModelStore()
+    val answers = InMemoryCareCardAnswerStore()
+    private val sender =
+        CareCardAnswerSender(answers, HeldCareCardAnswerApi(), connectivity, TickingClock(), scope.backgroundScope)
     val states = mutableListOf<CareCardState>()
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -104,7 +108,13 @@ internal class CareCardHarness(
                 store,
                 viewModelFactory {
                     addInitializer(CareCardViewModel::class) {
-                        CareCardViewModel(TARGET, OpenCareCardUseCase(cards, connectivity), connectivity)
+                        CareCardViewModel(
+                            TARGET,
+                            OpenCareCardUseCase(cards, connectivity),
+                            connectivity,
+                            answers,
+                            sender,
+                        )
                     }
                 },
             )[CareCardViewModel::class]

@@ -44,8 +44,11 @@ import lt.setkus.pliuskis.data.aws.AwsIotSettings
 import lt.setkus.pliuskis.data.aws.CognitoIdentityClient
 import lt.setkus.pliuskis.data.carecard.CARE_CARD_TIMEOUT_MILLIS
 import lt.setkus.pliuskis.data.carecard.CopyClearingTokenStore
+import lt.setkus.pliuskis.data.carecard.careCardAnswerBindings
+import lt.setkus.pliuskis.data.carecard.careCardAnswerDirectory
 import lt.setkus.pliuskis.data.carecard.careCardBindings
 import lt.setkus.pliuskis.data.carecard.careCardDirectory
+import lt.setkus.pliuskis.data.carecard.fileCareCardAnswerStore
 import lt.setkus.pliuskis.data.carecard.fileCareCardCopies
 import lt.setkus.pliuskis.data.mqttclient.IosMqttClientManager
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
@@ -118,7 +121,12 @@ internal fun iosDataModuleWith(
         careCardBindings(
             { careCardClient(scanEngine) },
         ) { fileCareCardCopies(careCardDirectory(applicationSupportPath())) }
-        single<TokenStore> { CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get()) }
+        careCardAnswerBindings({ scanClient() }) {
+            fileCareCardAnswerStore(careCardAnswerDirectory(applicationSupportPath()))
+        }
+        single<TokenStore> {
+            CopyClearingTokenStore(keychainSession(appAttestKeyStore), copies = get(), answers = get())
+        }
         single<AuthorizationBrowser> { WebAuthenticationBrowser() }
         single<Authenticator> { CognitoAuthenticator(get(), get(), cognitoHttpClient(Darwin)) }
         single<AppleAuthorization> { NativeAppleAuthorization() }

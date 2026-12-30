@@ -207,6 +207,8 @@ enum CareCardFixtures {
 @MainActor
 final class UITestCareCards: ObservableObject {
     @Published private(set) var requested: [String] = []
+    @Published private(set) var lastFeedback = ""
+    @Published private(set) var feedbackCount = 0
 
     let script = UserDefaults.standard.string(forKey: "careCardScript")
 
@@ -224,12 +226,29 @@ final class UITestCareCards: ObservableObject {
         scripted.goOnline()
     }
 
+    private func observeFeedback(of created: ScriptedCareCards) {
+        if UserDefaults.standard.string(forKey: "careCardFeedback") == "answered" {
+            created.markAnswered(card: CareCardFixtures.named("monstera").card, section: .water)
+        }
+        Task { [weak self] in
+            for await latest in created.lastFeedback {
+                self?.lastFeedback = latest
+            }
+        }
+        Task { [weak self] in
+            for await latest in created.feedbackCount {
+                self?.feedbackCount = latest.intValue
+            }
+        }
+    }
+
     private var scripted: ScriptedCareCards {
         if let cards { return cards }
         let created = ScriptedCareCards(online: script != "offline") { [weak self] speciesId in
             Task { @MainActor in self?.requested.append(speciesId) }
         }
         cards = created
+        observeFeedback(of: created)
         switch script {
         case "kept": created.keep(card: CareCardFixtures.named("monstera").card)
         case "failing": created.fail()
@@ -262,14 +281,37 @@ struct UITestCareCardScenarioView: View {
 
     @State private var retries = 0
     @State private var opened: [String] = []
+    @EnvironmentObject private var careCards: UITestCareCards
+
+    private var feedbackMode: String? {
+        UserDefaults.standard.string(forKey: "careCardFeedback")
+    }
+
+    private var isLive: Bool {
+        feedbackMode == "live" || feedbackMode == "answered"
+    }
+
+    @ViewBuilder
+    private func cardScreen(_ fixture: (target: CareCardTarget, card: DomainCareCard)) -> some View {
+        if isLive {
+            CareCardRouteScreen(target: fixture.target)
+        } else {
+            CareCardScreen(
+                target: fixture.target,
+                state: state(fixture.card),
+                feedback: feedbackMode == "asking" ? askingAll : [:],
+                onRetry: { retries += 1 }
+            )
+        }
+    }
+
+    private var askingAll: [DomainCareSection: CareFeedbackStep] {
+        [.whatItIs: .asking, .water: .asking, .placement: .asking, .ease: .asking]
+    }
 
     var body: some View {
         let fixture = CareCardFixtures.named(UserDefaults.standard.string(forKey: "careCardFixture") ?? "")
-        let screen = CareCardScreen(
-            target: fixture.target,
-            state: state(fixture.card),
-            onRetry: { retries += 1 }
-        )
+        let screen = cardScreen(fixture)
         .environment(\.careCardNow, { Date(timeIntervalSince1970: TimeInterval(Self.checkedAtMillis) / 1000) })
         .environment(\.timeZone, .gmt)
         .environment(\.openURL, OpenURLAction { url in
@@ -296,6 +338,10 @@ struct UITestCareCardScenarioView: View {
                 }
                 if !opened.isEmpty {
                     probe("uiTestScenario.careCardOpened", opened.joined(separator: "\n"))
+                }
+                if isLive {
+                    probe("uiTestScenario.lastFeedback", careCards.lastFeedback)
+                    probe("uiTestScenario.feedbackCount", "\(careCards.feedbackCount)")
                 }
             }
             .allowsHitTesting(false)

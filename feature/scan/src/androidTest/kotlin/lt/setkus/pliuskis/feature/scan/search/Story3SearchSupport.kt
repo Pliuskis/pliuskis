@@ -13,6 +13,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import lt.setkus.pliuskis.core.carecard.CareCardAnswerSender
+import lt.setkus.pliuskis.core.carecard.CareCardAnswerStore
 import lt.setkus.pliuskis.core.carecard.CareCardRepository
 import lt.setkus.pliuskis.core.carecard.OpenCareCardUseCase
 import lt.setkus.pliuskis.core.plantsearch.Plant
@@ -24,6 +29,8 @@ import lt.setkus.pliuskis.feature.scan.ScanComposeRule
 import lt.setkus.pliuskis.feature.scan.Story7Online
 import lt.setkus.pliuskis.feature.scan.Story7ScanFlowHarness
 import lt.setkus.pliuskis.feature.scan.carecard.Story3CareCardRepository
+import lt.setkus.pliuskis.feature.scan.carecard.Story3MemoryAnswerStore
+import lt.setkus.pliuskis.feature.scan.carecard.Story3SettledAnswerApi
 import lt.setkus.pliuskis.feature.scan.scanModule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,6 +38,7 @@ import org.junit.rules.ExternalResource
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 
 const val SEARCH_HELP_TEXT = "Common or Latin name. Small typos are fine."
 internal const val NO_MATCH_TITLE = "No match"
@@ -103,6 +111,16 @@ class Story3SearchKoinRule(
                     single<CareCardRepository> { repository }
                     single<ScanConnectivity> { Story7Online }
                     factory { OpenCareCardUseCase(get(), get()) }
+                    single<CareCardAnswerStore> { Story3MemoryAnswerStore() }
+                    single {
+                        CareCardAnswerSender(
+                            store = get(),
+                            api = Story3SettledAnswerApi,
+                            connectivity = get(),
+                            clock = { System.currentTimeMillis() },
+                            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                        )
+                    } onClose { it?.stop() }
                 },
                 scanModule,
             )

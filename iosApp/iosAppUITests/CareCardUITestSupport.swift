@@ -204,10 +204,14 @@ enum CareCardUI {
         freshness: String? = nil,
         area: CGSize? = nil,
         textSize: String = "UICTContentSizeCategoryL",
-        appearance: CareCardAppearance? = nil
+        appearance: CareCardAppearance? = nil,
+        extraFeedback: String? = nil
     ) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTestScenario", "careCard", "-careCardFixture", fixture]
+        if let extraFeedback {
+            app.launchArguments += ["-careCardFeedback", extraFeedback]
+        }
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if let state {
@@ -235,6 +239,40 @@ enum CareCardUI {
             XCTAssertTrue(page.isNear(appearance.canvas, tolerance: 3), "Not in \(appearance.rawValue) mode: \(page)")
         }
         return app
+    }
+
+    @MainActor
+    static func sheet(_ app: XCUIApplication, _ part: String) -> XCUIElement {
+        element(app, "careCard.feedbackSheet.\(part)")
+    }
+
+    @MainActor
+    static func reveal(_ app: XCUIApplication, _ target: XCUIElement) {
+        let title = sheet(app, "title")
+        settle(title)
+        settle(target)
+        var attempts = 0
+        while !(target.exists && target.isHittable) && attempts < 6 {
+            let start = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 4))
+            let end = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -2))
+            start.press(forDuration: 0.05, thenDragTo: end)
+            attempts += 1
+        }
+        XCTAssertTrue(target.exists && target.isHittable, "\(target.identifier) cannot be reached in the sheet")
+    }
+
+    @MainActor
+    static func settle(_ target: XCUIElement) {
+        var previous = target.frame
+        var stable = false
+        var attempts = 0
+        while !stable && attempts < 20 {
+            Thread.sleep(forTimeInterval: 0.25)
+            let current = target.frame
+            stable = current == previous
+            previous = current
+            attempts += 1
+        }
     }
 
     @MainActor

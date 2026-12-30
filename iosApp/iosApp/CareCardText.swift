@@ -74,6 +74,37 @@ enum CareCardText {
     static let sourcesHeading = "Sources"
     static let safetySourceLine = "Pets and children safety comes from:"
     static let openSource = "Open source"
+    static let feedbackQuestion = "Did this help?"
+    static let feedbackYes = "Yes"
+    static let feedbackNo = "No"
+    static let feedbackSheetTitle = "What didn't help?"
+    static let feedbackDetailsLabel = "Anything else? (optional)"
+    static let feedbackDetailsPlaceholder = "For example: my flat is cold in winter"
+    static let feedbackSend = "Send"
+    static let feedbackSkip = "Skip"
+    static let feedbackThanks = "Thanks for telling us."
+    static let feedbackReasonLimit = 200
+
+    static let feedbackReasons: [(code: DomainCareReasonCode, id: String, title: String)] = [
+        (.hardToUnderstand, "hard_to_understand", "Hard to understand"),
+        (.doesntFitMyHome, "doesnt_fit_my_home", "Doesn't fit my home"),
+        (.seemsWrong, "seems_wrong", "Seems wrong"),
+        (.tooLong, "too_long", "Too long"),
+        (.somethingMissing, "something_missing", "Something's missing"),
+    ]
+
+    static func feedbackSubtitle(sectionName: String) -> String {
+        "Optional. It helps us improve the \(sectionName) section."
+    }
+
+    static func sectionName(_ section: DomainCareSection) -> String {
+        switch section {
+        case .whatItIs: whatItIsLabel
+        case .water: waterLabel
+        case .placement: placementLabel
+        case .ease: easeLabel
+        }
+    }
 
     static func safety(_ safety: DomainCareSafety) -> CareSafetyTexts {
         let levels: [(String, DomainSafetyLevel)] = [

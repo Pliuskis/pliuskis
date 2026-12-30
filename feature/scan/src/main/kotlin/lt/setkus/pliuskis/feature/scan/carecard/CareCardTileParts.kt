@@ -32,9 +32,13 @@ internal fun AnswerTile(
     label: String,
     icon: ImageVector?,
     labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    feedback: SectionFeedback? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    CareTile(container = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    CareTile(
+        container = MaterialTheme.colorScheme.surfaceContainerHigh,
+        footer = { CareFeedbackBlock(feedback) },
+    ) {
         TileLabel(text = label, icon = icon, color = labelColor)
         content()
     }
@@ -85,6 +89,7 @@ internal fun TileLabel(
 @Composable
 internal fun CareTile(
     container: Color,
+    footer: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -93,9 +98,14 @@ internal fun CareTile(
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
                 .background(container)
-                .semantics(mergeDescendants = true) {}
                 .padding(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-        content = content,
-    )
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            content = content,
+        )
+        footer()
+    }
 }

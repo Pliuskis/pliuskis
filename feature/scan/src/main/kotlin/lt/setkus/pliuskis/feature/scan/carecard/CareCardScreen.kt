@@ -19,7 +19,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,10 +30,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import lt.setkus.pliuskis.core.carecard.CareReasonCode
+import lt.setkus.pliuskis.core.carecard.CareSection
 import lt.setkus.pliuskis.core.designsystem.component.PliuskisLoading
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardError
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardState
+import lt.setkus.pliuskis.core.presentation.carecard.CareFeedbackStep
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ReportStatus
 import lt.setkus.pliuskis.feature.scan.PrimaryAction
@@ -50,7 +55,60 @@ internal fun CareCardScreen(
     modifier: Modifier = Modifier,
     correction: ReportStatus = ReportStatus.IDLE,
     checkedAtFormatter: CheckedAtFormatter = CheckedAtFormatter(),
+    feedback: Map<CareSection, CareFeedbackStep> = emptyMap(),
+    onYes: (CareSection) -> Unit = {},
+    onNo: (CareSection) -> Unit = {},
+    onSendReason: (CareSection, CareReasonCode?, String) -> Unit = { _, _, _ -> },
+    onSkipReason: (CareSection) -> Unit = {},
 ) {
+    val currentFeedback by rememberUpdatedState(feedback)
+    val handled = remember(feedback) { mutableSetOf<CareSection>() }
+    val once: (CareSection, CareFeedbackStep, (CareSection) -> Unit) -> Unit = { section, step, action ->
+        if (currentFeedback[section] == step && handled.add(section)) action(section)
+    }
+    CareCardBody(
+        target = target,
+        state = state,
+        onBack = onBack,
+        onRetry = onRetry,
+        modifier = modifier,
+        correction = correction,
+        checkedAtFormatter = checkedAtFormatter,
+        feedback = feedback,
+        onYes = { once(it, CareFeedbackStep.ASKING, onYes) },
+        onNo = { once(it, CareFeedbackStep.ASKING, onNo) },
+    )
+    val reasonSection = feedback.entries.firstOrNull { it.value == CareFeedbackStep.REASON }?.key
+    if (reasonSection != null && state is CareCardState.Content) {
+        CareFeedbackSheet(
+            section = reasonSection,
+            onSend = { code, text ->
+                once(reasonSection, CareFeedbackStep.REASON) { onSendReason(it, code, text) }
+            },
+            onSkip = { once(reasonSection, CareFeedbackStep.REASON, onSkipReason) },
+        )
+    }
+}
+
+@Composable
+@Suppress("LongParameterList")
+internal fun CareCardBody(
+    target: CareCardTarget,
+    state: CareCardState,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    correction: ReportStatus = ReportStatus.IDLE,
+    checkedAtFormatter: CheckedAtFormatter = CheckedAtFormatter(),
+    feedback: Map<CareSection, CareFeedbackStep> = emptyMap(),
+    onYes: (CareSection) -> Unit = {},
+    onNo: (CareSection) -> Unit = {},
+) {
+    val sectionFeedback: (CareSection) -> SectionFeedback? = { section ->
+        feedback[section]?.let {
+            SectionFeedback(step = it, onYes = { onYes(section) }, onNo = { onNo(section) })
+        }
+    }
     val snackbarHost = remember { SnackbarHostState() }
     val sentMessage = stringResource(R.string.scan_report_sent)
     val failedMessage = stringResource(R.string.scan_report_correction_failed)
@@ -72,7 +130,8 @@ internal fun CareCardScreen(
             CareCardNames(target)
             Spacer(modifier = Modifier.height(Spacing.sm))
             when (state) {
-                is CareCardState.Content -> CareCardContent(target, state, checkedAtFormatter, onRetry)
+                is CareCardState.Content ->
+                    CareCardContent(target, state, checkedAtFormatter, onRetry, sectionFeedback)
                 CareCardState.Loading -> CareCardLoading(target)
                 is CareCardState.Error -> CareCardError(target, state.reason, onRetry)
             }
@@ -156,6 +215,7 @@ private fun CareCardContent(
     state: CareCardState.Content,
     checkedAtFormatter: CheckedAtFormatter,
     onRetry: () -> Unit,
+    sectionFeedback: (CareSection) -> SectionFeedback?,
 ) {
     val resources = LocalContext.current.resources
     val card = state.card
@@ -164,10 +224,10 @@ private fun CareCardContent(
         FreshnessNote(state.freshness, state.checkedAtMillis, checkedAtFormatter, onRetry)
         BasicCareChip(target)
         AdviceNoticeBox(adviceNotice(card.advice, card.latinName))
-        WhatItIsTile(card.glance.whatItIs)
-        WaterTile(card.glance.water, resources)
-        PlacementTile(card.glance.placement)
-        EaseTile(card.glance.ease)
+        WhatItIsTile(card.glance.whatItIs, sectionFeedback(CareSection.WHAT_IT_IS))
+        WaterTile(card.glance.water, resources, sectionFeedback(CareSection.WATER))
+        PlacementTile(card.glance.placement, sectionFeedback(CareSection.PLACEMENT))
+        EaseTile(card.glance.ease, sectionFeedback(CareSection.EASE))
         sourcesModel(card)?.let { SourcesSection(it) }
     }
 }
