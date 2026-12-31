@@ -4,7 +4,8 @@ final class Story6SettingsPrivacyUITests: XCTestCase {
 
     private static let timeout: TimeInterval = 10
     private static let photos = "Scan photos are used to name your plant and are deleted after 30 days, "
-        + "unless you choose to share them. Photos waiting on your phone are deleted when you delete your account."
+        + "unless you choose to share them. Plants you save keep their photo on your phone. "
+        + "Photos waiting on your phone are deleted when you delete your account."
     private static let ai = "Pliuškis uses AI to name plants from your photos and to help draft care advice. "
         + "Each care card lists its sources."
     private static let help = "Off unless you turn it on. When it's off, your photos are never used to train anything."
