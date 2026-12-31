@@ -23,6 +23,7 @@ struct LiveSession: View {
     @State private var deletion: AccountDeletionState?
     @State private var startsScanning = false
     @State private var showingDevices = false
+    @State private var savedPlant: SavedPlant?
 
     var body: some View {
         let session: SessionViewModel = owner.viewModel(key: Self.sessionViewModelKey) {
@@ -39,7 +40,12 @@ struct LiveSession: View {
                     cameraAccess: SystemCameraAccess(),
                     readyRoot: scan,
                     onLeave: leave,
-                    onScanKept: KeptScanApp.scanKept
+                    onScanKept: KeptScanApp.scanKept,
+                    onPlantSaved: { name in
+                        leave()
+                        showingDevices = false
+                        savedPlant = SavedPlant(name: name)
+                    }
                 )
             }
             .task {
@@ -50,6 +56,7 @@ struct LiveSession: View {
                     startsScanning = SessionStart.startsScanning(previous: state, next: latest, current: startsScanning)
                     if latest is SessionStateSignedOut {
                         showingDevices = false
+                        savedPlant = nil
                     }
                     state = latest
                 }
@@ -82,7 +89,8 @@ struct LiveSession: View {
                     privacy: privacy
                 ),
                 startsScanning: startsScanning,
-                onScanKept: KeptScanApp.scanKept
+                onScanKept: KeptScanApp.scanKept,
+                savedPlant: savedPlant
             )
             .analyticsConsentAlert(consent)
             .fullScreenCover(isPresented: $showingDevices) {
@@ -167,7 +175,10 @@ extension View {
             Button("Delete", role: .destructive, action: onConfirm)
             Button("Cancel", role: .cancel, action: onCancel)
         } message: {
-            Text("This deletes your Pliuškis account and signs you out. You can't undo it. Your devices keep working.")
+            Text(
+                "This deletes your Pliuškis account and the plants saved in it, and signs you out. "
+                    + "You can't undo it. Your devices keep working."
+            )
         }
         .alert("Couldn't delete your account", isPresented: failed) {
             Button("Try again", action: onConfirm)

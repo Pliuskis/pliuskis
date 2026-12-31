@@ -136,7 +136,7 @@ final class Story4CareCardFeedbackAnnouncementTests: XCTestCase {
 
     private func route(viewModel: CareCardViewModel, target: CareCardTarget) -> AnyView {
         AnyView(
-            CareCardRouteScreen(target: target)
+            CareCardRouteScreen(target: target, onPlantSaved: { _ in })
                 .environment(\.careCardFactory, { _ in viewModel })
                 .environment(\.careCardAnnounce, { [weak self] text in self?.announced.append(text) })
         )

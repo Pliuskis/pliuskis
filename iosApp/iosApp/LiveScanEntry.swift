@@ -12,6 +12,7 @@ struct LiveScanEntry: View {
     @State private var state: ScanState?
     @State private var pickerShown = true
     @State private var photo: PhotosPickerItem?
+    @State private var plants = ScriptedPlants()
 
     var body: some View {
         ScanFlow(
@@ -24,6 +25,7 @@ struct LiveScanEntry: View {
             choose: { scan.choose(speciesId: $0) },
             scan: scan
         )
+        .environment(\.savePlantFactory, { [plants] in plants.createSavePlantViewModel(target: $0, photo: $1) })
         .photosPicker(isPresented: $pickerShown, selection: $photo, matching: .images)
         .task {
             for await latest in scan.state {

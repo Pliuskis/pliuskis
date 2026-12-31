@@ -32,6 +32,12 @@ enum WelcomeRoute: Hashable {
     case scan
     case scanStep(ScanRoute)
     case settings
+    case myPlants(savedName: String?)
+}
+
+struct SavedPlant: Equatable {
+    let id = UUID()
+    let name: String
 }
 
 enum CameraAccessRule {
@@ -68,10 +74,14 @@ struct WelcomeFlow: View {
     let readyRoot: ScanViewModel?
     let onLeave: () -> Void
     let onScanKept: () -> Void
+    let onPlantSaved: ((String) -> Void)?
+    let savedPlant: SavedPlant?
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.myPlantsFactory) private var makeMyPlants
     @StateObject private var owner = IosViewModelStoreOwner()
     @State private var path: [WelcomeRoute]
+    @State private var myPlants: MyPlantsState?
     @State private var pickingPhoto = false
     @State private var photo: PhotosPickerItem?
     @State private var startingPhoto: PhotosPickerItem?
@@ -86,7 +96,9 @@ struct WelcomeFlow: View {
         makeScan: @escaping () -> ScanViewModel = { SharedEntryPointKt.createScanViewModel() },
         readyRoot: ScanViewModel? = nil,
         onLeave: @escaping () -> Void = {},
-        onScanKept: @escaping () -> Void = {}
+        onScanKept: @escaping () -> Void = {},
+        onPlantSaved: ((String) -> Void)? = nil,
+        savedPlant: SavedPlant? = nil
     ) {
         self.cameraAccess = cameraAccess
         self.account = account
@@ -97,6 +109,8 @@ struct WelcomeFlow: View {
         self.readyRoot = readyRoot
         self.onLeave = onLeave
         self.onScanKept = onScanKept
+        self.onPlantSaved = onPlantSaved
+        self.savedPlant = savedPlant
         let scanRoute = CameraAccessRule.routeForScan(cameraAccess.authorization())
         _path = State(initialValue: startsScanning ? [scanRoute] : [])
     }
@@ -113,6 +127,18 @@ struct WelcomeFlow: View {
                 photo = nil
                 startingPhoto = chosen
                 path = [.camera]
+            }
+        }
+        .onChange(of: savedPlant) { _, saved in
+            if let saved {
+                path = [.myPlants(savedName: saved.name)]
+            }
+        }
+        .task {
+            if readyRoot == nil {
+                for await latest in plants.state {
+                    myPlants = latest
+                }
             }
         }
         .onChange(of: path) { previous, routes in
@@ -143,13 +169,20 @@ struct WelcomeFlow: View {
             WelcomeScreen(
                 account: account,
                 onSettings: { path.append(.settings) },
-                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] }
+                onScanPlant: { path = [CameraAccessRule.routeForScan(cameraAccess.authorization())] },
+                onMyPlants: MyPlantsHome.showsButton(myPlants ?? plants.state.value)
+                    ? { path = [.myPlants(savedName: nil)] }
+                    : nil
             )
         }
     }
 
     private var scan: ScanViewModel {
         owner.viewModel(key: "scan", factory: makeScan)
+    }
+
+    private var plants: MyPlantsViewModel {
+        owner.viewModel(key: "myPlants", factory: makeMyPlants)
     }
 
     @ViewBuilder
@@ -184,7 +217,15 @@ struct WelcomeFlow: View {
                 route: step,
                 scan: readyRoot ?? scan,
                 open: { path.append(.scanStep($0)) },
-                onRetake: readyRoot == nil ? backToCamera : cameraAfterReadyScan
+                onRetake: readyRoot == nil ? backToCamera : cameraAfterReadyScan,
+                onPlantSaved: showSavedPlant
+            )
+        case .myPlants(let savedName):
+            MyPlantsScreen(
+                state: myPlants ?? plants.state.value,
+                loadPhoto: { try? await plants.photo(plantId: $0) },
+                onRetry: { plants.retry() },
+                savedName: savedName
             )
         }
     }
@@ -212,10 +253,18 @@ struct WelcomeFlow: View {
         }
     }
 
+    private func showSavedPlant(_ name: String) {
+        if let onPlantSaved {
+            onPlantSaved(name)
+        } else {
+            path = [.myPlants(savedName: name)]
+        }
+    }
+
     private func leftScan(remaining routes: [WelcomeRoute]) {
         let kept = scan.state.value is ScanStateKept
         scan.cancel()
-        if kept && !routes.isEmpty {
+        if kept && routes.contains(.camera) {
             path = []
         }
     }

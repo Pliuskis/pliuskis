@@ -11,8 +11,6 @@ data class SavePlantDraft(
     val newRoom: String? = null,
 )
 
-@OptIn(ExperimentalObjCRefinement::class)
-@HiddenFromObjC
 data class SavePlantState(
     val rooms: List<String>,
     val nickname: String = "",

@@ -16,10 +16,14 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import lt.setkus.pliuskis.core.auth.AuthTokens
 import lt.setkus.pliuskis.core.auth.DeleteAccountUseCase
 import lt.setkus.pliuskis.core.auth.TokenStore
@@ -27,11 +31,15 @@ import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
 import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
 import lt.setkus.pliuskis.core.plants.SavePlantUseCase
+import lt.setkus.pliuskis.core.presentation.plants.MyPlantsState
+import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
 import lt.setkus.pliuskis.data.mqttclient.MqttTransport
 import lt.setkus.pliuskis.data.mqttclient.MqttTransportListener
 import lt.setkus.pliuskis.data.mqttclient.TlsMode
 import lt.setkus.pliuskis.data.scan.applicationSupportPath
+import lt.setkus.pliuskis.shared.createMyPlantsViewModel
+import lt.setkus.pliuskis.shared.createSavePlantViewModel
 import lt.setkus.pliuskis.shared.initShared
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
@@ -146,6 +154,7 @@ private fun isInExcludedFolderOfApplicationSupport(path: String): Boolean {
 private fun writableRoots(): List<String> =
     listOf(applicationSupportPath(), "${NSHomeDirectory()}/Documents", NSTemporaryDirectory())
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class Story1PlantSharedGraphTest :
     FunSpec({
         test("testStory1_theSharedGraphStoresPlantsInABackupExcludedApplicationSupportFolder") {
@@ -188,6 +197,40 @@ class Story1PlantSharedGraphTest :
                 }
             } finally {
                 stopKoin()
+            }
+        }
+
+        test("testPlius106_aPlantSavedThroughTheSwiftFactoriesIsListedWithItsPhoto") {
+            val marker = "Probe-${NSUUID().UUIDString}".take(40)
+            val photo = marker.encodeToByteArray()
+            val target = CareCardTarget("monstera-deliciosa", "Monstera", "Monstera deliciosa", basicCareOnly = false)
+            Dispatchers.setMain(Dispatchers.Default)
+            try {
+                initShared(plantSettings, NoPlantBrokerTransport())
+                val session = PlantSession(marker)
+                loadKoinModules(module { single<TokenStore> { session } })
+                runTest {
+                    val myPlants = createMyPlantsViewModel()
+                    val save = createSavePlantViewModel(target, photo)
+                    save.setNickname(marker)
+
+                    save.save()
+
+                    save.state.first { it.savedName != null }.savedName shouldBe marker
+                    val listed =
+                        myPlants.state.first { it is MyPlantsState.Content && it.plants.isNotEmpty() }
+                    val plant = (listed as MyPlantsState.Content).plants.single()
+                    plant.name shouldBe marker
+                    plant.secondLine shouldBe "Monstera"
+                    myPlants.photo(plant.id)?.toList() shouldBe photo.toList()
+                    createSavePlantViewModel(target, null).photo shouldBe null
+
+                    session.clear()
+                    myPlants.state.first { it is MyPlantsState.Content && it.plants.isEmpty() }
+                }
+            } finally {
+                stopKoin()
+                Dispatchers.resetMain()
             }
         }
     })

@@ -31,7 +31,13 @@ struct ScanFlow: View {
                 open: { path.append($0) }
             )
             .navigationDestination(for: ScanRoute.self) { route in
-                ScanRouteScreen(route: route, scan: scan, open: { path.append($0) }, onRetake: retake)
+                ScanRouteScreen(
+                    route: route,
+                    scan: scan,
+                    open: { path.append($0) },
+                    onRetake: retake,
+                    onPlantSaved: { _ in path.removeAll() }
+                )
             }
         }
         .tint(Flora.leaf)
@@ -48,18 +54,14 @@ struct ScanRouteScreen: View {
     var scan: ScanViewModel?
     let open: (ScanRoute) -> Void
     let onRetake: () -> Void
+    let onPlantSaved: (String) -> Void
 
     var body: some View {
         switch route {
         case .careCard(let target):
-            CareCardRouteScreen(target: target)
+            CareCardRouteScreen(target: target, scan: scan, onPlantSaved: onPlantSaved)
         case .correctedCareCard(let target):
-            CareCardRouteScreen(target: target)
-                .overlay(alignment: .bottom) {
-                    if let scan {
-                        CorrectionBanner(scan: scan)
-                    }
-                }
+            CareCardRouteScreen(target: target, scan: scan, corrected: true, onPlantSaved: onPlantSaved)
         case .searchByName(let reportsCorrection):
             SearchByNameScreen(open: open, onRetake: onRetake, onChosen: chosen(reportsCorrection))
         }

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		03BFBCA0CAEEAEF8E3CB93BA /* Plius106PlantPhotoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08591FF69405603A4FFDB26E /* Plius106PlantPhotoTests.swift */; };
 		05FFDE565EFA029267657C61 /* Story4CocoaMqttWebSocketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24A1B7347F6F64CAD6B55FB /* Story4CocoaMqttWebSocketTests.swift */; };
 		0E88563EDFD6EB8BE5649164 /* GoogleSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 52C46611B8F355CEF328CB13 /* GoogleSans-Medium.ttf */; };
 		10661B8C2867FAA544AD449E /* DevicesNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBC65CD98B167DDC0ED35FFF /* DevicesNavigation.swift */; };
@@ -55,7 +56,9 @@
 		6615EE991648586B44E7AD35 /* Story2UnavailableOnDeviceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5387C560239D1BECAB4402 /* Story2UnavailableOnDeviceUITests.swift */; };
 		668BA3C62688D4A224B266CB /* AwsIotCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B4B397B6257EBAC4002D233 /* AwsIotCheck.swift */; };
 		66E38EC586FF7B72710B10A0 /* CareCardScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D734D3B93EE978C5F355EF8 /* CareCardScreen.swift */; };
+		67F82A0CD677EFCEF73AAAFE /* PlantPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD90F951B74169D2EFDA89E0 /* PlantPhoto.swift */; };
 		692665F481447202B7E3F247 /* UITestScenario.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEDEBB5DE675662C92015474 /* UITestScenario.swift */; };
+		6975D07018E6A66A3233E6F2 /* SavePlantSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E284D134B7BEAB6CA0CE8356 /* SavePlantSheet.swift */; };
 		6A7ECF35A00C018CD089A115 /* Story2CareCardAnnouncementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 718D99F5E03F2F635B63C989 /* Story2CareCardAnnouncementTests.swift */; };
 		6F07B0094C0A80DFD8A32656 /* Story7ScanResultUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5014D8F32B90F4DE1C0B860 /* Story7ScanResultUITests.swift */; };
 		72BAC48D2BD0581FAA5A8E47 /* Story4CameraScreenUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D5401DEB5F773CFA471E81E /* Story4CameraScreenUITests.swift */; };
@@ -71,7 +74,9 @@
 		8FB2DC8DDC5005864DA06D6C /* MqttWebSocketUrlProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405D2C5E4F8E6530E1D35169 /* MqttWebSocketUrlProvider.swift */; };
 		94CB76A7320AE7246DE1FE4C /* Story2CareCardTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6761B1C496CFA21C28D69487 /* Story2CareCardTextTests.swift */; };
 		959C52DF097A9F46B1EF10AB /* Story6KeptScanAuthorizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F019F3D1C3DBBDE620928F6C /* Story6KeptScanAuthorizationTests.swift */; };
+		A4102225431D21732662BD48 /* Plius106SavePlantUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5226EC1FA3385E54B03F2C6 /* Plius106SavePlantUITests.swift */; };
 		A59D7A7B69355B07DF5EEF2C /* BrokerConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A20EBD74A87D746A26D7A6E /* BrokerConfiguration.swift */; };
+		AA9468AAF08AC3ECE1CF5FC1 /* MyPlantsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47081AFB817805433FEF4C02 /* MyPlantsScreen.swift */; };
 		AAE87D7619F2B284E6D765F8 /* CameraModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEC75229D43E00004AC12311 /* CameraModel.swift */; };
 		AC0FFE4F98E394D260DBFDCB /* WelcomeScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 392A29138A02946D72942CAB /* WelcomeScreens.swift */; };
 		B26AEFA8C3C1A244B4CF6CA3 /* Story5ControlStatusTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D83B611C2EB064D31271F213 /* Story5ControlStatusTextTests.swift */; };
@@ -130,6 +135,7 @@
 		020D317F408C507FAE7D7FF3 /* Story1AppLaunchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story1AppLaunchUITests.swift; sourceTree = "<group>"; };
 		02280C5395DDAFAFB57A26EA /* Story1LandingLinksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story1LandingLinksTests.swift; sourceTree = "<group>"; };
 		02E12750CE1EECFE8F494063 /* Story4CareRowsTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story4CareRowsTextTests.swift; sourceTree = "<group>"; };
+		08591FF69405603A4FFDB26E /* Plius106PlantPhotoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plius106PlantPhotoTests.swift; sourceTree = "<group>"; };
 		094CEA2FED422D0B297A8C21 /* Story6SettingsPrivacyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story6SettingsPrivacyUITests.swift; sourceTree = "<group>"; };
 		0B961761909594B34A2F5934 /* CameraScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraScreen.swift; sourceTree = "<group>"; };
 		0BCBF4BE17C511A56618E04B /* Story2WebSocketBrokerContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story2WebSocketBrokerContractTests.swift; sourceTree = "<group>"; };
@@ -151,6 +157,7 @@
 		3D734D3B93EE978C5F355EF8 /* CareCardScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareCardScreen.swift; sourceTree = "<group>"; };
 		405D2C5E4F8E6530E1D35169 /* MqttWebSocketUrlProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MqttWebSocketUrlProvider.swift; sourceTree = "<group>"; };
 		41CBE1197848E24D7BEE233E /* Flora.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flora.swift; sourceTree = "<group>"; };
+		47081AFB817805433FEF4C02 /* MyPlantsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyPlantsScreen.swift; sourceTree = "<group>"; };
 		4714CF8F148207FF8AA9B987 /* CocoaMqttTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoaMqttTransport.swift; sourceTree = "<group>"; };
 		4D68D9E35639386C6C7AE4A6 /* Story5PrivacyLineUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story5PrivacyLineUITests.swift; sourceTree = "<group>"; };
 		51FEDE257FE5D3AD4C00E965 /* Story4ScanProgressUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story4ScanProgressUITests.swift; sourceTree = "<group>"; };
@@ -203,11 +210,13 @@
 		DAF4672FAAB25D52A1A6B4B9 /* Story2CareCardLayoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story2CareCardLayoutUITests.swift; sourceTree = "<group>"; };
 		DB63FE39B1F0DAB6E21FBE32 /* Story6KeptScanBackgroundTaskTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story6KeptScanBackgroundTaskTests.swift; sourceTree = "<group>"; };
 		DBC65CD98B167DDC0ED35FFF /* DevicesNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicesNavigation.swift; sourceTree = "<group>"; };
+		DD90F951B74169D2EFDA89E0 /* PlantPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlantPhoto.swift; sourceTree = "<group>"; };
 		DE5301B4421A633F116EC08E /* LiveScanEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveScanEntry.swift; sourceTree = "<group>"; };
 		DF09BE75C36C7308679EFA28 /* Story3CameraAccessRuleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story3CameraAccessRuleTests.swift; sourceTree = "<group>"; };
 		E0284685DA5E6A11BFE754DB /* Story3WelcomeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story3WelcomeUITests.swift; sourceTree = "<group>"; };
 		E031C60CB07D043723D4E059 /* ControlScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlScreen.swift; sourceTree = "<group>"; };
 		E24A1B7347F6F64CAD6B55FB /* Story4CocoaMqttWebSocketTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story4CocoaMqttWebSocketTests.swift; sourceTree = "<group>"; };
+		E284D134B7BEAB6CA0CE8356 /* SavePlantSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavePlantSheet.swift; sourceTree = "<group>"; };
 		E29401163FD9A81108F33F41 /* Story6ReadyScanUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story6ReadyScanUITests.swift; sourceTree = "<group>"; };
 		E87ABF5C51364F295518389A /* SearchByNameScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchByNameScreen.swift; sourceTree = "<group>"; };
 		E894233C2C898D7F75D02A0D /* Story1LandingUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story1LandingUITests.swift; sourceTree = "<group>"; };
@@ -217,6 +226,7 @@
 		EFD70DDBDD55DFFA977D71AD /* Story4SearchByNameUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story4SearchByNameUITests.swift; sourceTree = "<group>"; };
 		F019F3D1C3DBBDE620928F6C /* Story6KeptScanAuthorizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story6KeptScanAuthorizationTests.swift; sourceTree = "<group>"; };
 		F1B645AE07B643102F9B77A5 /* Story2CareCardUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story2CareCardUITests.swift; sourceTree = "<group>"; };
+		F5226EC1FA3385E54B03F2C6 /* Plius106SavePlantUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plius106SavePlantUITests.swift; sourceTree = "<group>"; };
 		F543015C899423D4B01CEB2E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F56F49A6827FEB42D77C3514 /* Story6KeptScanFakes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story6KeptScanFakes.swift; sourceTree = "<group>"; };
 		FAF06988AF6A40AD7967C3F1 /* Story4KeptScanUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Story4KeptScanUITests.swift; sourceTree = "<group>"; };
@@ -277,9 +287,12 @@
 				DE5301B4421A633F116EC08E /* LiveScanEntry.swift */,
 				74250486759179508479039D /* LiveSession.swift */,
 				405D2C5E4F8E6530E1D35169 /* MqttWebSocketUrlProvider.swift */,
+				47081AFB817805433FEF4C02 /* MyPlantsScreen.swift */,
+				DD90F951B74169D2EFDA89E0 /* PlantPhoto.swift */,
 				BE22A108EBBA7E1F4DD2FBA4 /* PliuskisApp.swift */,
 				FB45EE5DA6134BB8F0E99B0F /* ReadyScanCover.swift */,
 				2925723D1B4AC9FBF45C9F3F /* RootView.swift */,
+				E284D134B7BEAB6CA0CE8356 /* SavePlantSheet.swift */,
 				D94F32D660F3D40A460D8949 /* ScanFlow.swift */,
 				ACEDE2284AFE978B1EBAAF34 /* ScanScreens.swift */,
 				E87ABF5C51364F295518389A /* SearchByNameScreen.swift */,
@@ -318,6 +331,7 @@
 			isa = PBXGroup;
 			children = (
 				0D03105CCBD8EA8B8FEECBE7 /* FakeWebSocketMqttBroker.swift */,
+				08591FF69405603A4FFDB26E /* Plius106PlantPhotoTests.swift */,
 				B5DEA87D1C692CB5B8104982 /* Story1CareCardTextTests.swift */,
 				02280C5395DDAFAFB57A26EA /* Story1LandingLinksTests.swift */,
 				205063975C8D1D2D614C19FE /* Story1ViewModelStoreOwnerTests.swift */,
@@ -367,6 +381,7 @@
 			isa = PBXGroup;
 			children = (
 				D32CB7C170692D0424233B07 /* CareCardUITestSupport.swift */,
+				F5226EC1FA3385E54B03F2C6 /* Plius106SavePlantUITests.swift */,
 				2C35196A610BCD9B45E20C65 /* Plius120AnalyticsConsentUITests.swift */,
 				020D317F408C507FAE7D7FF3 /* Story1AppLaunchUITests.swift */,
 				EA1855809956094618359DA8 /* Story1CareCardLayoutUITests.swift */,
@@ -547,6 +562,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				149F62057DD8FD34232F76D8 /* CareCardUITestSupport.swift in Sources */,
+				A4102225431D21732662BD48 /* Plius106SavePlantUITests.swift in Sources */,
 				18E2001ED4F5258286723F38 /* Plius120AnalyticsConsentUITests.swift in Sources */,
 				2B9C32CCF54756B08C540A6A /* Story1AppLaunchUITests.swift in Sources */,
 				D7DB03781C2F9CE8FEABD2B3 /* Story1CareCardLayoutUITests.swift in Sources */,
@@ -609,9 +625,12 @@
 				CA41FF06A9960B085100969D /* LiveScanEntry.swift in Sources */,
 				5171E0920FF21731F189945A /* LiveSession.swift in Sources */,
 				8FB2DC8DDC5005864DA06D6C /* MqttWebSocketUrlProvider.swift in Sources */,
+				AA9468AAF08AC3ECE1CF5FC1 /* MyPlantsScreen.swift in Sources */,
+				67F82A0CD677EFCEF73AAAFE /* PlantPhoto.swift in Sources */,
 				C50A54F306968DF5BA06C713 /* PliuskisApp.swift in Sources */,
 				30EE318692307BD4259AB628 /* ReadyScanCover.swift in Sources */,
 				FFF93642A27B8411D7A8E6BE /* RootView.swift in Sources */,
+				6975D07018E6A66A3233E6F2 /* SavePlantSheet.swift in Sources */,
 				5BDE9310A1D32C3AF50DFAD4 /* ScanFlow.swift in Sources */,
 				BCCCFBEBFD4855478E0E0C5C /* ScanScreens.swift in Sources */,
 				E47490F87DE15DCA69506993 /* SearchByNameScreen.swift in Sources */,
@@ -629,6 +648,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				287ED647205C61ACE682837A /* FakeWebSocketMqttBroker.swift in Sources */,
+				03BFBCA0CAEEAEF8E3CB93BA /* Plius106PlantPhotoTests.swift in Sources */,
 				1373ACDCD6D2B40A94A0548E /* Story1CareCardTextTests.swift in Sources */,
 				85D190B2F97FB8632A349C38 /* Story1LandingLinksTests.swift in Sources */,
 				E8C3258C7E1F03AB6A4F3006 /* Story1ViewModelStoreOwnerTests.swift in Sources */,
@@ -665,7 +685,7 @@
 		};
 		586731ED97E400C1B162A39B /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			productRef = "TEMP_79F40EB6-1F58-45DC-91F0-1274671D9DE7" /* CocoaMQTT */;
+			productRef = "TEMP_C233C2ED-A6C9-487A-BA37-4AC921496A06" /* CocoaMQTT */;
 		};
 		D6369A31B29DDC1641D6E6F0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -989,7 +1009,7 @@
 			package = 6A7B48AA29D950F5023A1223 /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
 			productName = CocoaMQTT;
 		};
-		"TEMP_79F40EB6-1F58-45DC-91F0-1274671D9DE7" /* CocoaMQTT */ = {
+		"TEMP_C233C2ED-A6C9-487A-BA37-4AC921496A06" /* CocoaMQTT */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 6A7B48AA29D950F5023A1223 /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
 			productName = CocoaMQTT;

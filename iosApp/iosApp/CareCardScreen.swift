@@ -47,6 +47,8 @@ struct CareCardScreen: View {
     var feedback: [DomainCareSection: CareFeedbackStep] = [:]
     var feedbackActions = CareFeedbackActions()
     let onRetry: () -> Void
+    var onSave: (() -> Void)?
+    var correctedScan: ScanViewModel?
 
     @Environment(\.careCardAnnounce) private var announce
     @Environment(\.careCardNow) private var now
@@ -96,6 +98,20 @@ struct CareCardScreen: View {
         }
         .toolbar {
             CareCardBarName(name: barTitle)
+        }
+        .overlay(alignment: .bottom) {
+            if let correctedScan {
+                CorrectionBanner(scan: correctedScan)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let onSave {
+                PrimaryActionButton(title: "Save to My plants", action: onSave)
+                    .accessibilityIdentifier("careCard.save")
+                    .padding(.horizontal, Flora.Spacing.md)
+                    .padding(.vertical, Flora.Spacing.xs)
+                    .background(Flora.canvas)
+            }
         }
         .background(Flora.canvas)
         .navigationBarTitleDisplayMode(.inline)

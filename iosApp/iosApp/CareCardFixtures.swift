@@ -328,7 +328,7 @@ struct UITestCareCardScenarioView: View {
     @ViewBuilder
     private func cardScreen(_ fixture: (target: CareCardTarget, card: DomainCareCard)) -> some View {
         if isLive {
-            CareCardRouteScreen(target: fixture.target)
+            CareCardRouteScreen(target: fixture.target, onPlantSaved: { _ in })
         } else {
             CareCardScreen(
                 target: fixture.target,
