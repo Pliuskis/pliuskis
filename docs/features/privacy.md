@@ -1,5 +1,5 @@
 # Privacy: what the apps collect, send, keep and delete
-**Last verified**: 2026-12-30 (PLIUS-106: the saved plants); 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-7 / PLIUS-122)
+**Last verified**: 2026-12-31 (the privacy line names the photos of saved plants); 2026-12-30 (PLIUS-106: the saved plants); 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-7 / PLIUS-122)
 **Scope**: every kind of personal data the Android and iOS apps handle (photos, sessions, analytics, reports, choices),
 where it goes, how long it is kept and what deletes it; the facts the privacy policy and the Play and App Store privacy
 answers must state; where the user sees them in the apps.
@@ -100,6 +100,8 @@ confirms each there before the policy and the labels say it.
   [analytics.md](analytics.md), [plant-identification.md](plant-identification.md), [first-launch.md](first-launch.md)
 
 ## Gotchas & decisions
+- **Say that saved plants keep their photo.** The 30 days are for scan photos; the photo of a saved plant stays on the
+  phone until "Delete account", so the privacy line says so.
 - **Say "share", not "only".** The privacy line and "Your photos" never say photos are used "only" to name the plant: with
   the training switch on, or a wrong-plant report that keeps its photo, they are also used to improve identification.
 - **The choice is a header, not a signed value.** `X-Photo-Training` is outside the SigV4 `SignedHeaders`, like

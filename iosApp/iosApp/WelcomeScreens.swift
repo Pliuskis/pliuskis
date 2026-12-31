@@ -92,7 +92,7 @@ struct PrivacyLine: View {
     private var line: AttributedString {
         let word = String(localized: "Privacy Policy")
         var text = AttributedString(
-            String(localized: "We use your photo to name your plant and delete it after 30 days, unless you choose to share it.")
+            String(localized: "We use your photo to name your plant and delete it after 30 days, unless you choose to share it. Plants you save keep their photo on your phone.")
                 + " " + word
         )
         if let range = text.range(of: word, options: .backwards) {
