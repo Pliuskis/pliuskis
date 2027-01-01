@@ -47,6 +47,7 @@ private const val PRIVACY = "Privacy"
 private const val YOUR_PHOTOS = "Your photos"
 private const val YOUR_PHOTOS_BODY =
     "Scan photos are used to name your plant and are deleted after 30 days, unless you choose to share them. " +
+        "Plants you save keep their photo on your phone. " +
         "Photos waiting on your phone are deleted when you delete your account."
 private const val AI_TITLE = "AI in Pliuškis"
 private const val AI_BODY =

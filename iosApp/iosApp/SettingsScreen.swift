@@ -14,8 +14,8 @@ struct SettingsScreen: View {
                 item(
                     title: "Your photos",
                     body: "Scan photos are used to name your plant and are deleted after 30 days, "
-                        + "unless you choose to share them. Photos waiting on your phone are deleted when you "
-                        + "delete your account."
+                        + "unless you choose to share them. Plants you save keep their photo on your phone. "
+                        + "Photos waiting on your phone are deleted when you delete your account."
                 )
                 item(
                     title: "AI in Pliuškis",

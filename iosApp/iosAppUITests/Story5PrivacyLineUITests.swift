@@ -3,7 +3,8 @@ import XCTest
 final class Story5PrivacyLineUITests: XCTestCase {
 
     private static let timeout: TimeInterval = 10
-    private static let line = "We use your photo to name your plant and delete it after 30 days, unless you choose to share it. Privacy Policy"
+    private static let line = "We use your photo to name your plant and delete it after 30 days, unless you choose to share it. "
+        + "Plants you save keep their photo on your phone. Privacy Policy"
     private static let link = "Privacy Policy"
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
 
@@ -20,7 +21,7 @@ final class Story5PrivacyLineUITests: XCTestCase {
 
         let privacy = element(app, "welcome.privacy")
         XCTAssertTrue(privacy.waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.staticTexts[Self.line].exists || privacy.label == Self.line)
+        XCTAssertTrue(showsLine(app, privacy))
         XCTAssertTrue(privacy.links[Self.link].exists)
         XCTAssertGreaterThanOrEqual(privacy.frame.minY, element(app, "welcome.scan").frame.maxY - 0.5)
     }
@@ -34,7 +35,7 @@ final class Story5PrivacyLineUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["We don't keep your photos unless you say so"].exists)
         let privacy = element(app, "cameraExplainer.privacy")
         XCTAssertTrue(privacy.exists)
-        XCTAssertTrue(app.staticTexts[Self.line].exists || privacy.label == Self.line)
+        XCTAssertTrue(showsLine(app, privacy))
         XCTAssertTrue(privacy.links[Self.link].exists)
     }
 
@@ -74,6 +75,12 @@ final class Story5PrivacyLineUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element(app, "welcome.scan").waitForExistence(timeout: Self.timeout))
         return app
+    }
+
+    @MainActor
+    private func showsLine(_ app: XCUIApplication, _ privacy: XCUIElement) -> Bool {
+        let texts = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.line))
+        return texts.firstMatch.exists || privacy.label == Self.line
     }
 
     @MainActor

@@ -19,7 +19,7 @@
     <string name="settings_back">Back</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_your_photos_title">Your photos</string>
-    <string name="settings_your_photos_body">Scan photos are used to name your plant and are deleted after 30 days, unless you choose to share them. Photos waiting on your phone are deleted when you delete your account.</string>
+    <string name="settings_your_photos_body">Scan photos are used to name your plant and are deleted after 30 days, unless you choose to share them. Plants you save keep their photo on your phone. Photos waiting on your phone are deleted when you delete your account.</string>
     <string name="settings_ai_title">AI in Pliuškis</string>
     <string name="settings_ai_body">Pliuškis uses AI to name plants from your photos and to help draft care advice. Each care card lists its sources.</string>
     <string name="settings_training_label">Use my photos to improve plant identification</string>

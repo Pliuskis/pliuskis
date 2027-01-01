@@ -31,7 +31,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val PRIVACY_LINE =
-    "We use your photo to name your plant and delete it after 30 days, unless you choose to share it. Privacy Policy"
+    "We use your photo to name your plant and delete it after 30 days, unless you choose to share it. " +
+        "Plants you save keep their photo on your phone. Privacy Policy"
 private const val LINK_TEXT = "Privacy Policy"
 private const val POLICY_URL = "https://setkus.lt/pliuskis-privacy-policy/"
 private const val OLD_BULLET = "We don't keep your photos unless you say so"

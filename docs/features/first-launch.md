@@ -1,5 +1,5 @@
 # First launch: landing, the signed-in home and camera permission
-**Last verified**: 2026-12-30 (PLIUS-106: "My plants" on the iOS home); 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-6 / PLIUS-122: the iOS Settings item and screen; STORY-4 / PLIUS-122: the Android Settings item and screen; merge of master: the privacy line above "My plants" on the Android home); 2026-12-28 (know_what_happens_to_my_photos_and_data STORY-3 / PLIUS-122: the Android privacy line; STORY-5 / PLIUS-122: the iOS privacy line); 2026-12-23 (save_my_plant STORY-2: "My plants" button on the Android home; 2026-12-06: first_launch_scan / PLIUS-93; guided_plant_camera / PLIUS-94; sign_in_before_scanning
+**Last verified**: 2026-12-31 (the privacy line names the photos of saved plants); 2026-12-30 (PLIUS-106: "My plants" on the iOS home); 2026-12-29 (know_what_happens_to_my_photos_and_data STORY-6 / PLIUS-122: the iOS Settings item and screen; STORY-4 / PLIUS-122: the Android Settings item and screen; merge of master: the privacy line above "My plants" on the Android home); 2026-12-28 (know_what_happens_to_my_photos_and_data STORY-3 / PLIUS-122: the Android privacy line; STORY-5 / PLIUS-122: the iOS privacy line); 2026-12-23 (save_my_plant STORY-2: "My plants" button on the Android home; 2026-12-06: first_launch_scan / PLIUS-93; guided_plant_camera / PLIUS-94; sign_in_before_scanning
 STORY-1 / PLIUS-187: sign-in before scanning, the welcome screen becomes the signed-in home)
 **Scope**: the landing screen of a signed-out app, the signed-in home (welcome), the camera explainer, the camera
 denied screen, the system photo picker and "Open settings", on Android and iOS, up to the guided camera
@@ -86,7 +86,7 @@ flowchart LR
 ## Gotchas & decisions
 - **The privacy line (PLIUS-122).** Under "Scan a plant" on the home, and in place of the bullet "We don't keep your
   photos unless you say so" on the explainer, both apps show "We use your photo to name your plant and delete it after
-  30 days, unless you choose to share it. Privacy Policy". Android: one `Text` built by `privacyLineWithLink`
+  30 days, unless you choose to share it. Plants you save keep their photo on your phone. Privacy Policy". Android: one `Text` built by `privacyLineWithLink`
   (`core/designsystem`, `PrivacyPolicyLink.kt`, which also holds `PRIVACY_POLICY_URL`) from the strings `privacy_line`
   and `privacy_policy_link` in `feature/welcome`; "Privacy Policy" is a `LinkAnnotation.Url` to
   https://setkus.lt/pliuskis-privacy-policy/, opened by `LocalUriHandler`, and wraps with large text. The explainer
