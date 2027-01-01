@@ -28,6 +28,24 @@ struct PictureCards: View {
     let columns: Int
     let options: [PlaceOption]
 
+    var body: some View {
+        CardGrid(columns: columns, options: options) { PictureCard(option: $0) }
+    }
+}
+
+struct HomeCards: View {
+    let options: [PlaceOption]
+
+    var body: some View {
+        CardGrid(columns: 2, options: options) { HomeCard(option: $0) }
+    }
+}
+
+private struct CardGrid<Card: View>: View {
+    let columns: Int
+    let options: [PlaceOption]
+    @ViewBuilder let card: (PlaceOption) -> Card
+
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -35,7 +53,7 @@ struct PictureCards: View {
             ForEach(Array(stride(from: 0, to: options.count, by: shownColumns)), id: \.self) { start in
                 GridRow {
                     ForEach(start..<min(start + shownColumns, options.count), id: \.self) { index in
-                        PictureCard(option: options[index])
+                        card(options[index])
                     }
                 }
             }
@@ -44,6 +62,46 @@ struct PictureCards: View {
 
     private var shownColumns: Int {
         typeSize >= .xxxLarge ? 1 : columns
+    }
+}
+
+private struct HomeCard: View {
+    let option: PlaceOption
+
+    var body: some View {
+        OptionButton(option: option) {
+            VStack(spacing: Flora.Spacing.xs) {
+                PictureFrame(option: option, shape: AnyShape(Circle()))
+                    .frame(width: 56, height: 56)
+                HStack(spacing: Flora.Spacing.xxs) {
+                    Text(option.name)
+                        .font(.headline)
+                    if option.selected {
+                        Checkmark()
+                    }
+                }
+            }
+            .padding(Flora.Spacing.md)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+struct PlaceNote: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Flora.Spacing.xs) {
+            PlacePicture(name: "PlaceInfo")
+                .foregroundStyle(Flora.onSurfaceVariant)
+                .frame(width: 24, height: 24)
+            OptionDetail(text: text)
+            Spacer(minLength: 0)
+        }
     }
 }
 
@@ -99,21 +157,25 @@ struct PictureRow: View {
     }
 }
 
-struct NotSureRow: View {
+struct AnswerRow: View {
+    var picture: String?
+    let name: String
     let selected: Bool
     let action: () -> Void
 
     var body: some View {
         OptionButton(option: PlaceOption(
-            picture: "PlaceNotSure",
-            name: "Not sure",
+            picture: picture ?? "",
+            name: name,
             selected: selected,
             action: action
         )) {
             HStack(spacing: Flora.Spacing.xs) {
-                PlacePicture(name: "PlaceNotSure")
-                    .frame(width: 24, height: 24)
-                Text("Not sure")
+                if let picture {
+                    PlacePicture(name: picture)
+                        .frame(width: 24, height: 24)
+                }
+                Text(name)
                     .font(.headline)
                 Spacer(minLength: 0)
                 if selected {
@@ -159,6 +221,7 @@ private struct OptionButton<Content: View>: View {
 
 private struct PictureFrame: View {
     let option: PlaceOption
+    var shape = AnyShape(PlaceShape.picture)
 
     var body: some View {
         PlacePicture(name: option.picture)
@@ -166,7 +229,7 @@ private struct PictureFrame: View {
             .frame(maxHeight: 48)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(option.selected ? Flora.leafContainer : Flora.track.opacity(0.5))
-            .clipShape(PlaceShape.picture)
+            .clipShape(shape)
     }
 }
 

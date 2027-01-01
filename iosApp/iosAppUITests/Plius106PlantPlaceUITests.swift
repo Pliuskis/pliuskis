@@ -34,11 +34,11 @@ final class Plius106PlantPlaceUITests: XCTestCase {
         next(app)
 
         assertQuestion(app, 3, "Does the pot have a hole in the bottom?")
-        choose(app, "Yes")
+        choose(app, "Yes, it has a hole")
         attachCareCardScreenshot(app, name: "where it lives 3")
         next(app)
 
-        assertQuestion(app, 4, "Do pets or children live with you?")
+        assertQuestion(app, 4, "Who lives with your plants?")
         choose(app, "Cats")
         choose(app, "Children")
         XCTAssertTrue(option(app, "Cats").isSelected)

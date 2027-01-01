@@ -71,7 +71,7 @@ class Plius106PlantPlaceTest {
         answer("Near a radiator or heater").assertIsOn()
         harness.tapText("Next")
         harness.waitForQuestion(3)
-        harness.tapText("No")
+        harness.tapText("No hole")
         harness.tapText("Next")
         harness.waitForQuestion(4)
         harness.tapText("Dogs")

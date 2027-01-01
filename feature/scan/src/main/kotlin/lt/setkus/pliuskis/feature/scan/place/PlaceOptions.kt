@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -52,6 +53,7 @@ internal class PlaceOption(
 internal fun PictureCards(
     columns: Int,
     options: List<PlaceOption>,
+    card: @Composable (PlaceOption, Modifier) -> Unit = { option, modifier -> PictureCard(option, modifier) },
 ) {
     val shownColumns = if (LocalDensity.current.fontScale > LARGE_TEXT) 1 else columns
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -60,7 +62,7 @@ internal fun PictureCards(
                 modifier = Modifier.height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                row.forEach { PictureCard(it, Modifier.weight(1f).fillMaxHeight()) }
+                row.forEach { card(it, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
     }
@@ -71,7 +73,7 @@ private fun PictureCard(
     option: PlaceOption,
     modifier: Modifier,
 ) {
-    OptionSurface(option.selected, modifier.answer(option, manyCanBeSelected = false)) {
+    OptionSurface(option.selected, modifier.answer(option.selected, option.onClick)) {
         Column(
             modifier = Modifier.padding(Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
@@ -90,11 +92,8 @@ private fun PictureCard(
 }
 
 @Composable
-internal fun PictureRow(
-    option: PlaceOption,
-    manyCanBeSelected: Boolean = false,
-) {
-    OptionSurface(option.selected, Modifier.fillMaxWidth().answer(option, manyCanBeSelected)) {
+internal fun PictureRow(option: PlaceOption) {
+    OptionSurface(option.selected, Modifier.fillMaxWidth().answer(option.selected, option.onClick)) {
         Row(
             modifier = Modifier.padding(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -111,44 +110,44 @@ internal fun PictureRow(
 }
 
 @Composable
-internal fun IconRow(
-    picture: ImageVector,
+internal fun AnswerRow(
     name: String,
     selected: Boolean,
     onClick: () -> Unit,
+    picture: ImageVector? = null,
 ) {
-    val option = PlaceOption(picture = picture, name = name, selected = selected, onClick = onClick)
-    OptionSurface(selected, Modifier.fillMaxWidth().answer(option, manyCanBeSelected = false)) {
+    OptionSurface(selected, Modifier.fillMaxWidth().answer(selected, onClick)) {
         Row(
             modifier = Modifier.heightIn(min = Spacing.minTouchTarget).padding(horizontal = Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
-            Icon(imageVector = picture, contentDescription = null, modifier = Modifier.size(IconSize))
+            picture?.let { Icon(imageVector = it, contentDescription = null, modifier = Modifier.size(IconSize)) }
             OptionName(name, Modifier.weight(1f).padding(vertical = Spacing.sm))
             if (selected) Check()
         }
     }
 }
 
-private fun Modifier.answer(
-    option: PlaceOption,
-    manyCanBeSelected: Boolean,
+internal fun Modifier.answer(
+    selected: Boolean,
+    onClick: () -> Unit,
+    manyCanBeSelected: Boolean = false,
 ): Modifier =
     clip(CardShape).then(
         if (manyCanBeSelected) {
             Modifier.toggleable(
-                value = option.selected,
+                value = selected,
                 role = Role.Checkbox,
-                onValueChange = { option.onClick() },
+                onValueChange = { onClick() },
             )
         } else {
-            Modifier.selectable(selected = option.selected, role = Role.RadioButton, onClick = option.onClick)
+            Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
         },
     )
 
 @Composable
-private fun OptionSurface(
+internal fun OptionSurface(
     selected: Boolean,
     modifier: Modifier,
     content: @Composable () -> Unit,
@@ -165,15 +164,16 @@ private fun OptionSurface(
 }
 
 @Composable
-private fun Picture(
+internal fun Picture(
     option: PlaceOption,
     modifier: Modifier,
+    shape: Shape = PictureShape,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier =
             modifier
-                .clip(PictureShape)
+                .clip(shape)
                 .background(if (option.selected) colors.primaryContainer else colors.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
@@ -208,7 +208,7 @@ internal fun OptionDetail(text: String) {
 }
 
 @Composable
-private fun Check() {
+internal fun Check() {
     Icon(
         imageVector = PliuskisIcons.Check,
         contentDescription = null,

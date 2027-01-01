@@ -1,7 +1,9 @@
 package lt.setkus.pliuskis.feature.scan.place
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +26,7 @@ import lt.setkus.pliuskis.feature.scan.ScanMessage
 
 private const val WINDOW_COLUMNS = 2
 private const val DISTANCE_COLUMNS = 3
+private const val HOME_COLUMNS = 2
 
 @Composable
 internal fun WindowQuestion(
@@ -60,7 +63,7 @@ internal fun WindowQuestion(
                     )
                 },
         )
-        IconRow(
+        AnswerRow(
             picture = PlacePictures.NotSure,
             name = stringResource(R.string.plant_place_not_sure),
             selected = answers.window == WindowDirection.NOT_SURE,
@@ -163,34 +166,21 @@ internal fun DrainageQuestion(
     actions: PlantPlaceActions,
 ) {
     ScanMessage(text = stringResource(R.string.plant_place_drainage_help))
+    PotFromBelow(modifier = Modifier.padding(top = Spacing.xs))
     Answers {
-        PictureCards(
-            columns = WINDOW_COLUMNS,
-            options =
-                listOf(
-                    PlaceOption(
-                        picture = PlacePictures.HoleYes,
-                        name = stringResource(R.string.plant_place_hole_yes),
-                        detail = stringResource(R.string.plant_place_hole_yes_detail),
-                        selected = answers.drainageHole == DrainageHole.YES,
-                        onClick = { actions.onDrainageHole(DrainageHole.YES) },
-                    ),
-                    PlaceOption(
-                        picture = PlacePictures.HoleNo,
-                        name = stringResource(R.string.plant_place_hole_no),
-                        detail = stringResource(R.string.plant_place_hole_no_detail),
-                        selected = answers.drainageHole == DrainageHole.NO,
-                        onClick = { actions.onDrainageHole(DrainageHole.NO) },
-                    ),
-                ),
-        )
-        IconRow(
-            picture = PlacePictures.NotSure,
-            name = stringResource(R.string.plant_place_not_sure),
-            selected = answers.drainageHole == DrainageHole.NOT_SURE,
-            onClick = { actions.onDrainageHole(DrainageHole.NOT_SURE) },
-        )
+        listOf(
+            DrainageHole.YES to R.string.plant_place_hole_yes,
+            DrainageHole.NO to R.string.plant_place_hole_no,
+            DrainageHole.NOT_SURE to R.string.plant_place_not_sure,
+        ).forEach { (hole, name) ->
+            AnswerRow(
+                name = stringResource(name),
+                selected = answers.drainageHole == hole,
+                onClick = { actions.onDrainageHole(hole) },
+            )
+        }
     }
+    PlaceNote(text = stringResource(R.string.plant_place_drainage_tip), modifier = Modifier.padding(Spacing.xs))
 }
 
 @Composable
@@ -200,47 +190,48 @@ internal fun HomeQuestion(
 ) {
     val home = answers.home
     ScanMessage(text = stringResource(R.string.plant_place_home_help))
-    Column(
-        modifier = Modifier.padding(top = Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        PictureRow(
-            PlaceOption(
-                picture = PlacePictures.Cat,
-                name = stringResource(R.string.plant_place_cats),
-                selected = home?.cats == true,
-                onClick = actions.onCats,
-            ),
-            manyCanBeSelected = true,
-        )
-        PictureRow(
-            PlaceOption(
-                picture = PlacePictures.Dog,
-                name = stringResource(R.string.plant_place_dogs),
-                selected = home?.dogs == true,
-                onClick = actions.onDogs,
-            ),
-            manyCanBeSelected = true,
-        )
-        PictureRow(
-            PlaceOption(
-                picture = PlacePictures.Child,
-                name = stringResource(R.string.plant_place_children),
-                selected = home?.children == true,
-                onClick = actions.onChildren,
-            ),
-            manyCanBeSelected = true,
-        )
-        PictureRow(
-            PlaceOption(
-                picture = PlacePictures.Nobody,
-                name = stringResource(R.string.plant_place_nobody),
-                selected = home == PlantHome(),
-                onClick = actions.onNobody,
-            ),
-            manyCanBeSelected = true,
+    Column(modifier = Modifier.padding(top = Spacing.xs)) {
+        PictureCards(
+            columns = HOME_COLUMNS,
+            options =
+                listOf(
+                    PlaceOption(
+                        picture = PlacePictures.Cat,
+                        name = stringResource(R.string.plant_place_cats),
+                        selected = home?.cats == true,
+                        onClick = actions.onCats,
+                    ),
+                    PlaceOption(
+                        picture = PlacePictures.Dog,
+                        name = stringResource(R.string.plant_place_dogs),
+                        selected = home?.dogs == true,
+                        onClick = actions.onDogs,
+                    ),
+                    PlaceOption(
+                        picture = PlacePictures.Child,
+                        name = stringResource(R.string.plant_place_children),
+                        selected = home?.children == true,
+                        onClick = actions.onChildren,
+                    ),
+                    PlaceOption(
+                        picture = PlacePictures.Nobody,
+                        name = stringResource(R.string.plant_place_nobody),
+                        selected = home == PlantHome(),
+                        onClick = actions.onNobody,
+                    ),
+                ),
+            card = { option, modifier -> HomeCard(option, modifier) },
         )
     }
+    PlaceNote(
+        text = stringResource(R.string.plant_place_home_note),
+        modifier =
+            Modifier
+                .padding(top = Spacing.xs)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, CardShape)
+                .padding(Spacing.sm),
+    )
 }
 
 @Composable

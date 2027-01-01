@@ -141,24 +141,14 @@ internal object PlacePictures {
         )
     }
 
-    val HoleYes: ImageVector by lazy {
+    val PotFromBelow: ImageVector by lazy {
         picture(
-            name = "Place.HoleYes",
-            width = WIDE,
+            name = "Place.PotFromBelow",
+            width = TALL,
             height = TALL,
             lines =
-                "M30,16h36l-5,20h-9M44,36h-9l-5,-20M27,10h42v6h-42zM48,38c-2,3 -3,4 -3,5.5a3,3 0 0 0 6,0c" +
-                    "0,-1.5 -1,-2.5 -3,-5.5z",
-        )
-    }
-
-    val HoleNo: ImageVector by lazy {
-        picture(
-            name = "Place.HoleNo",
-            width = WIDE,
-            height = TALL,
-            lines =
-                "M30,16h36l-5,22h-26zM27,10h42v6h-42zM36,30c3,-2 5,-2 8,0s5,2 8,0s5,-2 8,0",
+                "M4,24a20,20 0 1 1 40,0a20,20 0 1 1 -40,0M11,24a13,13 0 1 1 26,0a13,13 0 1 1 -26,0M20,24a4," +
+                    "4 0 1 1 8,0a4,4 0 1 1 -8,0",
         )
     }
 
@@ -190,8 +180,7 @@ internal object PlacePictures {
             width = TALL,
             height = TALL,
             lines =
-                "M10,25a14,14 0 1 1 28,0a14,14 0 1 1 -28,0M24,11c-4,2 -3,7 1,6M19,24v1M29,24v1M18,30c3,4 " +
-                    "9,4 12,0",
+                "M19,12a5,5 0 1 1 10,0a5,5 0 1 1 -10,0M16,31v-5a8,8 0 0 1 16,0v5h-4v10h-8v-10z",
         )
     }
 
@@ -201,7 +190,7 @@ internal object PlacePictures {
             width = TALL,
             height = TALL,
             lines =
-                "M8,24l16,-14l16,14M12,21v18h24v-18M21,39v-10h6v10",
+                "M10,24a14,14 0 1 1 28,0a14,14 0 1 1 -28,0M14.1,14.1l19.8,19.8",
         )
     }
 
@@ -213,6 +202,16 @@ internal object PlacePictures {
             lines =
                 "M3,12a9,9 0 1 1 18,0a9,9 0 1 1 -18,0M9.5,9.5a2.5,2.5 0 1 1 3.5,2.3c-0.7,0.3 -1,0.8 -1,1." +
                     "7M12,16.5v0.2",
+        )
+    }
+
+    val Info: ImageVector by lazy {
+        picture(
+            name = "Place.Info",
+            width = SMALL,
+            height = SMALL,
+            lines =
+                "M3,12a9,9 0 1 1 18,0a9,9 0 1 1 -18,0M12,11v5.5M12,7.5v0.2",
         )
     }
 

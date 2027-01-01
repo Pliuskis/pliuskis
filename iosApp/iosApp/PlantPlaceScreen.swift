@@ -93,7 +93,7 @@ private struct PlantPlaceQuestions: View {
         case .window: "Where's the nearest window?"
         case .warmth: "How warm is the room?"
         case .drainage: "Does the pot have a hole in the bottom?"
-        case .home: "Do pets or children live with you?"
+        case .home: "Who lives with your plants?"
         }
     }
 
@@ -191,7 +191,9 @@ private struct WindowQuestion: View {
                 window(.south, "PlaceSouth", "South", "Sun most of the day"),
                 window(.west, "PlaceWest", "West", "Afternoon and evening sun"),
             ])
-            NotSureRow(selected: answers.window == .notSure) { viewModel.chooseWindow(window: .notSure) }
+            AnswerRow(picture: "PlaceNotSure", name: "Not sure", selected: answers.window == .notSure) {
+                viewModel.chooseWindow(window: .notSure)
+            }
         }
         .padding(.top, Flora.Spacing.xs)
         Text("How far is it from the window?")
@@ -279,24 +281,26 @@ private struct DrainageQuestion: View {
     let viewModel: PlantPlaceViewModel
 
     var body: some View {
-        QuestionHelp("Lift the pot and look underneath.")
+        QuestionHelp("Lift it and look underneath. Water needs a way out, or the roots rot.")
+        PlacePicture(name: "PlacePotFromBelow")
+            .foregroundStyle(Flora.onSurfaceVariant)
+            .frame(width: 72, height: 72)
+            .frame(maxWidth: .infinity, minHeight: 120)
+            .background(Flora.track.opacity(0.5), in: PlaceShape.card)
+            .padding(.top, Flora.Spacing.xs)
         VStack(spacing: Flora.Spacing.xs) {
-            PictureCards(columns: 2, options: [
-                hole(.yes, "PlaceHoleYes", "Yes", "Extra water can run out"),
-                hole(.no, "PlaceHoleNo", "No", "Water stays in the pot"),
-            ])
-            NotSureRow(selected: answers.drainageHole == .notSure) { viewModel.chooseDrainageHole(hole: .notSure) }
+            hole(.yes, "Yes, it has a hole")
+            hole(.no, "No hole")
+            hole(.notSure, "Not sure")
         }
         .padding(.top, Flora.Spacing.xs)
+        PlaceNote("A plastic pot inside a nicer one? The inner pot usually has holes. "
+            + "Tip out any water that collects in the outer one.")
+            .padding(Flora.Spacing.xs)
     }
 
-    private func hole(
-        _ hole: DomainDrainageHole,
-        _ picture: String,
-        _ name: String,
-        _ detail: String
-    ) -> PlaceOption {
-        PlaceOption(picture: picture, name: name, detail: detail, selected: answers.drainageHole == hole) {
+    private func hole(_ hole: DomainDrainageHole, _ name: String) -> some View {
+        AnswerRow(name: name, selected: answers.drainageHole == hole) {
             viewModel.chooseDrainageHole(hole: hole)
         }
     }
@@ -307,22 +311,26 @@ private struct HomeQuestion: View {
     let viewModel: PlantPlaceViewModel
 
     var body: some View {
-        QuestionHelp("Pick all that apply. We'll remember this for your next plant.")
-        VStack(spacing: Flora.Spacing.xs) {
-            PictureRow(option: PlaceOption(picture: "PlaceCat", name: "Cats", selected: home?.cats == true) {
+        QuestionHelp("Pick all that apply.")
+        HomeCards(options: [
+            PlaceOption(picture: "PlaceCat", name: "Cats", selected: home?.cats == true) {
                 viewModel.toggleCats()
-            })
-            PictureRow(option: PlaceOption(picture: "PlaceDog", name: "Dogs", selected: home?.dogs == true) {
+            },
+            PlaceOption(picture: "PlaceDog", name: "Dogs", selected: home?.dogs == true) {
                 viewModel.toggleDogs()
-            })
-            PictureRow(option: PlaceOption(picture: "PlaceChild", name: "Children", selected: home?.children == true) {
+            },
+            PlaceOption(picture: "PlaceChild", name: "Children", selected: home?.children == true) {
                 viewModel.toggleChildren()
-            })
-            PictureRow(option: PlaceOption(picture: "PlaceNobody", name: "None of these", selected: nobody) {
+            },
+            PlaceOption(picture: "PlaceNobody", name: "None of these", selected: nobody) {
                 viewModel.chooseNobodyAtHome()
-            })
-        }
+            },
+        ])
         .padding(.top, Flora.Spacing.xs)
+        PlaceNote("We'll remember this for your next plant.")
+            .padding(Flora.Spacing.sm)
+            .background(Flora.track.opacity(0.5), in: PlaceShape.card)
+            .padding(.top, Flora.Spacing.xs)
     }
 
     private var nobody: Bool {

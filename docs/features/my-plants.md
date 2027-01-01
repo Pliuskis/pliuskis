@@ -61,7 +61,7 @@ needs no connection and belongs to the account that was signed in when it was sa
 
 ## Where it lives (both apps)
 - Four questions follow every save: the nearest window and the distance to it, the warmth of the room and a heater
-  nearby, the pot's drainage hole, and the pets and children at home. Each answer has a picture.
+  nearby, the pot's drainage hole, and the pets and children at home. Each question has pictures.
 - `PlantPlaceViewModel` (shared) holds the question, the answers and the saving, failed and finished flags. "Skip" and
   "Next" go to the next question; "Skip" clears the answers of the question it leaves. "Next" without an answer is the
   same as "Skip". Back shows the question before with its answers.
