@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import lt.setkus.pliuskis.core.auth.AuthTokens
 import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.carecard.CareCardAnswerSender
@@ -39,6 +40,7 @@ import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
 import lt.setkus.pliuskis.core.di.coreModule
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantPlace
 import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.plantsearch.PlantCatalogue
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
@@ -126,6 +128,8 @@ internal class RecordingPlants : PlantRepository {
     val added = mutableListOf<NewPlant>()
     var gate: CompletableDeferred<Unit>? = null
     var failing = false
+    var failingPlaces = false
+    val places = mutableListOf<PlantPlace>()
 
     @Volatile
     var attempts = 0
@@ -139,17 +143,33 @@ internal class RecordingPlants : PlantRepository {
         gate?.await()
         check(!failing) { "disk-full" }
         added += plant
-        return Plant(
-            id = "saved-${added.size}",
-            speciesId = plant.speciesId,
-            commonName = plant.commonName,
-            latinName = plant.latinName,
-            basicCareOnly = plant.basicCareOnly,
-            nickname = plant.nickname,
-            room = plant.room,
-            createdAtMillis = savedAtMillis,
-            updatedAtMillis = savedAtMillis,
-        )
+        val saved =
+            Plant(
+                id = "saved-${added.size}",
+                speciesId = plant.speciesId,
+                commonName = plant.commonName,
+                latinName = plant.latinName,
+                basicCareOnly = plant.basicCareOnly,
+                nickname = plant.nickname,
+                room = plant.room,
+                createdAtMillis = savedAtMillis,
+                updatedAtMillis = savedAtMillis,
+            )
+        stored.update { listOf(saved) + it }
+        return saved
+    }
+
+    override suspend fun setPlace(
+        accountId: String,
+        plantId: String,
+        place: PlantPlace,
+        changedAtMillis: Long,
+    ): Plant {
+        check(!failingPlaces) { "disk-full" }
+        places += place
+        val changed = stored.value.first { it.id == plantId }.copy(place = place, updatedAtMillis = changedAtMillis)
+        stored.update { all -> all.map { if (it.id == plantId) changed else it } }
+        return changed
     }
 
     override fun observe(accountId: String): Flow<List<Plant>> = stored
@@ -420,7 +440,17 @@ internal class Story3SavePlantHarness(
 
     fun save(): NewPlant {
         tapSave()
-        rule.waitUntil(WAIT_MILLIS) { savedNames.isNotEmpty() }
+        skipQuestions()
         return koin.plants.added.single()
+    }
+
+    fun waitForQuestion(number: Int) = waitForText("Where it lives · $number of 4")
+
+    fun skipQuestions() {
+        for (number in 1..4) {
+            waitForQuestion(number)
+            rule.onNode(hasTestTag("plantPlaceSkip")).performClick()
+        }
+        rule.waitUntil(WAIT_MILLIS) { savedNames.isNotEmpty() }
     }
 }

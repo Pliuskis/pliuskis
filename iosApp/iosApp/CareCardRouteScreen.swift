@@ -17,7 +17,9 @@ struct CareCardRouteScreen: View {
     @StateObject private var owner = IosViewModelStoreOwner()
     @State private var state: CareCardState?
     @State private var savesPlant = false
-    @State private var savedName: String?
+    @State private var savedPlant: PlantToPlace?
+    @State private var placedPlant: PlantToPlace?
+    @State private var finishedName: String?
     @State private var feedback: [DomainCareSection: CareFeedbackStep]?
 
     var body: some View {
@@ -35,10 +37,16 @@ struct CareCardRouteScreen: View {
             onSave: { savesPlant = true },
             correctedScan: corrected ? scan : nil
         )
-        .sheet(isPresented: $savesPlant, onDismiss: showSavedPlant) {
-            SavePlantSheet(target: target, photo: scan?.state.value.firstPhoto) { name in
-                savedName = name
+        .sheet(isPresented: $savesPlant, onDismiss: askWhereItLives) {
+            SavePlantSheet(target: target, photo: scan?.state.value.firstPhoto) { plantId, name in
+                savedPlant = PlantToPlace(id: plantId, savedName: name, commonName: target.commonName)
                 savesPlant = false
+            }
+        }
+        .fullScreenCover(item: $placedPlant, onDismiss: showSavedPlant) { plant in
+            PlantPlaceScreen(plant: plant) {
+                finishedName = plant.savedName
+                placedPlant = nil
             }
         }
         .task {
@@ -53,9 +61,14 @@ struct CareCardRouteScreen: View {
         }
     }
 
+    private func askWhereItLives() {
+        placedPlant = savedPlant
+        savedPlant = nil
+    }
+
     private func showSavedPlant() {
-        if let name = savedName {
-            savedName = nil
+        if let name = finishedName {
+            finishedName = nil
             onPlantSaved(name)
         }
     }

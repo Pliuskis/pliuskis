@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantPlace
 import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.data.auth.sha256
 import lt.setkus.pliuskis.data.aws.toHex
@@ -63,6 +64,21 @@ internal class FilePlantRepository(
             write(accountId, saved, plant.photo)
             changes.update { it + 1 }
             saved
+        }
+
+    override suspend fun setPlace(
+        accountId: String,
+        plantId: String,
+        place: PlantPlace,
+        changedAtMillis: Long,
+    ): Plant =
+        locked {
+            val path = plantPath(accountId, plantId)
+            val stored = checkNotNull(folder.read(path)?.let(::decodePlant)) { "No stored plant to change" }
+            val changed = stored.copy(place = place, updatedAtMillis = changedAtMillis)
+            folder.write(path, encodePlant(changed))
+            changes.update { it + 1 }
+            changed
         }
 
     override fun observe(accountId: String): Flow<List<Plant>> = changes.map { locked { list(accountId) } }

@@ -10,9 +10,12 @@ import kotlinx.coroutines.flow.update
 import lt.setkus.pliuskis.core.BaseUseCase
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantPlaceChange
 import lt.setkus.pliuskis.core.presentation.plants.MyPlantsViewModel
+import lt.setkus.pliuskis.core.presentation.plants.PlantPlaceViewModel
 import lt.setkus.pliuskis.core.presentation.plants.SavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.plants.newMyPlantsViewModel
+import lt.setkus.pliuskis.core.presentation.plants.newPlantPlaceViewModel
 import lt.setkus.pliuskis.core.presentation.plants.newSavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 
@@ -20,6 +23,7 @@ class ScriptedPlants {
     private val plants = MutableStateFlow<List<ScriptedPlant>>(emptyList())
     private val saving = MutableStateFlow(ScriptedAnswer.WORKS)
     private val listing = MutableStateFlow(ScriptedAnswer.WORKS)
+    private val placing = MutableStateFlow(ScriptedAnswer.WORKS)
 
     private val savePlant =
         object : BaseUseCase<NewPlant, Plant> {
@@ -27,6 +31,15 @@ class ScriptedPlants {
                 flow {
                     val answer = saving.first { it != ScriptedAnswer.WAITS }
                     emit(Either.catch { store(answer, param) })
+                }
+        }
+
+    private val setPlantPlace =
+        object : BaseUseCase<PlantPlaceChange, Plant> {
+            override fun invoke(param: PlantPlaceChange): Flow<Either<Throwable, Plant>> =
+                flow {
+                    val answer = placing.first { it != ScriptedAnswer.WAITS }
+                    emit(Either.catch { place(answer, param) })
                 }
         }
 
@@ -54,6 +67,9 @@ class ScriptedPlants {
         photo: ByteArray?,
     ): SavePlantViewModel = newSavePlantViewModel(target, photo, savePlant, observePlants)
 
+    fun createPlantPlaceViewModel(plantId: String): PlantPlaceViewModel =
+        newPlantPlaceViewModel(plantId, setPlantPlace, observePlants)
+
     fun createMyPlantsViewModel(): MyPlantsViewModel = newMyPlantsViewModel(observePlants, readPhoto)
 
     fun add(
@@ -79,8 +95,23 @@ class ScriptedPlants {
         saving.value = answer
     }
 
+    fun answerPlaces(answer: ScriptedAnswer) {
+        placing.value = answer
+    }
+
     fun answerLists(answer: ScriptedAnswer) {
         listing.value = answer
+    }
+
+    private fun place(
+        answer: ScriptedAnswer,
+        change: PlantPlaceChange,
+    ): Plant {
+        check(answer == ScriptedAnswer.WORKS) { "Scripted failure" }
+        plants.update { all ->
+            all.map { if (it.plant.id == change.plantId) it.placedAt(change) else it }
+        }
+        return plants.value.first { it.plant.id == change.plantId }.plant
     }
 
     private fun store(
@@ -119,4 +150,6 @@ enum class ScriptedAnswer {
 private class ScriptedPlant(
     val plant: Plant,
     val photo: ByteArray?,
-)
+) {
+    fun placedAt(change: PlantPlaceChange): ScriptedPlant = ScriptedPlant(plant.copy(place = change.place), photo)
+}

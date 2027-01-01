@@ -13,6 +13,13 @@ interface PlantRepository : AccountPlantsRemover {
         savedAtMillis: Long,
     ): Plant
 
+    suspend fun setPlace(
+        accountId: String,
+        plantId: String,
+        place: PlantPlace,
+        changedAtMillis: Long,
+    ): Plant
+
     fun observe(accountId: String): Flow<List<Plant>>
 
     suspend fun photo(

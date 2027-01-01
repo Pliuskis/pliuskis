@@ -26,6 +26,7 @@ struct LiveScanEntry: View {
             scan: scan
         )
         .environment(\.savePlantFactory, { [plants] in plants.createSavePlantViewModel(target: $0, photo: $1) })
+        .environment(\.plantPlaceFactory, { [plants] in plants.createPlantPlaceViewModel(plantId: $0) })
         .photosPicker(isPresented: $pickerShown, selection: $photo, matching: .images)
         .task {
             for await latest in scan.state {

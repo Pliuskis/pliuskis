@@ -309,7 +309,7 @@ class Story3SavePlantSheetTest {
         composeTestRule.onNodeWithTag(SHEET_TAG).assertIsDisplayed()
 
         checkNotNull(koin.plants.gate).complete(Unit)
-        composeTestRule.waitUntil(5_000L) { harness.savedNames.isNotEmpty() }
+        harness.skipQuestions()
         assertEquals(1, koin.plants.added.size)
         assertEquals(listOf("Monstera"), harness.savedNames)
     }

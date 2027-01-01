@@ -5,6 +5,7 @@ import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
 import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
 import lt.setkus.pliuskis.core.plants.SavePlantUseCase
+import lt.setkus.pliuskis.core.plants.SetPlantPlaceUseCase
 import lt.setkus.pliuskis.core.scan.ScanClock
 
 internal class FaultyPlantFolder(
@@ -49,6 +50,7 @@ internal fun plantStorage(
         observe = ObservePlantsUseCase(repository, session),
         photo = ReadPlantPhotoUseCase(repository, session),
         reads = reads,
+        setPlace = SetPlantPlaceUseCase(repository, session, clock),
         session = session,
         deleteAccount = { authenticator, apple, revoker ->
             DeleteAccountUseCase(authenticator, session, apple, revoker, repository)

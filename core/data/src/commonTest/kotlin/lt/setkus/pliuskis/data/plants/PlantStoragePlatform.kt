@@ -7,6 +7,7 @@ import lt.setkus.pliuskis.core.auth.Authenticator
 import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantPlaceChange
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanClock
 
@@ -18,6 +19,7 @@ internal class PlantStorage(
     val observe: BaseUseCase<Unit, List<Plant>>,
     val photo: BaseUseCase<String, ByteArray?>,
     val reads: List<String>,
+    val setPlace: BaseUseCase<PlantPlaceChange, Plant>,
     val session: TokenStore,
     val deleteAccount: (Authenticator, AppleAuthorization, AppleTokenRevoker) -> BaseUseCase<Unit, Unit>,
     val close: () -> Unit,

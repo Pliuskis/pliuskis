@@ -371,6 +371,7 @@ struct UITestScenarioView: View {
             .environmentObject(careCards)
             .environment(\.careCardFactory, { careCards.createViewModel($0) })
             .environment(\.savePlantFactory, { [plants] in plants.createSavePlantViewModel(target: $0, photo: $1) })
+            .environment(\.plantPlaceFactory, { [plants] in plants.createPlantPlaceViewModel(plantId: $0) })
             .environment(\.myPlantsFactory, { [plants] in plants.createMyPlantsViewModel() })
             .safeAreaInset(edge: .bottom) {
                 if UITestSavedPlants.showsControls {
@@ -861,6 +862,7 @@ private struct UITestReadyScanScenarioView: View {
 enum UITestSavedPlants {
     private static let saves = UserDefaults.standard.string(forKey: "savePlantScript")
     private static let lists = UserDefaults.standard.string(forKey: "myPlantsScript")
+    private static let places = UserDefaults.standard.string(forKey: "plantPlaceScript")
 
     static let showsControls = saves != nil || lists != nil
 
@@ -868,6 +870,7 @@ enum UITestSavedPlants {
         let plants = ScriptedPlants()
         plants.answerSaves(answer: answer(saves))
         plants.answerLists(answer: answer(lists))
+        plants.answerPlaces(answer: answer(places))
         if lists == "some" {
             let photo = CameraEntryPointKt.toByteArray(data: UITestPhoto.jpeg)
             plants.add(target: target("pothos", "Pothos", "Epipremnum aureum"), nickname: nil, room: nil, photo: nil)

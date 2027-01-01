@@ -47,8 +47,11 @@ import lt.setkus.pliuskis.core.carecard.CheckedCareCard
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantHome
+import lt.setkus.pliuskis.core.plants.PlantPlace
 import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
+import lt.setkus.pliuskis.core.plants.WindowDirection
 import lt.setkus.pliuskis.core.scan.KeptScanOutcome
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.core.scan.ScanConnectivity
@@ -252,6 +255,13 @@ class Story3SavePlantFlowTest {
         composeTestRule.waitForIdle()
     }
 
+    private fun skipQuestions() {
+        for (number in 1..4) {
+            waitUntil { shown("Where it lives · $number of 4") }
+            composeTestRule.onNodeWithTag("plantPlaceSkip").performClick()
+        }
+    }
+
     private fun stored(): List<Plant> =
         runBlocking {
             withTimeout(TIMEOUT_MILLIS) {
@@ -305,6 +315,7 @@ class Story3SavePlantFlowTest {
         nameAndRoom()
 
         tapSave()
+        skipQuestions()
 
         waitUntil { shown("Monty saved to My plants") }
         assertMyPlantsShows("Monty", 2)
@@ -320,6 +331,34 @@ class Story3SavePlantFlowTest {
     }
 
     @Test
+    fun testPlius106_whereThePlantLivesIsAskedAfterSavingAndStoredWithThePlant() {
+        prepare()
+        scanToTheSheet()
+        tapSave()
+        waitUntil { shown("Where it lives · 1 of 4") }
+        tap("West")
+        checkNotNull(scenario).recreate()
+        waitUntil { shown("Where it lives · 1 of 4") }
+        composeTestRule.onNode(hasText("West") and hasClickAction()).assertIsSelected()
+        tap("Next")
+        waitUntil { shown("Where it lives · 2 of 4") }
+        tap("Skip")
+        waitUntil { shown("Where it lives · 3 of 4") }
+        tap("Skip")
+        waitUntil { shown("Where it lives · 4 of 4") }
+        tap("Cats")
+        tap("Done")
+
+        waitUntil { shown("Monstera saved to My plants") }
+        assertMyPlantsShows("Monstera", 1)
+        assertEquals(
+            PlantPlace(window = WindowDirection.WEST, home = PlantHome(cats = true)),
+            stored().single().place,
+        )
+        assertBackShowsTheHome()
+    }
+
+    @Test
     fun testStory3_withNoConnectionSavingSucceedsAndMakesNoNetworkRequest() {
         prepare()
         scanToTheSheet()
@@ -331,6 +370,7 @@ class Story3SavePlantFlowTest {
         ProxySelector.setDefault(network)
 
         tapSave()
+        skipQuestions()
 
         waitUntil { shown("Monstera saved to My plants") }
         assertMyPlantsShows("Monstera", 1)
@@ -353,6 +393,7 @@ class Story3SavePlantFlowTest {
         openSheetFromResult()
 
         tapSave()
+        skipQuestions()
 
         waitUntil { shown("Monstera saved to My plants") }
         assertMyPlantsShows("Monstera", 1)
@@ -381,6 +422,7 @@ class Story3SavePlantFlowTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag(CONFIRM_TAG).assert(hasText("Saving…")).assertIsNotEnabled()
         plants.gate?.complete(Unit)
+        skipQuestions()
 
         waitUntil { shown("Monstera saved to My plants") }
         assertEquals(1, plants.attempts)
@@ -399,6 +441,7 @@ class Story3SavePlantFlowTest {
         checkNotNull(scenario).recreate()
         waitUntil { shown("Saving…") }
         plants.gate?.complete(Unit)
+        skipQuestions()
 
         assertMyPlantsShows("Monty", 1)
         assertEquals(1, plants.attempts)

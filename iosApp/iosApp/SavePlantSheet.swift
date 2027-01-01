@@ -10,7 +10,7 @@ extension EnvironmentValues {
 struct SavePlantSheet: View {
     let target: CareCardTarget
     let photo: KotlinByteArray?
-    let onSaved: (String) -> Void
+    let onSaved: (_ plantId: String, _ name: String) -> Void
 
     @Environment(\.savePlantFactory) private var factory
     @Environment(\.careCardAnnounce) private var announce
@@ -41,8 +41,8 @@ struct SavePlantSheet: View {
                 if latest.failed && previous?.failed != true {
                     announce(SavePlantForm.failure)
                 }
-                if let name = latest.savedName, previous?.savedName == nil {
-                    onSaved(name)
+                if let name = latest.savedName, let plantId = latest.savedPlantId, previous?.savedName == nil {
+                    onSaved(plantId, name)
                 }
             }
         }

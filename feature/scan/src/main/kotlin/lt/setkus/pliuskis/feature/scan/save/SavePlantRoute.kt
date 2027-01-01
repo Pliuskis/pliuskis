@@ -55,7 +55,7 @@ internal fun SavePlantRoute(
     session: Int,
     savePlantViewModel: @Composable (CareCardTarget, ByteArray?, SavePlantDraft, Int) -> SavePlantViewModel,
     onDismiss: () -> Unit,
-    onSaved: (String) -> Unit,
+    onSaved: (plantId: String, name: String) -> Unit,
 ) {
     var draft by rememberSaveable(session, stateSaver = DraftSaver) { mutableStateOf(SavePlantDraft()) }
     val viewModel = savePlantViewModel(target, photo, draft, session)
@@ -64,7 +64,9 @@ internal fun SavePlantRoute(
     LaunchedEffect(state.nickname, state.room, state.newRoom) {
         draft = SavePlantDraft(state.nickname, state.room, state.newRoom)
     }
-    LaunchedEffect(state.savedName) { state.savedName?.let(currentOnSaved) }
+    LaunchedEffect(state.savedName, state.savedPlantId) {
+        state.savedPlantId?.let { plantId -> state.savedName?.let { name -> currentOnSaved(plantId, name) } }
+    }
 
     val canHide =
         remember(viewModel) {

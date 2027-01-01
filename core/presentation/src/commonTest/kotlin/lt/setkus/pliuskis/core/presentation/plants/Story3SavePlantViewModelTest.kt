@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.setMain
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantPlace
 import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.plants.SavePlantUseCase
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
@@ -73,6 +74,13 @@ private class SavingPlants : PlantRepository {
         accountId: String,
         plantId: String,
     ): ByteArray? = null
+
+    override suspend fun setPlace(
+        accountId: String,
+        plantId: String,
+        place: PlantPlace,
+        changedAtMillis: Long,
+    ): Plant = error("The sheet stores no answers")
 
     override suspend fun deleteAll(accountId: String) = error("The sheet deletes nothing")
 

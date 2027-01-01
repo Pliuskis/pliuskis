@@ -10,6 +10,7 @@ import lt.setkus.pliuskis.core.di.coreModule
 import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
 import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
 import lt.setkus.pliuskis.core.plants.SavePlantUseCase
+import lt.setkus.pliuskis.core.plants.SetPlantPlaceUseCase
 import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
 import lt.setkus.pliuskis.core.presentation.carecard.newCareCardViewModel
@@ -19,8 +20,10 @@ import lt.setkus.pliuskis.core.presentation.control.newControlViewModel
 import lt.setkus.pliuskis.core.presentation.devices.DevicesViewModel
 import lt.setkus.pliuskis.core.presentation.devices.fromDomainModel
 import lt.setkus.pliuskis.core.presentation.plants.MyPlantsViewModel
+import lt.setkus.pliuskis.core.presentation.plants.PlantPlaceViewModel
 import lt.setkus.pliuskis.core.presentation.plants.SavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.plants.newMyPlantsViewModel
+import lt.setkus.pliuskis.core.presentation.plants.newPlantPlaceViewModel
 import lt.setkus.pliuskis.core.presentation.plants.newSavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.plantsearch.PlantSearchViewModel
 import lt.setkus.pliuskis.core.presentation.plantsearch.newPlantSearchViewModel
@@ -105,6 +108,13 @@ internal val sharedViewModelModule =
                 observePlants = get<ObservePlantsUseCase>(),
             )
         }
+        factory { params ->
+            newPlantPlaceViewModel(
+                plantId = params.get(),
+                setPlantPlace = get<SetPlantPlaceUseCase>(),
+                observePlants = get<ObservePlantsUseCase>(),
+            )
+        }
         factory {
             newMyPlantsViewModel(
                 observePlants = get<ObservePlantsUseCase>(),
@@ -183,6 +193,9 @@ fun createSavePlantViewModel(
     target: CareCardTarget,
     photo: ByteArray?,
 ): SavePlantViewModel = KoinPlatform.getKoin().get { parametersOf(target, photo) }
+
+fun createPlantPlaceViewModel(plantId: String): PlantPlaceViewModel =
+    KoinPlatform.getKoin().get { parametersOf(plantId) }
 
 fun createMyPlantsViewModel(): MyPlantsViewModel = KoinPlatform.getKoin().get()
 

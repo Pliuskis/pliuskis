@@ -1,10 +1,11 @@
 # My plants
-**Last verified**: 2026-12-30
+**Last verified**: 2027-01-01
 **Scope**: the plants a signed-in owner saves, stored on the phone by the shared modules of both apps, and the
-screens of both apps that save and list them.
+screens of both apps that save and list them and ask where a plant lives.
 
 ## Summary
-A saved plant keeps its species, nickname, room, photo and the created and updated times. It is stored on the phone,
+A saved plant keeps its species, nickname, room, photo, the answers about where it lives, and the created and updated
+times. It is stored on the phone,
 needs no connection and belongs to the account that was signed in when it was saved. Only that account sees it.
 
 ### How it works
@@ -20,9 +21,11 @@ needs no connection and belongs to the account that was signed in when it was sa
 4. `FilePlantRepository` keeps one folder per account (the SHA-256 of the account ID) under `plants/`, with
    `<plant ID>.json` (format version 1) and `<plant ID>.jpg` for a plant with a photo. Android: under
    `noBackupFilesDir`; iOS: under Application Support, excluded from backup.
-5. When the session ends, `ObservePlantsUseCase` lists nothing at once. When one account replaces another, it lists
+5. `SetPlantPlaceUseCase(PlantPlaceChange)` replaces the answers (`PlantPlace`) of one plant of the signed-in account
+   and sets its updated time. An answer that is null was not given.
+6. When the session ends, `ObservePlantsUseCase` lists nothing at once. When one account replaces another, it lists
    nothing until the new account's plants are read.
-6. `DeleteAccountUseCase` deletes the account's folder after the backend confirmed the deletion, also if the screen
+7. `DeleteAccountUseCase` deletes the account's folder after the backend confirmed the deletion, also if the screen
    that started it closes. If that fails, the user is still signed out. Sign-out and a refused session delete no plant.
 
 ## Save sheet (Android)
@@ -37,7 +40,8 @@ needs no connection and belongs to the account that was signed in when it was sa
   recreation the nickname and room come back without it.
 - `ScanFlow` keeps the sheet open across recreation; each opening is a new ViewModel (`save-plant-<session>`). While a
   save runs the sheet can't be closed. `save()` does nothing while saving or after success.
-- After a save `ScanFlow` calls `onPlantSaved(name)`. The app makes the back stack home, My plants and shows
+- After a save `ScanFlow` closes the sheet and shows "Where it lives" in place of the care card. When the questions
+  finish it calls `onPlantSaved(name)`. The app makes the back stack home, My plants and shows
   "<name> saved to My plants".
 - `ScanDebugActivity` saves into its own in-memory `DebugPlants` and `DebugSession`.
 
@@ -47,12 +51,28 @@ needs no connection and belongs to the account that was signed in when it was sa
   each opening is a new ViewModel, so closing the sheet forgets what was typed.
 - The photo is the `userPhoto` of the current scan's result (`ScanState.firstPhoto`).
 - `interactiveDismissDisabled` keeps the sheet open while a save runs. VoiceOver announces a failed save.
-- `onPlantSaved(name)` is called from the sheet's `onDismiss`: the navigation path must not change while the sheet closes.
+- After a save the sheet closes, then `PlantPlaceScreen` ("Where it lives") opens as a full-screen cover.
+  `onPlantSaved(name)` is called from the cover's `onDismiss`: the navigation path must not change while it closes.
   `WelcomeFlow` then replaces its path with My plants. For a ready scan `LiveSession` closes the cover and passes a
   `SavedPlant` to the home's `WelcomeFlow`, which opens My plants.
 - UI test scenarios and the Debug `-scanLive` entry save into `ScriptedPlants` (`shared` iosMain, in memory), never into
-  the account's plants. The launch arguments `-savePlantScript` (`slow`, `failing`) and `-myPlantsScript` (`some`,
-  `slow`, `failing`) pick what it does.
+  the account's plants. The launch arguments `-savePlantScript` and `-plantPlaceScript` (`slow`, `failing`) and
+  `-myPlantsScript` (`some`, `slow`, `failing`) pick what it does.
+
+## Where it lives (both apps)
+- Four questions follow every save: the nearest window and the distance to it, the warmth of the room and a heater
+  nearby, the pot's drainage hole, and the pets and children at home. Each answer has a picture.
+- `PlantPlaceViewModel` (shared) holds the question, the answers and the saving, failed and finished flags. "Skip" and
+  "Next" go to the next question; "Skip" clears the answers of the question it leaves. "Next" without an answer is the
+  same as "Skip". Back shows the question before with its answers.
+- The answers are stored once, after the last question, and only if there is one. If that fails, the screen says so:
+  "Done" tries again, "Skip" leaves without the answers. Closing the first question keeps the answers already given with
+  "Next" and always leaves.
+- The heater switch counts as "no" only when the warmth is answered.
+- The pets and children are filled in from the account's most recently updated plant that has them.
+- Android keeps the question and the answers in saved instance state (`PlantPlaceDraft`), also across process recreation.
+- The same path data draws the pictures on both apps: `PlacePictures` (Android) and the template SVGs in
+  `Assets.xcassets/Place` (iOS).
 
 ## My plants screen (Android)
 - The signed-in home shows "My plants" below "Scan a plant" when the account has a plant, or when the plants can't be
@@ -75,16 +95,18 @@ needs no connection and belongs to the account that was signed in when it was sa
 
 ## Key files
 - `core/domain` `core/plants/`: `Plant`, `NewPlant`, `PlantRepository`, `SavePlantUseCase`, `ObservePlantsUseCase`,
-  `ReadPlantPhotoUseCase` (bound in `coreModule`)
+  `ReadPlantPhotoUseCase`, `PlantPlace`, `SetPlantPlaceUseCase` (bound in `coreModule`)
 - `core/data` `data/plants/`: `FilePlantRepository`, `PlantJson` (commonMain), `JavaPlantFolder` (androidMain),
   `FoundationPlantFolder` (iosMain); bound in `androidDataModule` and `iosDataModule`
 - `core/presentation` `presentation/plants/`: `MyPlantsViewModel`, `MyPlantsState`, `SavePlantViewModel`,
-  `SavePlantState`, `SavePlantDraft`
-- `feature/scan` `scan/save/`: `SavePlantRoute`, `SavePlantSheetContent`
+  `SavePlantState`, `SavePlantDraft`, `PlantPlaceViewModel`, `PlantPlaceState`, `PlantPlaceDraft`
+- `feature/scan` `scan/save/`: `SavePlantRoute`, `SavePlantSheetContent`; `scan/place/`: `PlantPlaceRoute`,
+  `PlantPlaceScreen`, `PlacePictures`
 - `feature/plants`: `MyPlantsScreen`, `PlantCard`, `decodePlantPhoto`, `hasPlantsToShow`, `navigation/`
   (`MY_PLANTS_ROUTE`), `plantsModule`; the home button is `openMyPlants` of `welcomeScreens`
-- `iosApp/iosApp/`: `SavePlantSheet`, `MyPlantsScreen`, `PlantPhoto`; `shared` iosMain: `createSavePlantViewModel`,
-  `createMyPlantsViewModel`, `ScriptedPlants`; tests `Plius106*` in `iosAppTests` and `iosAppUITests`
+- `iosApp/iosApp/`: `SavePlantSheet`, `PlantPlaceScreen`, `PlaceOptions`, `MyPlantsScreen`, `PlantPhoto`; `shared`
+  iosMain: `createSavePlantViewModel`, `createPlantPlaceViewModel`, `createMyPlantsViewModel`, `ScriptedPlants`;
+  tests `Plius106*` in `iosAppTests` and `iosAppUITests`
 - `core/data` `commonTest/.../data/plants/`: the storage tests and `PlantVersion1Fixture`
 
 ## Gotchas & decisions
@@ -97,7 +119,9 @@ needs no connection and belongs to the account that was signed in when it was sa
 - **The JSON file is the commit point.** The photo is written first and both writes are atomic, so a listed plant is
   complete. An app that dies in between leaves a photo no plant points to; account deletion removes it with the folder.
 - **Format changes** need a new version number and a migration that still reads `PlantVersion1Fixture`. A plant with
-  an unknown version or a broken file is left out of the list; the others are still listed.
+  an unknown version or a broken file is left out of the list; the others are still listed. A new optional field needs no
+  new version: `place` is such a field, a file without it reads as a plant with no answers, and an answer this version
+  doesn't know reads as not given.
 - **A photo that is missing or can't be read** leaves the plant in the list without a photo.
 - **Photos are read one at a time.** A photo is up to 1 MiB, so `Plant` doesn't carry it: a list of 100 plants would
   hold about 100 MiB. Screens ask for the photos they show.

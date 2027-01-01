@@ -7,6 +7,7 @@ import lt.setkus.pliuskis.core.auth.AuthTokens
 import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantPlace
 import lt.setkus.pliuskis.core.plants.PlantRepository
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -41,6 +42,17 @@ internal class DebugPlants : PlantRepository {
         accountId: String,
         plantId: String,
     ): ByteArray? = null
+
+    override suspend fun setPlace(
+        accountId: String,
+        plantId: String,
+        place: PlantPlace,
+        changedAtMillis: Long,
+    ): Plant {
+        val changed = plants.value.first { it.id == plantId }.copy(place = place, updatedAtMillis = changedAtMillis)
+        plants.update { all -> all.map { if (it.id == plantId) changed else it } }
+        return changed
+    }
 
     override suspend fun deleteAll(accountId: String) {
         plants.value = emptyList()

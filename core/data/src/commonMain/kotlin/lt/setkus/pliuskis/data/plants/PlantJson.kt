@@ -2,7 +2,13 @@ package lt.setkus.pliuskis.data.plants
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import lt.setkus.pliuskis.core.plants.DrainageHole
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantHome
+import lt.setkus.pliuskis.core.plants.PlantPlace
+import lt.setkus.pliuskis.core.plants.RoomWarmth
+import lt.setkus.pliuskis.core.plants.WindowDirection
+import lt.setkus.pliuskis.core.plants.WindowDistance
 
 private const val PLANT_FORMAT_VERSION = 1
 
@@ -19,11 +25,31 @@ private class PlantJson(
     val room: String? = null,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
+    val place: PlantPlaceJson? = null,
+)
+
+@Serializable
+@Suppress("LongParameterList")
+private class PlantPlaceJson(
+    val window: WindowDirection? = null,
+    val distance: WindowDistance? = null,
+    val warmth: RoomWarmth? = null,
+    val nearHeater: Boolean? = null,
+    val drainageHole: DrainageHole? = null,
+    val home: PlantHomeJson? = null,
+)
+
+@Serializable
+private class PlantHomeJson(
+    val cats: Boolean,
+    val dogs: Boolean,
+    val children: Boolean,
 )
 
 private val plantJson =
     Json {
         ignoreUnknownKeys = true
+        coerceInputValues = true
         encodeDefaults = true
     }
 
@@ -40,6 +66,7 @@ internal fun encodePlant(plant: Plant): ByteArray {
             room = plant.room,
             createdAtMillis = plant.createdAtMillis,
             updatedAtMillis = plant.updatedAtMillis,
+            place = plant.place.toJson(),
         )
     return plantJson.encodeToString(PlantJson.serializer(), stored).encodeToByteArray()
 }
@@ -57,5 +84,26 @@ internal fun decodePlant(bytes: ByteArray): Plant {
         room = stored.room,
         createdAtMillis = stored.createdAtMillis,
         updatedAtMillis = stored.updatedAtMillis,
+        place = stored.place?.toPlace() ?: PlantPlace(),
     )
 }
+
+private fun PlantPlace.toJson(): PlantPlaceJson =
+    PlantPlaceJson(
+        window = window,
+        distance = distance,
+        warmth = warmth,
+        nearHeater = nearHeater,
+        drainageHole = drainageHole,
+        home = home?.let { PlantHomeJson(cats = it.cats, dogs = it.dogs, children = it.children) },
+    )
+
+private fun PlantPlaceJson.toPlace(): PlantPlace =
+    PlantPlace(
+        window = window,
+        distance = distance,
+        warmth = warmth,
+        nearHeater = nearHeater,
+        drainageHole = drainageHole,
+        home = home?.let { PlantHome(cats = it.cats, dogs = it.dogs, children = it.children) },
+    )
