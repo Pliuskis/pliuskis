@@ -47,8 +47,8 @@ needs no connection and belongs to the account that was signed in when it was sa
 
 ## Save sheet (iOS)
 - `CareCardScreen` pins "Save to My plants" with `safeAreaInset`, in every card state; the report message of a corrected
-  plant lies above it. `CareCardRouteScreen` opens `SavePlantSheet`, a large sheet over the shared `SavePlantViewModel`;
-  each opening is a new ViewModel, so closing the sheet forgets what was typed.
+  plant lies above it. `CareCardRouteScreen` opens `SavePlantSheet`, a sheet as high as its content over
+  the shared `SavePlantViewModel`; each opening is a new ViewModel, so closing the sheet forgets what was typed.
 - The photo is the `userPhoto` of the current scan's result (`ScanState.firstPhoto`).
 - `interactiveDismissDisabled` keeps the sheet open while a save runs. VoiceOver announces a failed save.
 - After a save the sheet closes, then `PlantPlaceScreen` ("Where it lives") opens as a full-screen cover.
@@ -66,8 +66,8 @@ needs no connection and belongs to the account that was signed in when it was sa
   "Next" go to the next question; "Skip" clears the answers of the question it leaves. "Next" without an answer is the
   same as "Skip". Back shows the question before with its answers.
 - The answers are stored once, after the last question, and only if there is one. If that fails, the screen says so:
-  "Done" tries again, "Skip" leaves without the answers. Closing the first question keeps the answers already given with
-  "Next" and always leaves.
+  "Make my plan" tries again, "Skip" leaves without the answers. Closing the first question keeps the
+  answers already given with "Next" and always leaves.
 - The heater switch counts as "no" only when the warmth is answered.
 - The pets and children are filled in from the account's most recently updated plant that has them.
 - Android keeps the question and the answers in saved instance state (`PlantPlaceDraft`), also across process recreation.
@@ -81,7 +81,8 @@ needs no connection and belongs to the account that was signed in when it was sa
   `retry()` reads again. The name is the nickname, else the common name, else the Latin name. The second line is the
   common or Latin name under a nickname, else the Latin name when there is a common name.
 - The screen shows the heading, the count and a grid: two columns on a phone, one with large text. A card is one
-  TalkBack item and does nothing on tap. Back returns to the home.
+  TalkBack item and does nothing on tap. Back returns to the home. "Scan a plant" floats at the bottom right in every
+  state and starts a scan with the camera rule of the home; the "saved" message shows above it.
 - A card's photo is read and decoded only while the card is composed (`ViewModel.photo`, `decodePlantPhoto`), off the
   main thread, to about the frame's size. No photo, or one that can't be decoded, shows the plant icon.
 
@@ -91,7 +92,7 @@ needs no connection and belongs to the account that was signed in when it was sa
   button (`MyPlantsHome.showsButton`), and follows the same rules as on Android. Signing out removes the whole flow.
 - Cards sit in an adaptive `LazyVGrid`. `PlantPhoto` decodes a photo off the main thread to a thumbnail when its card
   appears.
-- "<name> saved to My plants" shows for about 5 seconds over the bottom of the screen and is announced to VoiceOver.
+- "<name> saved to My plants" shows for about 5 seconds above "Scan a plant" and is announced to VoiceOver.
 
 ## Key files
 - `core/domain` `core/plants/`: `Plant`, `NewPlant`, `PlantRepository`, `SavePlantUseCase`, `ObservePlantsUseCase`,
@@ -100,8 +101,8 @@ needs no connection and belongs to the account that was signed in when it was sa
   `FoundationPlantFolder` (iosMain); bound in `androidDataModule` and `iosDataModule`
 - `core/presentation` `presentation/plants/`: `MyPlantsViewModel`, `MyPlantsState`, `SavePlantViewModel`,
   `SavePlantState`, `SavePlantDraft`, `PlantPlaceViewModel`, `PlantPlaceState`, `PlantPlaceDraft`
-- `feature/scan` `scan/save/`: `SavePlantRoute`, `SavePlantSheetContent`; `scan/place/`: `PlantPlaceRoute`,
-  `PlantPlaceScreen`, `PlacePictures`
+- `feature/scan` `scan/save/`: `SavePlantRoute`, `SavePlantSheetContent`, `RoomChips`; `scan/place/`:
+  `PlantPlaceRoute`, `PlantPlaceScreen`, `PlacePictures`
 - `feature/plants`: `MyPlantsScreen`, `PlantCard`, `decodePlantPhoto`, `hasPlantsToShow`, `navigation/`
   (`MY_PLANTS_ROUTE`), `plantsModule`; the home button is `openMyPlants` of `welcomeScreens`
 - `iosApp/iosApp/`: `SavePlantSheet`, `PlantPlaceScreen`, `PlaceOptions`, `MyPlantsScreen`, `PlantPhoto`; `shared`

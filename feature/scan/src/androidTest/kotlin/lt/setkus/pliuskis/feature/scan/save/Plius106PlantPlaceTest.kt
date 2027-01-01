@@ -77,7 +77,7 @@ class Plius106PlantPlaceTest {
         harness.tapText("Dogs")
         harness.tapText("Children")
         assertTrue(harness.savedNames.isEmpty())
-        harness.tapText("Done")
+        harness.tapText("Make my plan")
 
         composeTestRule.waitUntil(5_000L) { harness.savedNames.isNotEmpty() }
         assertEquals(listOf("Monstera"), harness.savedNames)
@@ -153,12 +153,12 @@ class Plius106PlantPlaceTest {
             harness.tapText("Next")
             harness.waitForQuestion(number)
         }
-        harness.tapText("Done")
+        harness.tapText("Make my plan")
         harness.waitForText(FAILED)
         assertTrue(harness.savedNames.isEmpty())
 
         koin.plants.failingPlaces = false
-        harness.tapText("Done")
+        harness.tapText("Make my plan")
 
         composeTestRule.waitUntil(5_000L) { harness.savedNames.isNotEmpty() }
         assertEquals(
@@ -186,7 +186,7 @@ class Plius106PlantPlaceTest {
             harness.tapText("Next")
             harness.waitForQuestion(number)
         }
-        harness.tapText("Done")
+        harness.tapText("Make my plan")
         composeTestRule.waitUntil(5_000L) { harness.savedNames.isNotEmpty() }
         assertEquals(
             PlantPlace(window = WindowDirection.NORTH, warmth = RoomWarmth.COOL, nearHeater = false),

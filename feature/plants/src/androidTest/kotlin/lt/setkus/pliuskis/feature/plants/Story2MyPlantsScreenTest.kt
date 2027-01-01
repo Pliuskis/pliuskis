@@ -59,6 +59,21 @@ class Story2MyPlantsScreenTest {
     }
 
     @Test
+    fun testPlius106_theScanButtonIsInEveryStateAndScans() {
+        var scans = 0
+        var state by mutableStateOf<MyPlantsState>(MyPlantsState.Loading)
+        composeTestRule.showMyPlants({ state }, widthDp = 320, heightDp = 640, onScanPlant = { scans++ })
+
+        listOf(MyPlantsState.Loading, MyPlantsState.Error, content(MONTY, SNAKE)).forEach { next ->
+            composeTestRule.runOnUiThread { state = next }
+            composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithText("Scan a plant").assertIsDisplayed().performClick()
+        }
+
+        assertEquals(3, scans)
+    }
+
+    @Test
     fun testStory2_countsOnePlantInTheSingular() {
         composeTestRule.showMyPlants({ content(MONTY) })
 
@@ -81,7 +96,9 @@ class Story2MyPlantsScreenTest {
             assertEquals(null, node.config.getOrNull(SemanticsActions.OnClick))
             assertEquals(null, node.config.getOrNull(SemanticsProperties.Role))
         }
-        composeTestRule.onAllNodes(hasClickAction()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasClickAction()).assertCountEquals(2)
+        composeTestRule.onNodeWithContentDescription(BACK).assertHasClickAction()
+        composeTestRule.onNodeWithText("Scan a plant").assertHasClickAction()
     }
 
     @Test

@@ -19,6 +19,7 @@ struct MyPlantsScreen: View {
     let state: MyPlantsState
     let loadPhoto: (String) async -> KotlinByteArray?
     let onRetry: () -> Void
+    let onScanPlant: () -> Void
     var savedName: String?
 
     var body: some View {
@@ -28,9 +29,14 @@ struct MyPlantsScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .overlay(alignment: .bottom) {
-                if let savedName {
-                    SavedPlantBanner(name: savedName)
+                VStack(alignment: .trailing, spacing: 0) {
+                    if let savedName {
+                        SavedPlantBanner(name: savedName)
+                            .frame(maxWidth: .infinity)
+                    }
+                    ScanPlantButton(action: onScanPlant)
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
     }
 
@@ -46,6 +52,28 @@ struct MyPlantsScreen: View {
         case .content(let content):
             PlantGrid(plants: content.plants, loadPhoto: loadPhoto)
         }
+    }
+}
+
+private struct ScanPlantButton: View {
+    static let space: CGFloat = 88
+
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Flora.Spacing.xs) {
+                Image(systemName: "camera")
+                    .accessibilityHidden(true)
+                Text("Scan a plant")
+            }
+            .font(.headline)
+            .frame(minHeight: 44)
+        }
+        .controlSize(.large)
+        .floraProminentButton(tint: Flora.leaf)
+        .padding(Flora.Spacing.md)
+        .accessibilityIdentifier("myPlants.scan")
     }
 }
 
@@ -75,7 +103,7 @@ private struct PlantGrid: View {
                 }
             }
             .padding(.horizontal, Flora.Spacing.md)
-            .padding(.bottom, Flora.Spacing.lg)
+            .padding(.bottom, ScanPlantButton.space)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

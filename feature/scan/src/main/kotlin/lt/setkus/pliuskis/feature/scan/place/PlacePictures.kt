@@ -205,6 +205,17 @@ internal object PlacePictures {
         )
     }
 
+    val Settings: ImageVector by lazy {
+        picture(
+            name = "Place.Settings",
+            width = SMALL,
+            height = SMALL,
+            lines =
+                "M4,7h9M17,7h3M13,7a2,2 0 1 1 4,0a2,2 0 1 1 -4,0M4,17h3M11," +
+                    "17h9M7,17a2,2 0 1 1 4,0a2,2 0 1 1 -4,0",
+        )
+    }
+
     val Info: ImageVector by lazy {
         picture(
             name = "Place.Info",

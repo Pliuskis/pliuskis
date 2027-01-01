@@ -162,7 +162,7 @@ private struct PlantPlaceQuestions: View {
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("plantPlace.failed")
             }
-            PrimaryActionButton(title: state.saving ? "Saving…" : number == Self.count ? "Done" : "Next") {
+            PrimaryActionButton(title: state.saving ? "Saving…" : number == Self.count ? "Make my plan" : "Next") {
                 viewModel.next()
             }
             .disabled(state.saving)
@@ -311,7 +311,7 @@ private struct HomeQuestion: View {
     let viewModel: PlantPlaceViewModel
 
     var body: some View {
-        QuestionHelp("Pick all that apply.")
+        QuestionHelp("Pick all that apply. We use it to warn you about plants that are toxic if chewed.")
         HomeCards(options: [
             PlaceOption(picture: "PlaceCat", name: "Cats", selected: home?.cats == true) {
                 viewModel.toggleCats()
@@ -327,7 +327,10 @@ private struct HomeQuestion: View {
             },
         ])
         .padding(.top, Flora.Spacing.xs)
-        PlaceNote("We'll remember this for your next plant.")
+        PlaceNote(
+            "Saved in Settings for all your plants, so we only ask once. You can change it any time.",
+            picture: "PlaceSettings"
+        )
             .padding(Flora.Spacing.sm)
             .background(Flora.track.opacity(0.5), in: PlaceShape.card)
             .padding(.top, Flora.Spacing.xs)

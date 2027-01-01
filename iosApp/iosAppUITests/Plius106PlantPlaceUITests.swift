@@ -43,7 +43,7 @@ final class Plius106PlantPlaceUITests: XCTestCase {
         choose(app, "Children")
         XCTAssertTrue(option(app, "Cats").isSelected)
         attachCareCardScreenshot(app, name: "where it lives 4")
-        XCTAssertEqual(element(app, "plantPlace.next").label, "Done")
+        XCTAssertEqual(element(app, "plantPlace.next").label, "Make my plan")
         next(app)
 
         XCTAssertTrue(app.staticTexts["Monstera saved to My plants"].waitForExistence(timeout: CareCardUI.timeout))

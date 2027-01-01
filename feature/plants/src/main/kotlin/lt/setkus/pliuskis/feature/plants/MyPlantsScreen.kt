@@ -1,6 +1,7 @@
 package lt.setkus.pliuskis.feature.plants
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,10 +24,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -42,6 +47,7 @@ import lt.setkus.pliuskis.core.presentation.plants.PlantListItem
 import kotlin.math.max
 
 private val MinColumnWidth = 136.dp
+val MyPlantsScanSpace = 88.dp
 
 @Suppress("LongParameterList")
 @Composable
@@ -50,39 +56,67 @@ fun MyPlantsScreen(
     loadPhoto: suspend (String) -> ByteArray?,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onScanPlant: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    Box(
         modifier =
             modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        IconButton(
-            onClick = onBack,
-            modifier =
-                Modifier
-                    .padding(start = Spacing.xxs, top = Spacing.xxs)
-                    .size(Spacing.minTouchTarget),
-        ) {
-            Icon(imageVector = PliuskisIcons.Back, contentDescription = stringResource(R.string.my_plants_back))
-        }
-        when (state) {
-            MyPlantsState.Loading ->
-                PliuskisLoading(
-                    contentDescription = stringResource(R.string.my_plants_loading),
-                )
+        Column(modifier = Modifier.fillMaxSize()) {
+            IconButton(
+                onClick = onBack,
+                modifier =
+                    Modifier
+                        .padding(start = Spacing.xxs, top = Spacing.xxs)
+                        .size(Spacing.minTouchTarget),
+            ) {
+                Icon(imageVector = PliuskisIcons.Back, contentDescription = stringResource(R.string.my_plants_back))
+            }
+            when (state) {
+                MyPlantsState.Loading ->
+                    PliuskisLoading(
+                        contentDescription = stringResource(R.string.my_plants_loading),
+                    )
 
-            MyPlantsState.Error ->
-                ErrorScreen(
-                    title = stringResource(R.string.my_plants_failed_title),
-                    message = stringResource(R.string.my_plants_failed_message),
-                    actionLabel = stringResource(R.string.my_plants_try_again),
-                    onAction = onRetry,
-                )
+                MyPlantsState.Error ->
+                    ErrorScreen(
+                        title = stringResource(R.string.my_plants_failed_title),
+                        message = stringResource(R.string.my_plants_failed_message),
+                        actionLabel = stringResource(R.string.my_plants_try_again),
+                        onAction = onRetry,
+                    )
 
-            is MyPlantsState.Content -> PlantGrid(plants = state.plants, loadPhoto = loadPhoto)
+                is MyPlantsState.Content -> PlantGrid(plants = state.plants, loadPhoto = loadPhoto)
+            }
         }
+        ScanButton(
+            onClick = onScanPlant,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.screenMargin),
+        )
+    }
+}
+
+@Composable
+private fun ScanButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        modifier = modifier.testTag("myPlantsScan"),
+        shape = CircleShape,
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Icon(imageVector = PliuskisIcons.Camera, contentDescription = null)
+        Text(
+            text = stringResource(R.string.my_plants_scan),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = Spacing.sm),
+        )
     }
 }
 
@@ -111,7 +145,7 @@ private fun PlantGrid(
             PaddingValues(
                 start = Spacing.screenMargin,
                 end = Spacing.screenMargin,
-                bottom = Spacing.lg,
+                bottom = MyPlantsScanSpace,
             ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),

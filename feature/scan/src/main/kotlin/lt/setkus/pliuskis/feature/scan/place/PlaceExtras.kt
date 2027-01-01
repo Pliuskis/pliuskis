@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import lt.setkus.pliuskis.core.designsystem.theme.Spacing
 
@@ -65,10 +66,11 @@ internal fun PotFromBelow(modifier: Modifier = Modifier) {
 internal fun PlaceNote(
     text: String,
     modifier: Modifier = Modifier,
+    picture: ImageVector = PlacePictures.Info,
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Icon(
-            imageVector = PlacePictures.Info,
+            imageVector = picture,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(IconSize),

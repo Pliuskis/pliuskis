@@ -26,6 +26,7 @@ import lt.setkus.pliuskis.feature.scan.navigation.scanGraph
 import lt.setkus.pliuskis.feature.signin.navigation.LANDING_ROUTE
 import lt.setkus.pliuskis.feature.signin.navigation.landingScreen
 import lt.setkus.pliuskis.feature.signin.navigation.settingsScreen
+import lt.setkus.pliuskis.feature.welcome.hasCameraPermission
 import lt.setkus.pliuskis.feature.welcome.navigation.WELCOME_ROUTE
 import lt.setkus.pliuskis.feature.welcome.navigation.navigateToCameraExplainer
 import lt.setkus.pliuskis.feature.welcome.navigation.welcomeScreens
@@ -58,7 +59,10 @@ fun PliuskisNavHost(
             homeActions = { accountActions(true) },
             openMyPlants = { if (hasPlantsToShow()) navController::navigateToMyPlants else null },
         )
-        myPlantsScreen(navController)
+        myPlantsScreen(
+            navController = navController,
+            onScanPlant = { navController.startScan(cameraGranted = hasCameraPermission(context)) },
+        )
         cameraScreen(
             onIdentify = { photos -> navController.navigateToScan(scanStart, photos) },
             onClose = { navController.popBackStack() },

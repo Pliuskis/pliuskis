@@ -347,7 +347,7 @@ class Story3SavePlantFlowTest {
         tap("Skip")
         waitUntil { shown("Where it lives · 4 of 4") }
         tap("Cats")
-        tap("Done")
+        tap("Make my plan")
 
         waitUntil { shown("Monstera saved to My plants") }
         assertMyPlantsShows("Monstera", 1)

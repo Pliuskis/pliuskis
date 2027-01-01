@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,13 +12,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -60,7 +54,7 @@ import lt.setkus.pliuskis.feature.scan.ScanTitle
 
 private val PhotoSize = 72.dp
 private val PlaceholderIconSize = 32.dp
-private val ChipIconSize = 18.dp
+private val FieldShape = RoundedCornerShape(12.dp)
 
 @Suppress("LongParameterList")
 @Composable
@@ -92,7 +86,7 @@ internal fun SavePlantSheetContent(
         ScanTitle(text = stringResource(R.string.save_plant_title))
         PlantHeader(plantName, photo, hasPhoto)
         NicknameField(plantName, state.nickname, onNicknameChange)
-        Rooms(
+        RoomChips(
             state = state,
             addRoomFocus = addRoomFocus,
             onToggle = onToggleRoom,
@@ -164,7 +158,7 @@ private fun PhotoFrame(
         modifier =
             tag
                 .size(PhotoSize)
-                .clip(MaterialTheme.shapes.medium)
+                .clip(FieldShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
@@ -187,7 +181,7 @@ private fun PhotoFrame(
 }
 
 @Composable
-private fun FieldLabel(text: String) {
+internal fun FieldLabel(text: String) {
     Text(text = text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
 }
 
@@ -205,6 +199,7 @@ private fun NicknameField(
             value = nickname,
             onValueChange = onChange,
             placeholder = { Text(text = plantName) },
+            shape = FieldShape,
             singleLine = true,
             keyboardOptions =
                 KeyboardOptions(
@@ -224,58 +219,6 @@ private fun NicknameField(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Rooms(
-    state: SavePlantState,
-    addRoomFocus: FocusRequester,
-    onToggle: (String) -> Unit,
-    onOpenNewRoom: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        FieldLabel(stringResource(R.string.save_plant_room))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            state.rooms.forEach { room ->
-                val selected = room == state.room
-                FilterChip(
-                    selected = selected,
-                    onClick = { onToggle(room) },
-                    label = { Text(text = room, style = MaterialTheme.typography.bodyLarge) },
-                    colors =
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                    leadingIcon =
-                        if (selected) {
-                            { ChipIcon(PliuskisIcons.Check) }
-                        } else {
-                            null
-                        },
-                )
-            }
-            AssistChip(
-                onClick = onOpenNewRoom,
-                modifier = Modifier.focusRequester(addRoomFocus),
-                label = {
-                    Text(
-                        text = stringResource(R.string.save_plant_add_room),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                },
-                leadingIcon = { ChipIcon(PliuskisIcons.Add) },
-                colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.primary),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChipIcon(icon: ImageVector) {
-    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ChipIconSize))
 }
 
 @Composable

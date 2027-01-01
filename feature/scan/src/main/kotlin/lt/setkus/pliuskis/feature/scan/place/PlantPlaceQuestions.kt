@@ -225,6 +225,7 @@ internal fun HomeQuestion(
     }
     PlaceNote(
         text = stringResource(R.string.plant_place_home_note),
+        picture = PlacePictures.Settings,
         modifier =
             Modifier
                 .padding(top = Spacing.xs)

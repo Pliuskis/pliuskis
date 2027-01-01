@@ -222,6 +222,20 @@ final class Plius106SavePlantUITests: XCTestCase {
     }
 
     @MainActor
+    func testPlius106_scanOnMyPlantsOpensTheCamera() {
+        let app = launch("signedInStartCameraGranted", ready: "welcome.myPlants", extra: ["-myPlantsScript", "some"])
+        element(app, "welcome.myPlants").tap()
+        let scan = element(app, "myPlants.scan")
+        XCTAssertTrue(scan.waitForExistence(timeout: CareCardUI.timeout))
+        XCTAssertEqual(scan.label, "Scan a plant")
+        XCTAssertGreaterThanOrEqual(scan.frame.height, 44)
+
+        scan.tap()
+
+        XCTAssertTrue(element(app, "camera.screen").waitForExistence(timeout: CareCardUI.timeout))
+    }
+
+    @MainActor
     func testPlius106_plantsThatCannotBeReadCanBeTriedAgain() {
         let app = launch("myPlants", ready: "welcome.myPlants", extra: ["-myPlantsScript", "failing"])
         element(app, "welcome.myPlants").tap()

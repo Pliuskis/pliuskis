@@ -170,7 +170,7 @@
     <string name="save_plant_no_photo">No photo for this plant</string>
     <string name="save_plant_nickname">Nickname (optional)</string>
     <string name="save_plant_nickname_help">Leave it empty to call it %1$s.</string>
-    <string name="save_plant_room">Room (optional)</string>
+    <string name="save_plant_room">Room</string>
     <string name="save_plant_add_room">Add room</string>
     <string name="save_plant_room_name">Room name</string>
     <string name="save_plant_add">Add</string>
@@ -181,7 +181,7 @@
     <string name="plant_place_back">Back</string>
     <string name="plant_place_skip">Skip</string>
     <string name="plant_place_next">Next</string>
-    <string name="plant_place_done">Done</string>
+    <string name="plant_place_done">Make my plan</string>
     <string name="plant_place_progress">Where it lives · %1$d of %2$d</string>
     <string name="plant_place_failed">Couldn\'t save your answers. Check that your phone has free space and try again.</string>
     <string name="plant_place_not_sure">Not sure</string>
@@ -217,8 +217,8 @@
     <string name="plant_place_hole_no">No hole</string>
     <string name="plant_place_drainage_tip">A plastic pot inside a nicer one? The inner pot usually has holes. Tip out any water that collects in the outer one.</string>
     <string name="plant_place_home_title">Who lives with your plants?</string>
-    <string name="plant_place_home_help">Pick all that apply.</string>
-    <string name="plant_place_home_note">We\'ll remember this for your next plant.</string>
+    <string name="plant_place_home_help">Pick all that apply. We use it to warn you about plants that are toxic if chewed.</string>
+    <string name="plant_place_home_note">Saved in Settings for all your plants, so we only ask once. You can change it any time.</string>
     <string name="plant_place_cats">Cats</string>
     <string name="plant_place_dogs">Dogs</string>
     <string name="plant_place_children">Children</string>

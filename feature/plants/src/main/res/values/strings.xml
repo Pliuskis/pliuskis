@@ -9,5 +9,6 @@
     <string name="my_plants_failed_title">We couldn\'t open your plants</string>
     <string name="my_plants_failed_message">Please try again.</string>
     <string name="my_plants_try_again">Try again</string>
+    <string name="my_plants_scan">Scan a plant</string>
     <string name="my_plants_back">Back</string>
 </resources>

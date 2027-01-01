@@ -56,7 +56,7 @@ private fun Card(photo: Bitmap?) {
 
 @Composable
 private fun Screen(state: MyPlantsState) {
-    MyPlantsScreen(state = state, loadPhoto = { null }, onBack = {}, onRetry = {})
+    MyPlantsScreen(state = state, loadPhoto = { null }, onBack = {}, onRetry = {}, onScanPlant = {})
 }
 
 class Story2MyPlantsScreenSnapshotTest {

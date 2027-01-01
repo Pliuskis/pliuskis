@@ -140,6 +140,21 @@ class Story2MyPlantsNavigationTest {
     }
 
     @Test
+    fun testPlius106_scanOnMyPlantsAsksForTheCameraAndBackReturns() {
+        harness.savePlant("Monty")
+        harness.launch()
+        openMyPlants()
+        harness.waitForText("1 plant")
+
+        composeTestRule.onNodeWithText(SCAN).performClick()
+        harness.waitForText(EXPLAINER_TITLE)
+        composeTestRule.onNodeWithContentDescription(BACK).performClick()
+
+        harness.waitForText("1 plant")
+        assertEquals(listOf(WELCOME_ROUTE, MY_PLANTS_ROUTE), harness.routes())
+    }
+
+    @Test
     fun testStory2_theBackButtonShowsTheHome() {
         harness.savePlant("Monty")
         harness.launch()

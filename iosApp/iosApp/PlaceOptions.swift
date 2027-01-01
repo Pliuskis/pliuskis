@@ -89,14 +89,16 @@ private struct HomeCard: View {
 
 struct PlaceNote: View {
     let text: String
+    let picture: String
 
-    init(_ text: String) {
+    init(_ text: String, picture: String = "PlaceInfo") {
         self.text = text
+        self.picture = picture
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: Flora.Spacing.xs) {
-            PlacePicture(name: "PlaceInfo")
+            PlacePicture(name: picture)
                 .foregroundStyle(Flora.onSurfaceVariant)
                 .frame(width: 24, height: 24)
             OptionDetail(text: text)

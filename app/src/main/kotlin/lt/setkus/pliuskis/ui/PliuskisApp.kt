@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -31,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lt.setkus.pliuskis.R
 import lt.setkus.pliuskis.core.analytics.AnalyticsConsent
@@ -42,6 +45,8 @@ import lt.setkus.pliuskis.core.presentation.session.SessionViewModel
 import lt.setkus.pliuskis.core.scan.KeptScanStore
 import lt.setkus.pliuskis.core.scan.ScanClock
 import lt.setkus.pliuskis.data.util.NetworkConnectivity
+import lt.setkus.pliuskis.feature.plants.MyPlantsScanSpace
+import lt.setkus.pliuskis.feature.plants.navigation.MY_PLANTS_ROUTE
 import lt.setkus.pliuskis.feature.signin.AccountDeletionDialog
 import lt.setkus.pliuskis.feature.signin.AccountMenu
 import lt.setkus.pliuskis.feature.signin.AnalyticsConsentDialog
@@ -107,7 +112,8 @@ fun PliuskisApp(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                        .padding(bottom = appState.snackbarLift()),
             )
         }
         AnalyticsConsentPrompt(session = session, route = appState.currentDestination?.route, consent = consent)
@@ -118,6 +124,10 @@ fun PliuskisApp(
         )
     }
 }
+
+@Composable
+private fun PliuskisAppState.snackbarLift(): Dp =
+    if (currentDestination?.route == MY_PLANTS_ROUTE) MyPlantsScanSpace else 0.dp
 
 @Composable
 private fun AppAccountMenu(

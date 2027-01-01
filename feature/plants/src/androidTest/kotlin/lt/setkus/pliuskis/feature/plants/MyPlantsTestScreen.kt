@@ -66,6 +66,7 @@ internal fun ComposeContentTestRule.showMyPlants(
     fontScale: Float = 1f,
     onBack: () -> Unit = {},
     onRetry: () -> Unit = {},
+    onScanPlant: () -> Unit = {},
 ) {
     setContent {
         FittingArea(widthDp, heightDp, fontScale) {
@@ -78,6 +79,7 @@ internal fun ComposeContentTestRule.showMyPlants(
                                 loadPhoto = loadPhoto,
                                 onBack = onBack,
                                 onRetry = onRetry,
+                                onScanPlant = onScanPlant,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
