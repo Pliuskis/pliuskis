@@ -14,6 +14,7 @@ import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
 import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
 import lt.setkus.pliuskis.core.plants.SavePlantUseCase
+import lt.setkus.pliuskis.core.plants.SetPlantPlaceUseCase
 import lt.setkus.pliuskis.core.plantsearch.SearchPlantsByNameUseCase
 import lt.setkus.pliuskis.core.scan.IdentifyPlantUseCase
 import lt.setkus.pliuskis.core.systemstate.GetSystemStatusUseUseCase
@@ -39,6 +40,7 @@ val coreModule =
         }
 
         factory { SavePlantUseCase(get(), get(), get()) }
+        factory { SetPlantPlaceUseCase(get(), get(), get()) }
         factory { ObservePlantsUseCase(get(), get()) }
         factory { ReadPlantPhotoUseCase(get(), get()) }
 

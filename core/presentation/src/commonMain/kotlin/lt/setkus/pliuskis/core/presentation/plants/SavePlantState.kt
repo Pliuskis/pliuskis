@@ -19,4 +19,5 @@ data class SavePlantState(
     val saving: Boolean = false,
     val failed: Boolean = false,
     val savedName: String? = null,
+    val savedPlantId: String? = null,
 )

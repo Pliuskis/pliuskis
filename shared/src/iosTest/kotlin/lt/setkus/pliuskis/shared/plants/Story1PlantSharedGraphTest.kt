@@ -29,8 +29,10 @@ import lt.setkus.pliuskis.core.auth.DeleteAccountUseCase
 import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
+import lt.setkus.pliuskis.core.plants.PlantPlace
 import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
 import lt.setkus.pliuskis.core.plants.SavePlantUseCase
+import lt.setkus.pliuskis.core.plants.WindowDirection
 import lt.setkus.pliuskis.core.presentation.plants.MyPlantsState
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.data.mqttclient.MqttSettings
@@ -39,6 +41,7 @@ import lt.setkus.pliuskis.data.mqttclient.MqttTransportListener
 import lt.setkus.pliuskis.data.mqttclient.TlsMode
 import lt.setkus.pliuskis.data.scan.applicationSupportPath
 import lt.setkus.pliuskis.shared.createMyPlantsViewModel
+import lt.setkus.pliuskis.shared.createPlantPlaceViewModel
 import lt.setkus.pliuskis.shared.createSavePlantViewModel
 import lt.setkus.pliuskis.shared.initShared
 import org.koin.core.context.loadKoinModules
@@ -223,6 +226,15 @@ class Story1PlantSharedGraphTest :
                     plant.name shouldBe marker
                     plant.secondLine shouldBe "Monstera"
                     myPlants.photo(plant.id)?.toList() shouldBe photo.toList()
+
+                    val place = createPlantPlaceViewModel(checkNotNull(save.state.value.savedPlantId))
+                    place.chooseWindow(WindowDirection.EAST)
+                    place.next()
+                    repeat(3) { place.skip() }
+                    place.state.first { it.finished }
+                    val observe = KoinPlatform.getKoin().get<ObservePlantsUseCase>()
+                    val placed = observe(Unit).first().getOrNull().orEmpty()
+                    placed.single().place shouldBe PlantPlace(window = WindowDirection.EAST)
                     createSavePlantViewModel(target, null).photo shouldBe null
 
                     session.clear()

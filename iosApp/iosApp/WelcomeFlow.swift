@@ -225,6 +225,7 @@ struct WelcomeFlow: View {
                 state: myPlants ?? plants.state.value,
                 loadPhoto: { try? await plants.photo(plantId: $0) },
                 onRetry: { plants.retry() },
+                onScanPlant: { path.append(CameraAccessRule.routeForScan(cameraAccess.authorization())) },
                 savedName: savedName
             )
         }

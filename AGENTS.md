@@ -225,7 +225,8 @@ feature/               — Android only: Compose UI, navigation, Koin wiring of 
                          (`hasPlantsToShow`), over the shared `MyPlantsViewModel` (see docs/features/my-plants.md)
   scan/                — Plant scan screens (`ScanFlow`, `scanGraph`): Analysing, the kept scan, the results, the Not
                          my plant sheet, the care card (`carecard/`, over the shared `CareCardViewModel`), search by name, the
-                         save sheet (`save/`, over the shared `SavePlantViewModel`; see docs/features/my-plants.md,
+                         save sheet (`save/`, over the shared `SavePlantViewModel`), the "Where it lives" questions
+                         (`place/`, over the shared `PlantPlaceViewModel`; see docs/features/my-plants.md,
                          docs/features/plant-identification.md, docs/features/care-card.md); reached from the camera's Identify, and from the
                          Debug-only `ScanDebugActivity` in `app/src/debug`
   welcome/             — The signed-in home (welcome, "Scan a plant"), camera explainer, camera denied (PLIUS-93)
@@ -294,7 +295,7 @@ pass), with
 `createReadyScanViewModel(scanId)`, `createOldestReadyScanViewModel()`, `readyScans()`, `startKeptScanSending()`,
 `sendWaitingKeptScans()` and `readyKeptScanIds()` for kept scans (see `docs/features/scan-queue.md`), and
 `createCareCardViewModel(target)` for a plant's care card (see `docs/features/care-card.md`), and
-`createSavePlantViewModel(target, photo)` and `createMyPlantsViewModel()` for saved plants (see
+`createSavePlantViewModel(target, photo)`, `createPlantPlaceViewModel(plantId)` and `createMyPlantsViewModel()` for saved plants (see
 `docs/features/my-plants.md`). `initShared`
 also binds the sign-in settings from the Info.plist keys `Cognito*`. A SwiftUI screen owns its
 ViewModels through `IosViewModelStoreOwner` (`iosApp`, held with `@StateObject`), which keeps them in a Kotlin

@@ -11,7 +11,10 @@ import org.koin.androidx.compose.koinViewModel
 
 const val MY_PLANTS_ROUTE = "my_plants_route"
 
-fun NavGraphBuilder.myPlantsScreen(navController: NavController) {
+fun NavGraphBuilder.myPlantsScreen(
+    navController: NavController,
+    onScanPlant: () -> Unit,
+) {
     composable(route = MY_PLANTS_ROUTE) {
         val viewModel: MyPlantsViewModel = koinViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -20,6 +23,7 @@ fun NavGraphBuilder.myPlantsScreen(navController: NavController) {
             loadPhoto = viewModel::photo,
             onBack = { navController.popBackStack(MY_PLANTS_ROUTE, inclusive = true) },
             onRetry = viewModel::retry,
+            onScanPlant = onScanPlant,
         )
     }
 }

@@ -30,6 +30,7 @@ final class Plius106SavePlantUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Kitchen"].isSelected)
         attachCareCardScreenshot(app, name: "save sheet")
         save(app)
+        skipQuestions(app)
 
         assertMyPlants(app, count: "1 plant", saved: "Monty saved to My plants")
         XCTAssertTrue(element(app, "myPlants.item").label.contains("Monty"))
@@ -51,6 +52,7 @@ final class Plius106SavePlantUITests: XCTestCase {
         openSheet(app)
 
         save(app)
+        skipQuestions(app)
 
         assertMyPlants(app, count: "1 plant", saved: "Monstera saved to My plants")
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -220,6 +222,20 @@ final class Plius106SavePlantUITests: XCTestCase {
     }
 
     @MainActor
+    func testPlius106_scanOnMyPlantsOpensTheCamera() {
+        let app = launch("signedInStartCameraGranted", ready: "welcome.myPlants", extra: ["-myPlantsScript", "some"])
+        element(app, "welcome.myPlants").tap()
+        let scan = element(app, "myPlants.scan")
+        XCTAssertTrue(scan.waitForExistence(timeout: CareCardUI.timeout))
+        XCTAssertEqual(scan.label, "Scan a plant")
+        XCTAssertGreaterThanOrEqual(scan.frame.height, 44)
+
+        scan.tap()
+
+        XCTAssertTrue(element(app, "camera.screen").waitForExistence(timeout: CareCardUI.timeout))
+    }
+
+    @MainActor
     func testPlius106_plantsThatCannotBeReadCanBeTriedAgain() {
         let app = launch("myPlants", ready: "welcome.myPlants", extra: ["-myPlantsScript", "failing"])
         element(app, "welcome.myPlants").tap()
@@ -319,6 +335,14 @@ final class Plius106SavePlantUITests: XCTestCase {
             app.swipeUp()
         }
         button.tap()
+    }
+
+    @MainActor
+    private func skipQuestions(_ app: XCUIApplication) {
+        for number in 1...4 {
+            XCTAssertTrue(app.staticTexts["Where it lives · \(number) of 4"].waitForExistence(timeout: CareCardUI.timeout))
+            element(app, "plantPlace.skip").tap()
+        }
     }
 
     @MainActor

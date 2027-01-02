@@ -10,13 +10,14 @@ extension EnvironmentValues {
 struct SavePlantSheet: View {
     let target: CareCardTarget
     let photo: KotlinByteArray?
-    let onSaved: (String) -> Void
+    let onSaved: (_ plantId: String, _ name: String) -> Void
 
     @Environment(\.savePlantFactory) private var factory
     @Environment(\.careCardAnnounce) private var announce
     @StateObject private var owner = IosViewModelStoreOwner()
     @State private var state: SavePlantState?
     @State private var image: UIImage?
+    @State private var contentHeight: CGFloat = 520
 
     var body: some View {
         let shown = state ?? viewModel.state.value
@@ -25,10 +26,11 @@ struct SavePlantSheet: View {
             hasPhoto: viewModel.photo != nil,
             image: image,
             state: shown,
-            viewModel: viewModel
+            viewModel: viewModel,
+            onHeight: { contentHeight = $0 }
         )
         .interactiveDismissDisabled(shown.saving)
-        .presentationDetents([.large])
+        .presentationDetents([.height(contentHeight)])
         .presentationDragIndicator(.visible)
         .tint(Flora.leaf)
         .task {
@@ -41,8 +43,8 @@ struct SavePlantSheet: View {
                 if latest.failed && previous?.failed != true {
                     announce(SavePlantForm.failure)
                 }
-                if let name = latest.savedName, previous?.savedName == nil {
-                    onSaved(name)
+                if let name = latest.savedName, let plantId = latest.savedPlantId, previous?.savedName == nil {
+                    onSaved(plantId, name)
                 }
             }
         }
@@ -66,6 +68,7 @@ private struct SavePlantForm: View {
     let image: UIImage?
     let state: SavePlantState
     let viewModel: SavePlantViewModel
+    let onHeight: (CGFloat) -> Void
 
     @State private var nickname = ""
     @State private var roomName = ""
@@ -102,16 +105,18 @@ private struct SavePlantForm: View {
             .padding(.top, Flora.Spacing.lg)
             .padding(.bottom, Flora.Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHeight($0) }
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Flora.canvas)
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Flora.card)
     }
 
     private var header: some View {
         HStack(spacing: Flora.Spacing.sm) {
             PlantPhotoFrame(image: image, iconSize: 32)
                 .frame(width: 72, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))
+                .clipShape(ChipShape.shape)
             VStack(alignment: .leading, spacing: Flora.Spacing.xxs) {
                 Text(plantName)
                     .font(.headline)
@@ -146,7 +151,7 @@ private struct SavePlantForm: View {
 
     private var rooms: some View {
         VStack(alignment: .leading, spacing: Flora.Spacing.xs) {
-            Text("Room (optional)")
+            Text("Room")
                 .font(.subheadline.weight(.semibold))
             FlowLayout(spacing: Flora.Spacing.xs) {
                 ForEach(state.rooms, id: \.self) { room in
@@ -221,6 +226,7 @@ private struct RoomChip: View {
                         .accessibilityHidden(true)
                 }
                 Text(room)
+                    .fontWeight(selected ? .semibold : nil)
                     .multilineTextAlignment(.leading)
             }
             .foregroundStyle(selected ? Flora.onLeafContainer : .primary)
@@ -229,9 +235,7 @@ private struct RoomChip: View {
             .frame(minHeight: 44)
             .background(selected ? Flora.leafContainer : Flora.card, in: ChipShape.shape)
             .overlay {
-                if !selected {
-                    ChipShape.shape.strokeBorder(Flora.onSurfaceVariant.opacity(0.4))
-                }
+                ChipShape.shape.strokeBorder(selected ? Flora.leaf : ChipShape.outline)
             }
             .contentShape(ChipShape.shape)
         }
@@ -251,12 +255,13 @@ private struct AddRoomChip: View {
                     .accessibilityHidden(true)
                 Text("Add room")
             }
+            .fontWeight(.semibold)
             .foregroundStyle(Flora.leaf)
-            .padding(.horizontal, Flora.Spacing.md)
+            .padding(.horizontal, Flora.Spacing.sm)
             .padding(.vertical, Flora.Spacing.xs)
             .frame(minHeight: 44)
             .overlay {
-                ChipShape.shape.strokeBorder(Flora.leaf, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                ChipShape.shape.strokeBorder(ChipShape.outline, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
             .contentShape(ChipShape.shape)
         }
@@ -266,7 +271,8 @@ private struct AddRoomChip: View {
 }
 
 private enum ChipShape {
-    static let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+    static let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+    static let outline = Flora.onSurfaceVariant.opacity(0.7)
 }
 
 private struct FlowLayout: Layout {
@@ -310,7 +316,8 @@ private extension View {
     func savePlantField() -> some View {
         padding(.horizontal, Flora.Spacing.md)
             .frame(minHeight: 48)
-            .background(Flora.card, in: RoundedRectangle(cornerRadius: Flora.Radius.tile, style: .continuous))
+            .background(Flora.card, in: ChipShape.shape)
+            .overlay { ChipShape.shape.strokeBorder(ChipShape.outline) }
     }
 }
 

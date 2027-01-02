@@ -15,14 +15,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
+import lt.setkus.pliuskis.core.presentation.plants.PlantPlaceDraft
+import lt.setkus.pliuskis.core.presentation.plants.PlantPlaceViewModel
 import lt.setkus.pliuskis.core.presentation.plants.SavePlantDraft
 import lt.setkus.pliuskis.core.presentation.plants.SavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ReportStatus
 import lt.setkus.pliuskis.core.presentation.scan.ScanState
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
+import lt.setkus.pliuskis.core.presentation.scan.WrongPlantReportState
 import lt.setkus.pliuskis.feature.scan.carecard.CareCardRoute
 import lt.setkus.pliuskis.feature.scan.carecard.koinCareCardViewModel
+import lt.setkus.pliuskis.feature.scan.place.PlantPlaceRoute
+import lt.setkus.pliuskis.feature.scan.place.koinPlantPlaceViewModel
 import lt.setkus.pliuskis.feature.scan.save.SavePlantRoute
 import lt.setkus.pliuskis.feature.scan.save.koinSavePlantViewModel
 import lt.setkus.pliuskis.feature.scan.search.PlantSearchRoute
@@ -35,11 +40,18 @@ private sealed interface ScanDestination {
     ) : ScanDestination
 
     data object SearchByName : ScanDestination
+
+    data class WhereItLives(
+        val plantId: String,
+        val savedName: String,
+        val commonName: String?,
+    ) : ScanDestination
 }
 
 private const val RESULT = "result"
 private const val CARE_CARD = "careCard"
 private const val SEARCH_BY_NAME = "searchByName"
+private const val WHERE_IT_LIVES = "whereItLives"
 
 private val DestinationSaver =
     listSaver<ScanDestination, Any?>(
@@ -47,6 +59,8 @@ private val DestinationSaver =
             when (destination) {
                 ScanDestination.Result -> listOf(RESULT)
                 ScanDestination.SearchByName -> listOf(SEARCH_BY_NAME)
+                is ScanDestination.WhereItLives ->
+                    with(destination) { listOf(WHERE_IT_LIVES, plantId, savedName, commonName) }
                 is ScanDestination.CareCard ->
                     with(destination.target) {
                         listOf(CARE_CARD, speciesId, commonName, latinName, basicCareOnly)
@@ -56,6 +70,12 @@ private val DestinationSaver =
         restore = { saved ->
             when (saved.first()) {
                 SEARCH_BY_NAME -> ScanDestination.SearchByName
+                WHERE_IT_LIVES ->
+                    ScanDestination.WhereItLives(
+                        plantId = saved[1] as String,
+                        savedName = saved[2] as String,
+                        commonName = saved[3] as String?,
+                    )
                 CARE_CARD ->
                     ScanDestination.CareCard(
                         CareCardTarget(
@@ -139,6 +159,17 @@ private class ScanFlowNavigation(
         destination = ScanDestination.SearchByName
     }
 
+    fun askWhereItLives(
+        plantId: String,
+        savedName: String,
+    ) {
+        val shown = destination
+        saveSheet.close()
+        if (shown is ScanDestination.CareCard) {
+            destination = ScanDestination.WhereItLives(plantId, savedName, shown.target.commonName)
+        }
+    }
+
     fun back() {
         saveSheet.close()
         val shown = destination
@@ -192,6 +223,8 @@ fun ScanFlow(
     onPlantSaved: (name: String) -> Unit = {},
     savePlantViewModel: @Composable (CareCardTarget, ByteArray?, SavePlantDraft, Int) -> SavePlantViewModel =
         { target, photo, draft, session -> koinSavePlantViewModel(target, photo, draft, session) },
+    plantPlaceViewModel: @Composable (String, PlantPlaceDraft) -> PlantPlaceViewModel =
+        { plantId, draft -> koinPlantPlaceViewModel(plantId, draft) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val reportState by viewModel.wrongPlantReport.collectAsStateWithLifecycle()
@@ -232,6 +265,8 @@ fun ScanFlow(
         onRetake = retake,
         onBack = navigation::back,
         onSave = navigation.saveSheet::open,
+        plantPlaceViewModel = plantPlaceViewModel,
+        onPlantSaved = onPlantSaved,
         modifier = modifier,
     )
 
@@ -240,16 +275,26 @@ fun ScanFlow(
         destination = navigation.destination,
         state = state,
         savePlantViewModel = savePlantViewModel,
-        onPlantSaved = onPlantSaved,
+        onSaved = navigation::askWhereItLives,
     )
 
     if (state is ScanState.Kept) keptScanEffects()
 
+    NotMyPlantSheetHost(navigation, reportState, viewModel, retake)
+}
+
+@Composable
+private fun NotMyPlantSheetHost(
+    navigation: ScanFlowNavigation,
+    reportState: WrongPlantReportState,
+    viewModel: ScanViewModel,
+    onRetake: () -> Unit,
+) {
     if (navigation.sheetShown && navigation.destination == ScanDestination.Result) {
         NotMyPlantSheet(
             reportState = reportState,
             onDismiss = { navigation.sheetShown = false },
-            onRetake = retake,
+            onRetake = onRetake,
             onSearchByName = navigation::openSearchByName,
             onKeepPhotosChange = viewModel::setKeepPhotos,
             onSendReport = viewModel::sendWrongPlantReport,
@@ -263,7 +308,7 @@ private fun SaveSheetHost(
     destination: ScanDestination,
     state: ScanState,
     savePlantViewModel: @Composable (CareCardTarget, ByteArray?, SavePlantDraft, Int) -> SavePlantViewModel,
-    onPlantSaved: (name: String) -> Unit,
+    onSaved: (plantId: String, name: String) -> Unit,
 ) {
     if (sheet.shown && destination is ScanDestination.CareCard) {
         SavePlantRoute(
@@ -272,10 +317,7 @@ private fun SaveSheetHost(
             session = sheet.session,
             savePlantViewModel = savePlantViewModel,
             onDismiss = sheet::close,
-            onSaved = { name ->
-                sheet.close()
-                onPlantSaved(name)
-            },
+            onSaved = onSaved,
         )
     }
 }
@@ -294,6 +336,8 @@ private fun ScanDestinationContent(
     onRetake: () -> Unit,
     onBack: () -> Unit,
     onSave: () -> Unit,
+    plantPlaceViewModel: @Composable (String, PlantPlaceDraft) -> PlantPlaceViewModel,
+    onPlantSaved: (name: String) -> Unit,
     modifier: Modifier,
 ) {
     when (destination) {
@@ -307,6 +351,14 @@ private fun ScanDestinationContent(
                 modifier = modifier,
                 correction = correction,
                 onSave = onSave,
+            )
+        is ScanDestination.WhereItLives ->
+            PlantPlaceRoute(
+                plantId = destination.plantId,
+                commonName = destination.commonName,
+                plantPlaceViewModel = plantPlaceViewModel,
+                onFinished = { onPlantSaved(destination.savedName) },
+                modifier = modifier,
             )
         ScanDestination.SearchByName ->
             PlantSearchRoute(

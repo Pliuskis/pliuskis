@@ -95,7 +95,12 @@ class SavePlantViewModel internal constructor(
         savePlant(plant).first().fold(
             ifLeft = { _state.update { it.copy(saving = false, failed = true) } },
             ifRight = { saved ->
-                _state.update { it.copy(savedName = saved.nickname ?: saved.commonName ?: saved.latinName) }
+                _state.update {
+                    it.copy(
+                        savedName = saved.nickname ?: saved.commonName ?: saved.latinName,
+                        savedPlantId = saved.id,
+                    )
+                }
             },
         )
     }

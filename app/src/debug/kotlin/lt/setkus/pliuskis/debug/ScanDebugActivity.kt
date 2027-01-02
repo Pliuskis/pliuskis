@@ -25,11 +25,15 @@ import lt.setkus.pliuskis.core.designsystem.component.PliuskisBackground
 import lt.setkus.pliuskis.core.designsystem.theme.PliuskisTheme
 import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
 import lt.setkus.pliuskis.core.plants.SavePlantUseCase
+import lt.setkus.pliuskis.core.plants.SetPlantPlaceUseCase
 import lt.setkus.pliuskis.core.presentation.camera.ScanAttempts
 import lt.setkus.pliuskis.core.presentation.carecard.CareCardViewModel
 import lt.setkus.pliuskis.core.presentation.carecard.newCareCardViewModel
+import lt.setkus.pliuskis.core.presentation.plants.PlantPlaceDraft
+import lt.setkus.pliuskis.core.presentation.plants.PlantPlaceViewModel
 import lt.setkus.pliuskis.core.presentation.plants.SavePlantDraft
 import lt.setkus.pliuskis.core.presentation.plants.SavePlantViewModel
+import lt.setkus.pliuskis.core.presentation.plants.newPlantPlaceViewModel
 import lt.setkus.pliuskis.core.presentation.plants.newSavePlantViewModel
 import lt.setkus.pliuskis.core.presentation.scan.CareCardTarget
 import lt.setkus.pliuskis.core.presentation.scan.ScanViewModel
@@ -88,6 +92,11 @@ class ScanDebugActivity : ComponentActivity() {
                                     newDebugSavePlantViewModel(target, photo, draft)
                                 }
                             },
+                            plantPlaceViewModel = { plantId, draft ->
+                                viewModel(key = "debug-plant-place-$plantId") {
+                                    newDebugPlantPlaceViewModel(plantId, draft)
+                                }
+                            },
                         )
                     }
                 }
@@ -128,6 +137,17 @@ class ScanDebugActivity : ComponentActivity() {
             target = target,
             photo = photo,
             savePlant = SavePlantUseCase(debugPlants, debugSession, get()),
+            observePlants = ObservePlantsUseCase(debugPlants, debugSession),
+            draft = draft,
+        )
+
+    private fun newDebugPlantPlaceViewModel(
+        plantId: String,
+        draft: PlantPlaceDraft,
+    ): PlantPlaceViewModel =
+        newPlantPlaceViewModel(
+            plantId = plantId,
+            setPlantPlace = SetPlantPlaceUseCase(debugPlants, debugSession, get()),
             observePlants = ObservePlantsUseCase(debugPlants, debugSession),
             draft = draft,
         )

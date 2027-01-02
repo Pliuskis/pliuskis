@@ -20,4 +20,5 @@ data class Plant(
     val room: String?,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
+    val place: PlantPlace = PlantPlace(),
 )

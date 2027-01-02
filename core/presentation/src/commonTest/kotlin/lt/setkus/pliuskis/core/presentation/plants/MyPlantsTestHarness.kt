@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -22,6 +23,7 @@ import lt.setkus.pliuskis.core.auth.TokenStore
 import lt.setkus.pliuskis.core.plants.NewPlant
 import lt.setkus.pliuskis.core.plants.ObservePlantsUseCase
 import lt.setkus.pliuskis.core.plants.Plant
+import lt.setkus.pliuskis.core.plants.PlantPlace
 import lt.setkus.pliuskis.core.plants.PlantRepository
 import lt.setkus.pliuskis.core.plants.ReadPlantPhotoUseCase
 import kotlin.io.encoding.Base64
@@ -78,6 +80,7 @@ internal class ScriptedPlants : PlantRepository {
     private val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
     val photos = mutableMapOf<String, ByteArray>()
     var failingReads = false
+    var failingWrites = false
 
     fun put(
         account: String,
@@ -114,6 +117,21 @@ internal class ScriptedPlants : PlantRepository {
         plant: NewPlant,
         savedAtMillis: Long,
     ): Plant = error("My plants saves nothing")
+
+    override suspend fun setPlace(
+        accountId: String,
+        plantId: String,
+        place: PlantPlace,
+        changedAtMillis: Long,
+    ): Plant {
+        check(!failingWrites) { "disk-full" }
+        val changed =
+            of(
+                accountId,
+            ).value.first { it.id == plantId }.copy(place = place, updatedAtMillis = changedAtMillis)
+        of(accountId).update { plants -> plants.map { if (it.id == plantId) changed else it } }
+        return changed
+    }
 
     override suspend fun deleteAll(accountId: String) = error("My plants deletes nothing")
 

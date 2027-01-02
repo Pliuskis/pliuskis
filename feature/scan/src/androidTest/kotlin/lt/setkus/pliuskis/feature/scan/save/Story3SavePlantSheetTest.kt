@@ -78,7 +78,7 @@ class Story3SavePlantSheetTest {
         listOf(
             "Nickname (optional)",
             "Leave it empty to call it Monstera.",
-            "Room (optional)",
+            "Room",
             "Add room",
             "Save",
         ).forEach { inSheet(it).performScrollTo().assertIsDisplayed() }
@@ -94,7 +94,7 @@ class Story3SavePlantSheetTest {
                     .fetchSemanticsNode()
                     .positionInRoot.y,
                 top("Leave it empty to call it Monstera."),
-                top("Room (optional)"),
+                top("Room"),
                 top("Living room"),
                 top("Save"),
             )
@@ -309,7 +309,7 @@ class Story3SavePlantSheetTest {
         composeTestRule.onNodeWithTag(SHEET_TAG).assertIsDisplayed()
 
         checkNotNull(koin.plants.gate).complete(Unit)
-        composeTestRule.waitUntil(5_000L) { harness.savedNames.isNotEmpty() }
+        harness.skipQuestions()
         assertEquals(1, koin.plants.added.size)
         assertEquals(listOf("Monstera"), harness.savedNames)
     }

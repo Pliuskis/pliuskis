@@ -106,7 +106,7 @@ struct CareCardScreen: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let onSave {
-                PrimaryActionButton(title: "Save to My plants", action: onSave)
+                PrimaryActionButton(title: "Save to My plants", systemImage: "plus", action: onSave)
                     .accessibilityIdentifier("careCard.save")
                     .padding(.horizontal, Flora.Spacing.md)
                     .padding(.vertical, Flora.Spacing.xs)
